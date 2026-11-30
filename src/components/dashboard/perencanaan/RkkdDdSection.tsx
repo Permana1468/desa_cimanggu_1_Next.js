@@ -363,7 +363,7 @@ export function RkkdDdSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 3mm 5mm !important;
+            padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -386,6 +386,16 @@ export function RkkdDdSection() {
 
           #rkkd-dd-print-portal tr {
             display: table-row !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          #rkkd-dd-print-portal thead {
+            display: table-header-group !important;
+          }
+
+          #rkkd-dd-print-portal tbody {
+            display: table-row-group !important;
           }
 
           #rkkd-dd-print-portal td, #rkkd-dd-print-portal th {
@@ -398,7 +408,7 @@ export function RkkdDdSection() {
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 8mm 10mm;
+            margin: 10mm 10mm;
           }
         }
       `}} />

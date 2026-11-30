@@ -340,7 +340,7 @@ export function RkkdBankeuSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 3mm 5mm !important;
+            padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -363,6 +363,16 @@ export function RkkdBankeuSection() {
 
           #rkkd-bankeu-print-portal tr {
             display: table-row !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          #rkkd-bankeu-print-portal thead {
+            display: table-header-group !important;
+          }
+
+          #rkkd-bankeu-print-portal tbody {
+            display: table-row-group !important;
           }
 
           #rkkd-bankeu-print-portal td, #rkkd-bankeu-print-portal th {
@@ -375,7 +385,7 @@ export function RkkdBankeuSection() {
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 8mm 10mm;
+            margin: 10mm 10mm;
           }
         }
       `}} />

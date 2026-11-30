@@ -561,7 +561,7 @@ export function RkkdBanprovSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 3mm 5mm !important;
+            padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
             font-family: Cambria, "Times New Roman", serif !important;
@@ -580,6 +580,20 @@ export function RkkdBanprovSection() {
             table-layout: auto !important;
           }
 
+          #rkkd-banprov-print-document tr {
+            display: table-row !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+
+          #rkkd-banprov-print-document thead {
+            display: table-header-group !important;
+          }
+
+          #rkkd-banprov-print-document tbody {
+            display: table-row-group !important;
+          }
+
           #rkkd-banprov-print-document td, #rkkd-banprov-print-document th {
             font-size: 7.5pt !important;
             padding: 3px 4px !important;
@@ -588,7 +602,7 @@ export function RkkdBanprovSection() {
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 8mm 10mm;
+            margin: 10mm 10mm;
           }
         }
         `
