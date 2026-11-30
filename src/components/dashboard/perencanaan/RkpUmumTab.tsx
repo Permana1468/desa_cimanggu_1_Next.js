@@ -80,6 +80,7 @@ const formatPolaLabel = (pola?: PolaPelaksanaan) => {
 export function RkpUmumTab() {
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"preview" | "table">("preview");
+  const [consolidateSiltap, setConsolidateSiltap] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterBidang, setFilterBidang] = useState("ALL");
 
@@ -145,7 +146,76 @@ export function RkpUmumTab() {
   }, [meta, mounted]);
 
   const enrichedItems = useMemo(() => {
-    return [...rkkdItems, ...customItems].map((it) => {
+    const rawAll = [...rkkdItems, ...customItems];
+
+    // Gabungkan item rutin satu sub-bidang (Siltap Perangkat Desa & Insentif RT/RW) jika mode konsolidasi aktif
+    const consolidatedSource: RkkdSyncedBelanjaItem[] = [];
+    if (consolidateSiltap) {
+      const perangkatItems: RkkdSyncedBelanjaItem[] = [];
+      const rtrwItems: RkkdSyncedBelanjaItem[] = [];
+
+      for (const it of rawAll) {
+        const k = (it.kegiatan || "").toUpperCase();
+        const isPerangkat =
+          it.sumberDana === "ADD" &&
+          (k.includes("SEKRETARIS DESA") ||
+            k.includes("KASI ") ||
+            k.includes("KAUR ") ||
+            k.includes("KEPALA DUSUN") ||
+            k.includes("SILTAP PERANGKAT") ||
+            k.includes("PENGHASILAN TETAP PERANGKAT"));
+        const isRtRw =
+          it.sumberDana === "ADD" &&
+          (k === "RT" ||
+            k === "RW" ||
+            k.includes("INSENTIF RT") ||
+            k.includes("INSENTIF RW") ||
+            k.includes("KETUA RT") ||
+            k.includes("KETUA RW"));
+
+        if (isPerangkat) {
+          perangkatItems.push(it);
+        } else if (isRtRw) {
+          rtrwItems.push(it);
+        } else {
+          consolidatedSource.push(it);
+        }
+      }
+
+      if (perangkatItems.length > 0) {
+        consolidatedSource.unshift({
+          id: "consolidated-siltap-perangkat",
+          bidangNo: "01",
+          bidangName: perangkatItems[0].bidangName,
+          subBidangName: perangkatItems[0].subBidangName,
+          kegiatan: "Penghasilan Tetap Perangkat Desa",
+          lokasi: "Cimanggu I",
+          volume: `${perangkatItems.length} Org x 12 Bln`,
+          anggaran: perangkatItems.reduce((s, i) => s + (Number(i.anggaran) || 0), 0),
+          sumberDana: "ADD",
+          polaPelaksanaan: "SWAKELOLA",
+        });
+      }
+
+      if (rtrwItems.length > 0) {
+        consolidatedSource.push({
+          id: "consolidated-insentif-rtrw",
+          bidangNo: "01",
+          bidangName: rtrwItems[0].bidangName,
+          subBidangName: rtrwItems[0].subBidangName,
+          kegiatan: "Insentif Ketua RT/RW",
+          lokasi: "Cimanggu I",
+          volume: "41 Orang X 12 Bulan",
+          anggaran: rtrwItems.reduce((s, i) => s + (Number(i.anggaran) || 0), 0),
+          sumberDana: "ADD",
+          polaPelaksanaan: "SWAKELOLA",
+        });
+      }
+    } else {
+      consolidatedSource.push(...rawAll);
+    }
+
+    return consolidatedSource.map((it) => {
       const bNo = String(it.bidangNo || "01").padStart(2, "0");
       const auto = classifyRkkdToRkpUmum({
         bidangNo: bNo,
@@ -171,7 +241,7 @@ export function RkpUmumTab() {
         pelaksanaKegiatan: ov.pelaksanaKegiatan ?? auto.pelaksanaKegiatan,
       };
     });
-  }, [rkkdItems, customItems, overrides, meta.tahun]);
+  }, [rkkdItems, customItems, overrides, meta.tahun, consolidateSiltap]);
 
   const groupedByBidang = useMemo(() => {
     return ["01", "02", "03", "04", "05"]
@@ -460,6 +530,17 @@ export function RkpUmumTab() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConsolidateSiltap((v) => !v)}
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer border transition-all ${
+                consolidateSiltap
+                  ? "bg-indigo-50 border-indigo-200 text-indigo-800"
+                  : "bg-white border-slate-200 text-slate-600"
+              }`}
+            >
+              <span>{consolidateSiltap ? "✓ Gabung Siltap Perangkat & RT/RW" : "Rinci Semua Item"}</span>
+            </button>
             <button
               onClick={() => {
                 loadFromStore();

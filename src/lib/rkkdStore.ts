@@ -530,6 +530,36 @@ export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
   };
 }
 
+const LEGACY_SUB_BIDANG = new Set([
+  "INFRASTRUKTUR BANKEU",
+  "NON-INFRASTRUKTUR BANKEU",
+  "INFRASTRUKTUR BANPROV",
+  "NON-INFRASTRUKTUR BANPROV",
+  "KESEHATAN",
+  "KEBUDAYAAN DAN KEAGAMAAN",
+  "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT",
+  "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA",
+]);
+
+function normalizeBelanjaItems(sourceKey: RkkdSourceKey, list: RkkdSyncedBelanjaItem[]): RkkdSyncedBelanjaItem[] {
+  return list.map((it) => {
+    const auto = classifyRkkdToSiskeudes(it.kegiatan, sourceKey);
+    const isLegacySub = !it.subBidangName || LEGACY_SUB_BIDANG.has(it.subBidangName.toUpperCase().trim());
+    return {
+      ...it,
+      bidangNo: isLegacySub ? auto.bidangNo : String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
+      bidangName: isLegacySub ? auto.bidangName : (it.bidangName || auto.bidangName),
+      subBidangName: isLegacySub ? auto.subBidangName : it.subBidangName,
+      lokasi: it.lokasi || "Desa Cimanggu I",
+      volume: it.volume || "1 Paket",
+      sasaranManfaat: it.sasaranManfaat || auto.sasaranManfaat,
+      waktuPelaksanaan: it.waktuPelaksanaan || auto.waktuPelaksanaan,
+      polaPelaksanaan: it.polaPelaksanaan || auto.polaPelaksanaan,
+      sumberDana: sourceKey,
+    };
+  });
+}
+
 export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
   const defaults = getDefaultRkkdBelanjaStore();
   if (typeof window === "undefined") return defaults;
@@ -538,11 +568,11 @@ export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     return {
-      ADD: Array.isArray(parsed.ADD) && parsed.ADD.length > 0 ? parsed.ADD : defaults.ADD,
-      DDS: Array.isArray(parsed.DDS) && parsed.DDS.length > 0 ? parsed.DDS : defaults.DDS,
-      PBH: Array.isArray(parsed.PBH) && parsed.PBH.length > 0 ? parsed.PBH : defaults.PBH,
-      PBK: Array.isArray(parsed.PBK) && parsed.PBK.length > 0 ? parsed.PBK : defaults.PBK,
-      PBP: Array.isArray(parsed.PBP) && parsed.PBP.length > 0 ? parsed.PBP : defaults.PBP,
+      ADD: Array.isArray(parsed.ADD) && parsed.ADD.length > 0 ? normalizeBelanjaItems("ADD", parsed.ADD) : defaults.ADD,
+      DDS: Array.isArray(parsed.DDS) && parsed.DDS.length > 0 ? normalizeBelanjaItems("DDS", parsed.DDS) : defaults.DDS,
+      PBH: Array.isArray(parsed.PBH) && parsed.PBH.length > 0 ? normalizeBelanjaItems("PBH", parsed.PBH) : defaults.PBH,
+      PBK: Array.isArray(parsed.PBK) && parsed.PBK.length > 0 ? normalizeBelanjaItems("PBK", parsed.PBK) : defaults.PBK,
+      PBP: Array.isArray(parsed.PBP) && parsed.PBP.length > 0 ? normalizeBelanjaItems("PBP", parsed.PBP) : defaults.PBP,
     };
   } catch {
     return defaults;
