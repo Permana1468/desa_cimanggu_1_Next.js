@@ -24,7 +24,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getRealtimeSystemHealth } from "@/actions/systemMonitor";
-import { getRkkdPagus } from "@/lib/rkkdStore";
+import { getRkkdTotalSummary } from "@/lib/rkkdStore";
 import type { RkkdSubFeature } from "../perencanaan/CyberPlanRkkdTab";
 import type { MusrenbangSubFeature } from "../perencanaan/CyberPlanMusrenbangTab";
 
@@ -65,18 +65,30 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
       }
       setDbSync(100);
 
-      // 2. Live APBDes serapan
-      const rkkdPagus = getRkkdPagus();
-      const pad = 1000000;
-      const dds = rkkdPagus.DDS || 1530723000;
-      const bhprd = rkkdPagus.PBH || 445623299;
-      const add = rkkdPagus.ADD || 916400000;
-      const banprov = rkkdPagus.PBP || 130000000;
-      const bankab = rkkdPagus.PBK || 1500000000;
-      const totalPen = pad + dds + bhprd + add + banprov + bankab;
-      const totalBel = 1522247183 + 1922158000 + 273755000 + 46375000 + 226800000;
+      // 2. Live APBDes serapan (terintegrasi real-time dari RKKD & APBDes local state)
+      const summary = getRkkdTotalSummary();
+      let totalPen = summary.totalPagu;
+      let totalBel = summary.totalBelanjaRkkd;
+
+      try {
+        const savedPen = localStorage.getItem("apbdes_pendapatan_list_v1");
+        if (savedPen) {
+          const parsedPen = JSON.parse(savedPen);
+          if (Array.isArray(parsedPen) && parsedPen.length > 0) {
+            totalPen = parsedPen.reduce((s: number, p: any) => s + (Number(p.paguAnggaran) || 0), 0);
+          }
+        }
+        const savedBel = localStorage.getItem("apbdes_belanja_list_v1");
+        if (savedBel) {
+          const parsedBel = JSON.parse(savedBel);
+          if (Array.isArray(parsedBel) && parsedBel.length > 0) {
+            totalBel = parsedBel.reduce((s: number, b: any) => s + (Number(b.anggaran) || 0), 0);
+          }
+        }
+      } catch {}
+
       if (totalPen > 0) {
-        setSerapan(Number(((totalBel / totalPen) * 100).toFixed(1)));
+        setSerapan(Number(Math.min(100, (totalBel / totalPen) * 100).toFixed(1)));
       }
     } catch (e) {
       console.warn("Failed to sync Kaur Perencanaan live metrics:", e);

@@ -21,7 +21,13 @@ import {
   AlertTriangle,
   AlertCircle
 } from "lucide-react";
-import { getRkkdPagus, updateRkkdPagu } from "@/lib/rkkdStore";
+import {
+  getRkkdPagus,
+  updateRkkdPagu,
+  updateRkkdBelanja,
+  loadRkkdSectionItems,
+  saveRkkdSectionItems,
+} from "@/lib/rkkdStore";
 
 export interface RkkdAddItem {
   id: string;
@@ -101,6 +107,7 @@ export function RkkdAddSection() {
 
   useEffect(() => {
     setMounted(true);
+    setItems(loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList));
     const initial = getRkkdPagus().ADD;
     setPaguAdd(initial);
     setPaguInputVal(initial);
@@ -116,6 +123,19 @@ export function RkkdAddSection() {
   useEffect(() => {
     if (mounted) {
       updateRkkdPagu("ADD", paguAdd);
+      saveRkkdSectionItems("rkkd_items_add_v1", items);
+      updateRkkdBelanja(
+        "ADD",
+        items.map((it) => ({
+          id: it.id,
+          bidangNo: it.bidangNo || "1",
+          bidangName: it.bidangName || "PENYELENGGARAAN PEMERINTAHAN DESA",
+          subBidangName: it.subBidangName || it.kategoriGroup,
+          kegiatan: it.namaKegiatan,
+          anggaran: Math.round((it.volCount || 0) * (it.volMultiplier || 0) * (it.satuanBiaya || 0)),
+          sumberDana: "ADD",
+        }))
+      );
     }
   }, [paguAdd, items, mounted]);
 

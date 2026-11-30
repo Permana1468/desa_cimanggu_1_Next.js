@@ -29,7 +29,7 @@ import {
   getSavedSumberDanaList,
   SumberDanaItem
 } from "@/lib/kodeRekeningData";
-import { getRkkdPagus } from "@/lib/rkkdStore";
+import { getRkkdPagus, getRkkdBelanjaStore, type RkkdSourceKey } from "@/lib/rkkdStore";
 import { SafePrintPortal } from "./SafePrintPortal";
 
 export interface PendapatanApbdes {
@@ -253,6 +253,15 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   const [savedKodeKegiatan, setSavedKodeKegiatan] = useState<KodeKegiatanItem[]>([]);
   const [savedSumberDana, setSavedSumberDana] = useState<SumberDanaItem[]>([]);
 
+  const [cppAuditResult, setCppAuditResult] = useState<{
+    balanceStatus: string;
+    silpa: number;
+    integrityHash: string;
+    executionMode: string;
+    overBudgetSources: { sumber: string; pagu: number; belanja: number }[];
+  } | null>(null);
+  const [verifyingCpp, setVerifyingCpp] = useState(false);
+
   const syncFromRkkdStore = () => {
     const pagus = getRkkdPagus();
     const rkkdMap: Record<string, { kode: string; nama: string; pagu: number }> = {
@@ -284,6 +293,57 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       });
       return updated;
     });
+
+    // Sinkronkan juga Belanja RKKD (ADD, DDS, PBH, PBK, PBP) ke belanjaList APBDes
+    const rkkdBelanja = getRkkdBelanjaStore();
+    const activeSources = (Object.keys(rkkdBelanja) as RkkdSourceKey[]).filter(
+      (k) => rkkdBelanja[k] && rkkdBelanja[k].length > 0
+    );
+
+    if (activeSources.length > 0) {
+      setBelanjaList((prev) => {
+        // Pertahankan item manual non-RKKD dan item dari sumber yang belum disinkronkan
+        const kept = prev.filter((item) => {
+          if (!item.id.startsWith("bel-rkkd-")) {
+            // Hindari duplikasi jika sumbernya sudah disinkronkan lewat RKKD
+            return !activeSources.includes(item.sumberDana as RkkdSourceKey);
+          }
+          const src = item.sumberDana as RkkdSourceKey;
+          return !activeSources.includes(src);
+        });
+
+        const syncedItems: BelanjaApbdesItem[] = [];
+        activeSources.forEach((src) => {
+          rkkdBelanja[src].forEach((it, idx) => {
+            const bCode = (["1", "2", "3", "4", "5"].includes(it.bidangNo) ? it.bidangNo : "2") as "1" | "2" | "3" | "4" | "5";
+            const kegUpper = (it.kegiatan || "").toUpperCase();
+            const isPegawai = kegUpper.includes("SILTAP") || kegUpper.includes("TUNJANGAN") || kegUpper.includes("BPJS") || kegUpper.includes("KEPALA DESA") || kegUpper.includes("PERANGKAT") || kegUpper.includes("BPD");
+            const isModal = kegUpper.includes("JALAN") || kegUpper.includes("JALING") || kegUpper.includes("HOTMIX") || kegUpper.includes("BETON") || kegUpper.includes("DRAINASE") || kegUpper.includes("TPT") || kegUpper.includes("DPT") || kegUpper.includes("PJU") || kegUpper.includes("GEDUNG") || kegUpper.includes("REHAB") || kegUpper.includes("PEMBANGUNAN");
+            const jenisKode: "5.1." | "5.2." | "5.3." = isPegawai ? "5.1." : isModal ? "5.3." : "5.2.";
+            const jenisName = isPegawai ? "Belanja Pegawai" : isModal ? "Belanja Modal" : "Belanja Barang dan Jasa";
+            const rincianKode = isPegawai ? "5.1.2.01." : isModal ? "5.3.5.01." : "5.2.2.01.";
+
+            syncedItems.push({
+              id: `bel-rkkd-${src}-${it.id}`,
+              bidangCode: bCode,
+              bidangName: it.bidangName || "PELAKSANAAN PEMBANGUNAN DESA",
+              subBidangCode: `${bCode}.1`,
+              subBidangName: it.subBidangName || `KEGIATAN ${src}`,
+              kodeRekeningKegiatan: `${bCode}.1.${idx + 1}`,
+              jenisBelanjaKode: jenisKode,
+              jenisBelanjaName: jenisName,
+              kodeRekeningRincian: rincianKode,
+              uraianSubKegiatan: it.kegiatan,
+              uraian: it.kegiatan,
+              anggaran: Math.round(it.anggaran || 0),
+              sumberDana: src,
+            });
+          });
+        });
+
+        return [...kept, ...syncedItems];
+      });
+    }
   };
 
   useEffect(() => {
@@ -351,6 +411,30 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       } catch (err) {}
     }
   }, [kopHeaderData, mounted]);
+
+  const handleVerifyCppEngine = async () => {
+    setVerifyingCpp(true);
+    try {
+      const res = await fetch("/api/perencanaan/apbdes-calc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pendapatan: pendapatanList.map((p) => ({ sumber: p.sumberDana, amount: p.paguAnggaran })),
+          belanja: belanjaList.map((b) => ({ sumber: b.sumberDana, amount: b.anggaran })),
+          penerimaanPembiayaan: totalPenerimaanPembiayaan,
+          pengeluaranPembiayaan: totalPengeluaranPembiayaan,
+        }),
+      });
+      const json = await res.json();
+      if (json.success && json.result) {
+        setCppAuditResult(json.result);
+      }
+    } catch (err) {
+      console.error("Failed to verify APBDes with C++ engine:", err);
+    } finally {
+      setVerifyingCpp(false);
+    }
+  };
 
   // Handlers for Pendapatan (Manual Input & RKKD Pagu Sync)
   const handleOpenAddPendapatanModal = () => {
@@ -978,6 +1062,15 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             <Plus size={16} /> Tambah Item Belanja
           </button>
 
+          {/* Verifikasi C++ Native Engine Button */}
+          <button
+            onClick={handleVerifyCppEngine}
+            disabled={verifyingCpp}
+            className="px-4 py-2.5 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-extrabold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-50"
+          >
+            <Calculator size={15} /> {verifyingCpp ? "Menghitung..." : "Verifikasi C++ Engine"}
+          </button>
+
           {/* Direct Print Button */}
           <button
             onClick={handleDirectPrint}
@@ -987,6 +1080,25 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           </button>
         </div>
       </div>
+
+      {cppAuditResult && (
+        <div className="no-print bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-slate-700 shadow-sm text-xs">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+            <div>
+              <span className="font-black">Audit Presisi {cppAuditResult.executionMode}: </span>
+              <span className="text-slate-300">
+                Status <strong className="text-amber-300">{cppAuditResult.balanceStatus}</strong> • SILPA Rp {cppAuditResult.silpa.toLocaleString("id-ID")} • Digest <span className="font-mono text-emerald-300">{cppAuditResult.integrityHash.slice(0, 12)}</span>
+              </span>
+            </div>
+          </div>
+          {cppAuditResult.overBudgetSources?.length > 0 && (
+            <span className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold">
+              Peringatan Over-Pagu: {cppAuditResult.overBudgetSources.map((s) => s.sumber).join(", ")}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* ------------------------------------------------------------- */}
       {/* 4. INTERACTIVE VIEW CONTENT (TABLE vs PREVIEW)               */}

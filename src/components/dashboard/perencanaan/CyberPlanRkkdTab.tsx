@@ -22,12 +22,20 @@ import {
   Download,
   AlertCircle
 } from "lucide-react";
-import { ApbdesTotalTab } from "./ApbdesTotalTab";
-import { RkkdAddSection } from "./RkkdAddSection";
-import { RkkdDdSection } from "./RkkdDdSection";
-import { RkkdBhprdSection } from "./RkkdBhprdSection";
-import { RkkdBankeuSection } from "./RkkdBankeuSection";
-import { RkkdBanprovSection } from "./RkkdBanprovSection";
+import dynamic from "next/dynamic";
+
+const TabLoader = () => (
+  <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
+    Memuat Modul RKP &amp; APBDes...
+  </div>
+);
+
+const ApbdesTotalTab = dynamic(() => import("./ApbdesTotalTab").then(m => m.ApbdesTotalTab), { loading: TabLoader });
+const RkkdAddSection = dynamic(() => import("./RkkdAddSection").then(m => m.RkkdAddSection), { loading: TabLoader });
+const RkkdDdSection = dynamic(() => import("./RkkdDdSection").then(m => m.RkkdDdSection), { loading: TabLoader });
+const RkkdBhprdSection = dynamic(() => import("./RkkdBhprdSection").then(m => m.RkkdBhprdSection), { loading: TabLoader });
+const RkkdBankeuSection = dynamic(() => import("./RkkdBankeuSection").then(m => m.RkkdBankeuSection), { loading: TabLoader });
+const RkkdBanprovSection = dynamic(() => import("./RkkdBanprovSection").then(m => m.RkkdBanprovSection), { loading: TabLoader });
 
 export type RkkdSubFeature = "apbdes" | "rkkd-add" | "rkkd-dd" | "rkkd-bhprd" | "rkkd-bankeu" | "rkkd-banprov";
 

@@ -19,7 +19,13 @@ import {
   AlertCircle,
   CheckCircle2
 } from "lucide-react";
-import { getRkkdPagus, updateRkkdPagu } from "@/lib/rkkdStore";
+import {
+  getRkkdPagus,
+  updateRkkdPagu,
+  updateRkkdBelanja,
+  loadRkkdSectionItems,
+  saveRkkdSectionItems,
+} from "@/lib/rkkdStore";
 
 export interface RkkdBhprdItem {
   id: string;
@@ -82,6 +88,7 @@ export function RkkdBhprdSection() {
 
   useEffect(() => {
     setMounted(true);
+    setItems(loadRkkdSectionItems("rkkd_items_bhprd_v1", defaultBhprdList));
     const initial = getRkkdPagus().PBH;
     setPaguBhprd(initial);
     setPaguInputVal(initial);
@@ -97,6 +104,24 @@ export function RkkdBhprdSection() {
   useEffect(() => {
     if (mounted) {
       updateRkkdPagu("PBH", paguBhprd);
+      saveRkkdSectionItems("rkkd_items_bhprd_v1", items);
+      updateRkkdBelanja(
+        "PBH",
+        items.map((it) => {
+          const isPembinaan = (it.bidangGroup || "").includes("PEMBINAAN");
+          return {
+            id: it.id,
+            bidangNo: isPembinaan ? "3" : "1",
+            bidangName: isPembinaan
+              ? "BIDANG PEMBINAAN KEMASYARAKATAN"
+              : "PENYELENGGARAAN PEMERINTAHAN DESA",
+            subBidangName: it.bidangGroup || "KEGIATAN BHPRD",
+            kegiatan: it.uraianKegiatan,
+            anggaran: Math.round(it.besarnyaBiaya || 0),
+            sumberDana: "PBH",
+          };
+        })
+      );
     }
   }, [paguBhprd, items, mounted]);
 

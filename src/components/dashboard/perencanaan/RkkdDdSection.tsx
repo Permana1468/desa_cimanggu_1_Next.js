@@ -20,7 +20,13 @@ import {
   CheckCircle2
 } from "lucide-react";
 
-import { getRkkdPagus, updateRkkdPagu } from "@/lib/rkkdStore";
+import {
+  getRkkdPagus,
+  updateRkkdPagu,
+  updateRkkdBelanja,
+  loadRkkdSectionItems,
+  saveRkkdSectionItems,
+} from "@/lib/rkkdStore";
 
 export interface RkkdDdItem {
   id: string;
@@ -79,6 +85,7 @@ export function RkkdDdSection() {
 
   useEffect(() => {
     setMounted(true);
+    setItems(loadRkkdSectionItems("rkkd_items_dd_v1", defaultDdList));
     const initial = getRkkdPagus().DDS;
     setPaguDd(initial);
     setPaguInputVal(initial);
@@ -94,6 +101,19 @@ export function RkkdDdSection() {
   useEffect(() => {
     if (mounted) {
       updateRkkdPagu("DDS", paguDd);
+      saveRkkdSectionItems("rkkd_items_dd_v1", items);
+      updateRkkdBelanja(
+        "DDS",
+        items.map((it) => ({
+          id: it.id,
+          bidangNo: "2",
+          bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
+          subBidangName: "KEGIATAN DANA DESA (DD)",
+          kegiatan: it.prasarana,
+          anggaran: Math.round(it.anggaran || 0),
+          sumberDana: "DDS",
+        }))
+      );
     }
   }, [paguDd, items, mounted]);
 

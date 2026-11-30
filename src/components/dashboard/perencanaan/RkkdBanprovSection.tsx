@@ -20,7 +20,13 @@ import {
   AlertCircle,
   CheckCircle2
 } from "lucide-react";
-import { getRkkdPagus, updateRkkdPagu } from "@/lib/rkkdStore";
+import {
+  getRkkdPagus,
+  updateRkkdPagu,
+  updateRkkdBelanja,
+  loadRkkdSectionItems,
+  saveRkkdSectionItems,
+} from "@/lib/rkkdStore";
 
 export interface RkkdBanprovItem {
   id: string;
@@ -67,6 +73,7 @@ export function RkkdBanprovSection() {
 
   useEffect(() => {
     setMounted(true);
+    setItems(loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList));
     const initial = getRkkdPagus().PBP;
     setPaguBanprov(initial);
     setPaguInputVal(initial);
@@ -82,6 +89,19 @@ export function RkkdBanprovSection() {
   useEffect(() => {
     if (mounted) {
       updateRkkdPagu("PBP", paguBanprov);
+      saveRkkdSectionItems("rkkd_items_banprov_v1", items);
+      updateRkkdBelanja(
+        "PBP",
+        items.map((it) => ({
+          id: it.id,
+          bidangNo: "2",
+          bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
+          subBidangName: it.categoryGroup === "INFRASTRUKTUR" ? "INFRASTRUKTUR BANPROV" : "NON-INFRASTRUKTUR BANPROV",
+          kegiatan: it.prasarana,
+          anggaran: Math.round(it.anggaran || 0),
+          sumberDana: "PBP",
+        }))
+      );
     }
   }, [paguBanprov, items, mounted]);
 

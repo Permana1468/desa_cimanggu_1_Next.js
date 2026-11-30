@@ -25,6 +25,12 @@ export function SafePrintPortal({
       el.className = "siskeudes-print-portal-mount";
     }
     setContainer(el);
+
+    return () => {
+      if (el && el.childElementCount === 0) {
+        el.remove();
+      }
+    };
   }, [portalId]);
 
   if (!container) return null;
