@@ -16,6 +16,7 @@ import {
 import {
   getRkkdBelanjaStore,
   classifyRkkdToRkpUmum,
+  formatKegiatanTitleCase,
   type RkkdSyncedBelanjaItem,
   type PolaPelaksanaan,
 } from "@/lib/rkkdStore";
@@ -247,6 +248,7 @@ export function RkpUmumTab() {
       const ov = overrides[it.id] || {};
       return {
         ...it,
+        kegiatan: formatKegiatanTitleCase(it.kegiatan),
         bidangNo: bNo,
         sdgsKe: ov.sdgsKe ?? auto.sdgsKe,
         dataEksisting: ov.dataEksisting ?? auto.dataEksisting,

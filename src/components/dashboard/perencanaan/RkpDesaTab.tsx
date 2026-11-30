@@ -19,6 +19,7 @@ import {
   getRkkdBelanjaStore,
   getRkkdPagus,
   classifyRkkdToSiskeudes,
+  formatKegiatanTitleCase,
   type RkkdSyncedBelanjaItem,
   type PolaPelaksanaan,
 } from "@/lib/rkkdStore";
@@ -139,7 +140,8 @@ export function RkpDesaTab() {
   const mergedItems = useMemo(() => {
     const all = [...rkkdItems, ...extraItems].map((it) => {
       const ov = overrides[it.id];
-      return ov ? { ...it, ...ov } : it;
+      const merged = ov ? { ...it, ...ov } : it;
+      return { ...merged, kegiatan: formatKegiatanTitleCase(merged.kegiatan) };
     });
     return all.filter((it) => {
       const matchBidang = filterBidang === "ALL" || it.bidangNo === filterBidang;

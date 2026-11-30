@@ -116,6 +116,11 @@ export function classifyRkkdToSiskeudes(
   if (
     k.includes("KEPALA DESA") ||
     k.includes("PERANGKAT") ||
+    k.includes("SEKRETARIS") ||
+    /\bKASI\b/.test(k) ||
+    /\bKAUR\b/.test(k) ||
+    k.includes("KEPALA DUSUN") ||
+    /\bKADUS\b/.test(k) ||
     k.includes("SILTAP") ||
     k.includes("BPD") ||
     /\bRT\b/.test(k) ||
@@ -660,6 +665,43 @@ export function saveRkkdSectionItems<T>(storageKey: string, items: T[]) {
   try {
     localStorage.setItem(storageKey, JSON.stringify(items));
   } catch {}
+}
+
+const UPPER_ACRONYMS = new Set([
+  "TPT", "DPT", "PJU", "PJUTS", "BLT", "DD", "BLT-DD", "BPJS", "BPD", "RT", "RW",
+  "RT/RW", "ATK", "PMT", "KPM", "LPM", "LPMD", "PKK", "TP-PKK", "TP", "PHBI",
+  "PHBN", "PHJB", "HUT", "RI", "BUMDES", "RTLH", "MCK", "RKP", "RKPDES", "APBDES",
+  "LPPDES", "ADD", "DDS", "PBH", "PBK", "PBP", "SDGS", "SLRT", "PUSKESOS", "TBC",
+  "GPM", "LKD", "THR", "PPKD", "PKPKD", "OB", "KK", "TU", "II", "III", "IV", "V",
+]);
+
+/**
+ * Menyeragamkan penulisan uraian kegiatan (Title Case rapi dengan tetap menjaga
+ * singkatan resmi seperti TPT, DPT, BLT-DD, BPJS, BPD, RT/RW, PKK, BUMDes, dll.).
+ */
+export function formatKegiatanTitleCase(raw: string): string {
+  const cleaned = (raw || "").trim().replace(/\s+/g, " ");
+  if (!cleaned) return "";
+  return cleaned
+    .split(" ")
+    .map((token) => {
+      const match = token.match(/^([("']*)([A-Za-z0-9\-/]+)([)"'.,:]*)$/);
+      if (!match) return token;
+      const [, prefix, core, suffix] = match;
+      const upper = core.toUpperCase();
+      if (UPPER_ACRONYMS.has(upper)) {
+        return `${prefix}${upper}${suffix}`;
+      }
+      if (core.includes("/")) {
+        const parts = core.split("/").map((p) => {
+          const pu = p.toUpperCase();
+          return UPPER_ACRONYMS.has(pu) ? pu : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+        });
+        return `${prefix}${parts.join("/")}${suffix}`;
+      }
+      return `${prefix}${core.charAt(0).toUpperCase()}${core.slice(1).toLowerCase()}${suffix}`;
+    })
+    .join(" ");
 }
 
 /**
