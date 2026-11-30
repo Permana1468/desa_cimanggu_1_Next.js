@@ -45,6 +45,7 @@ const ApbdesInfografisBoard = dynamic(() => import("../perencanaan/ApbdesInfogra
 const KaurStudioFotoTab = dynamic(() => import("./kaur-perencanaan/KaurStudioFotoTab").then(m => m.KaurStudioFotoTab), { loading: PlanTabLoader });
 const CyberPlanProgressTab = dynamic(() => import("../perencanaan/CyberPlanProgressTab").then(m => m.CyberPlanProgressTab), { loading: PlanTabLoader });
 const KaurPerencanaanRealtimeHub = dynamic(() => import("../perencanaan/KaurPerencanaanRealtimeHub").then(m => m.KaurPerencanaanRealtimeHub), { loading: PlanTabLoader });
+const RekapanTahunanTab = dynamic(() => import("../perencanaan/RekapanTahunanTab").then(m => m.RekapanTahunanTab), { loading: PlanTabLoader });
 
 export function PerencanaanDashboard({ session, stats, isHackerTheme }: { session: any, stats: any, isHackerTheme?: boolean }) {
   const roleName = session?.user?.role?.replace(/_/g, ' ') || "KAUR PERENCANAAN";
@@ -238,6 +239,17 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
           setActiveTab("main");
           router.push("/dashboard?tab=overview", { scroll: false });
         }} 
+      />
+    );
+  }
+
+  if (tabParam === "rekapan-tahunan" || activeTab === "rekapan-tahunan") {
+    return (
+      <RekapanTahunanTab
+        onBack={() => {
+          setActiveTab("main");
+          router.push("/dashboard?tab=overview", { scroll: false });
+        }}
       />
     );
   }

@@ -375,6 +375,14 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
       } else if (["posyandu-register", "posyandu-jadwal", "posyandu-inventaris", "pmt"].includes(tabParam || "")) {
         setOpenGroup("administrasi");
       }
+    } else if (role === "KAUR_PERENCANAAN") {
+      if (["rkp", "rkp-desa", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "")) {
+        setOpenGroup("rkp-rkkd");
+      } else if (["apbdes", "rekapan-tahunan"].includes(tabParam || "")) {
+        setOpenGroup("apbdes-rekapan");
+      } else if (["harga-satuan", "ahsp", "takeoff", "tos", "rab", "scurve", "progress"].includes(tabParam || "")) {
+        setOpenGroup("teknis-rab");
+      }
     }
   }, [role, tabParam]);
 
@@ -759,12 +767,10 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                 {/* Standalone Links */}
                 {[
                   { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard", activeParam: "overview" },
-                  { name: "Infrastruktur", icon: HardHat, href: "/dashboard/infrastruktur", activeParam: "" },
-                  { name: "APBDes", icon: PieChart, href: "/dashboard/apbdes", activeParam: "" },
                   { name: "Peta Interaktif", icon: Map, href: "/dashboard/map", activeParam: "" },
                   { name: "Data Kependudukan", icon: Database, href: "/dashboard/warga", activeParam: "warga" },
-                  { name: "Arsip Digital", icon: Archive, href: "/dashboard/arsip", activeParam: "" },
                   { name: "Monitoring", icon: Activity, href: "/dashboard/monitoring", activeParam: "" },
+                  { name: "Arsip Digital", icon: Archive, href: "/dashboard/arsip", activeParam: "" },
                   { name: "Instan Studio Foto", icon: Sparkles, href: "/dashboard", activeParam: "studio-foto", isAi: true },
                 ].map((item: any) => {
                    const isDashboard = item.href === "/dashboard";
@@ -855,29 +861,26 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                   </AnimatePresence>
                 </div>
 
-               {/* CYBER-PLAN ENGINE Dropdown */}
+               {/* 2. RKP & RKKD Desa (Terpisah Rapi dari APBDes) */}
                <div className="pt-2 relative z-10">
                  <button
-                   onClick={() => (!isCollapsed || isOpen) && toggleGroup("cyberplan")}
+                   onClick={() => (!isCollapsed || isOpen) && toggleGroup("rkp-rkkd")}
                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group cursor-pointer ${
-                     openGroup === "cyberplan"
-                       ? (isHackerTheme ? 'bg-cyan-950/60 text-cyan-300 font-bold border border-cyan-500/50' : 'bg-white/15 text-white font-bold')
-                       : (isHackerTheme ? 'text-slate-400 hover:bg-slate-800/60 hover:text-cyan-400 hover:border hover:border-cyan-500/30 backdrop-blur-sm' : 'text-white/80 hover:bg-white/10 hover:text-white font-medium')
+                     openGroup === "rkp-rkkd" || ["rkp", "rkp-desa", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "")
+                       ? "bg-white/15 text-white font-bold"
+                       : "text-white/80 hover:bg-white/10 hover:text-white font-medium"
                    } ${isCollapsed && !isOpen ? "justify-center" : ""}`}
                  >
-                   <Building2 size={20} className={`shrink-0 transition-all duration-300 ${isHackerTheme ? 'group-hover:animate-luxury-pulse' : 'group-hover:scale-125 transition-transform'}`} />
+                   <FileText size={20} className="shrink-0 group-hover:scale-125 transition-transform" />
                    {(!isCollapsed || isOpen) && (
                      <>
-                       <span className={`text-[11px] flex-1 text-left tracking-widest uppercase ${isHackerTheme ? 'font-mono font-bold text-sky-500' : 'font-bold text-white'}`}>{isHackerTheme ? 'CYBER-PLAN ENGINE' : 'Perencanaan Pembangunan'}</span>
-                       <ChevronDown
-                         size={14}
-                         className={`transition-transform duration-200 ${openGroup === "cyberplan" ? "rotate-180" : ""}`}
-                       />
+                       <span className="text-[11px] flex-1 text-left tracking-widest uppercase font-bold text-white">RKP &amp; RKKD Desa</span>
+                       <ChevronDown size={14} className={`transition-transform duration-200 ${openGroup === "rkp-rkkd" ? "rotate-180" : ""}`} />
                      </>
                    )}
                  </button>
                  <AnimatePresence>
-                   {(openGroup === "cyberplan" && (!isCollapsed || isOpen)) && (
+                   {(openGroup === "rkp-rkkd" && (!isCollapsed || isOpen)) && (
                      <motion.div
                        initial={{ height: 0, opacity: 0 }}
                        animate={{ height: "auto", opacity: 1 }}
@@ -885,82 +888,149 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                        transition={{ duration: 0.2 }}
                        className="overflow-hidden"
                      >
-                       <div className={`mt-1 ml-3 pl-3 border-l-2 space-y-1 ${isHackerTheme ? 'border-cyan-500/30' : 'border-white/20'}`}>
-                         
-                         <div>
-                           <button
-                             onClick={() => setIsRkpOpen(!isRkpOpen)}
-                             className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl transition-all text-sm group cursor-pointer ${
-                               ["rkp", "rkp-desa", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "")
-                                 ? (isHackerTheme ? "bg-cyan-900/60 text-cyan-300 font-bold border border-cyan-500/50 backdrop-blur-sm" : "bg-white/20 text-white font-bold")
-                                 : (isHackerTheme ? "text-slate-400 hover:bg-slate-800/60 hover:text-cyan-400 font-mono backdrop-blur-sm" : "text-white/80 hover:bg-white/10 hover:text-white font-medium")
+                       <div className="mt-1 ml-3 pl-3 border-l-2 space-y-1 border-white/20">
+                         {[
+                           { label: "0. RKP Desa (SiskeuDes)", tab: "rkp-desa", icon: FileText },
+                           { label: "1. RKKD ADD", tab: "rkkd-add", icon: Banknote },
+                           { label: "2. RKKD DD", tab: "rkkd-dd", icon: Building2 },
+                           { label: "3. RKKD BHPRD", tab: "rkkd-bhprd", icon: Layers },
+                           { label: "4. RKKD BANKEU", tab: "rkkd-bankeu", icon: TrendingUp },
+                           { label: "5. RKKD BANPROV", tab: "rkkd-banprov", icon: Award },
+                         ].map((subItem) => (
+                           <Link
+                             key={subItem.tab}
+                             href={`/dashboard?tab=${subItem.tab}`}
+                             scroll={false}
+                             onClick={() => setIsOpen(false)}
+                             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-xs group ${
+                               tabParam === subItem.tab
+                                 ? "bg-white/25 text-white font-extrabold shadow-sm"
+                                 : "text-white/70 hover:bg-white/10 hover:text-white font-medium"
                              }`}
                            >
-                             <div className="flex items-center gap-2.5">
-                               <FileText size={14} className={`${["rkp", "rkp-desa", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "") && isHackerTheme ? 'animate-luxury-float luxury-glow-strong text-teal-300' : 'group-hover:animate-luxury-pulse'}`} />
-                               <span>{isHackerTheme ? "[RKP-Desa]" : "RKP Desa"}</span>
-                             </div>
-                             <ChevronDown size={13} className={`transition-transform duration-200 ${isRkpOpen ? 'rotate-180' : ''}`} />
-                           </button>
+                             <subItem.icon size={14} className={`${tabParam === subItem.tab ? "text-white" : "text-white/80 group-hover:scale-110 transition-transform"}`} />
+                             <span>{subItem.label}</span>
+                           </Link>
+                         ))}
+                       </div>
+                     </motion.div>
+                   )}
+                 </AnimatePresence>
+               </div>
 
-                           <AnimatePresence>
-                             {isRkpOpen && (
-                               <motion.div
-                                 initial={{ height: 0, opacity: 0 }}
-                                 animate={{ height: "auto", opacity: 1 }}
-                                 exit={{ height: 0, opacity: 0 }}
-                                 transition={{ duration: 0.15 }}
-                                 className="overflow-hidden ml-3 pl-2.5 mt-1 space-y-1 border-l-2 border-white/20"
-                               >
-                                 {[
-                                   { label: isHackerTheme ? "[0. RKP Desa (SiskeuDes)]" : "0. RKP Desa (SiskeuDes)", tab: "rkp-desa", icon: FileText },
-                                   { label: isHackerTheme ? "[1. APBDes]" : "1. APBDes", tab: "apbdes", icon: PieChart },
-                                   { label: isHackerTheme ? "[2. RKKD ADD]" : "2. RKKD ADD", tab: "rkkd-add", icon: Banknote },
-                                   { label: isHackerTheme ? "[3. RKKD DD]" : "3. RKKD DD", tab: "rkkd-dd", icon: Building2 },
-                                   { label: isHackerTheme ? "[4. RKKD BHPRD]" : "4. RKKD BHPRD", tab: "rkkd-bhprd", icon: Layers },
-                                   { label: isHackerTheme ? "[5. RKKD BANKEU]" : "5. RKKD BANKEU", tab: "rkkd-bankeu", icon: TrendingUp },
-                                   { label: isHackerTheme ? "[6. RKKD BANPROV]" : "6. RKKD BANPROV", tab: "rkkd-banprov", icon: Award },
-                                 ].map((subItem) => (
-                                   <Link
-                                     key={subItem.tab}
-                                     href={`/dashboard?tab=${subItem.tab}`}
-                                     scroll={false}
-                                     onClick={() => setIsOpen(false)}
-                                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-all text-xs group ${
-                                       tabParam === subItem.tab
-                                         ? (isHackerTheme ? "bg-cyan-800/60 text-cyan-200 font-bold border border-cyan-400/40" : "bg-white/25 text-white font-extrabold shadow-sm")
-                                         : (isHackerTheme ? "text-slate-400 hover:bg-slate-800/40 hover:text-cyan-300 font-mono" : "text-white/70 hover:bg-white/10 hover:text-white font-medium")
-                                     }`}
-                                   >
-                                     <subItem.icon size={13} className={`${tabParam === subItem.tab ? 'text-white' : 'text-white/80 group-hover:scale-110 transition-transform'}`} />
-                                     <span>{subItem.label}</span>
-                                   </Link>
-                                 ))}
-                               </motion.div>
-                             )}
-                           </AnimatePresence>
-                         </div>
-
+               {/* 3. APBDes & Rekapan Tahunan */}
+               <div className="pt-1 relative z-10">
+                 <button
+                   onClick={() => (!isCollapsed || isOpen) && toggleGroup("apbdes-rekapan")}
+                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group cursor-pointer ${
+                     openGroup === "apbdes-rekapan" || ["apbdes", "rekapan-tahunan"].includes(tabParam || "") || pathname.startsWith("/dashboard/apbdes")
+                       ? "bg-white/15 text-white font-bold"
+                       : "text-white/80 hover:bg-white/10 hover:text-white font-medium"
+                   } ${isCollapsed && !isOpen ? "justify-center" : ""}`}
+                 >
+                   <PieChart size={20} className="shrink-0 group-hover:scale-125 transition-transform" />
+                   {(!isCollapsed || isOpen) && (
+                     <>
+                       <span className="text-[11px] flex-1 text-left tracking-widest uppercase font-bold text-white">APBDes &amp; Rekapan</span>
+                       <ChevronDown size={14} className={`transition-transform duration-200 ${openGroup === "apbdes-rekapan" ? "rotate-180" : ""}`} />
+                     </>
+                   )}
+                 </button>
+                 <AnimatePresence>
+                   {(openGroup === "apbdes-rekapan" && (!isCollapsed || isOpen)) && (
+                     <motion.div
+                       initial={{ height: 0, opacity: 0 }}
+                       animate={{ height: "auto", opacity: 1 }}
+                       exit={{ height: 0, opacity: 0 }}
+                       transition={{ duration: 0.2 }}
+                       className="overflow-hidden"
+                     >
+                       <div className="mt-1 ml-3 pl-3 border-l-2 space-y-1 border-white/20">
                          {[
-                           { label: isHackerTheme ? "[Harga Satuan]" : "Harga Satuan", tab: "harga-satuan", icon: Database },
-                           { label: isHackerTheme ? "[AHSP Pekerjaan]" : "AHSP Pekerjaan", tab: "ahsp", icon: Calculator },
-                           { label: isHackerTheme ? "[Take Off Sheet]" : "Take Off Sheet", tab: "takeoff", icon: FileText },
-                           { label: isHackerTheme ? "[RAB-Desa]" : "RAB Desa", tab: "rab", icon: PieChart },
-                           { label: isHackerTheme ? "[S-Curve Tracker]" : "S-Curve Tracker", tab: "scurve", icon: Activity },
-                           { label: isHackerTheme ? "[Progress Control]" : "Progress Control", tab: "progress", icon: HardHat },
+                           { label: "APBDes Konsolidasi", tab: "apbdes", icon: PieChart },
+                           { label: "Rekapan & Arsip Tahunan", tab: "rekapan-tahunan", icon: Archive },
+                         ].map((subItem) => (
+                           <Link
+                             key={subItem.tab}
+                             href={`/dashboard?tab=${subItem.tab}`}
+                             scroll={false}
+                             onClick={() => setIsOpen(false)}
+                             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-xs group ${
+                               tabParam === subItem.tab
+                                 ? "bg-white/25 text-white font-extrabold shadow-sm"
+                                 : "text-white/70 hover:bg-white/10 hover:text-white font-medium"
+                             }`}
+                           >
+                             <subItem.icon size={14} className={`${tabParam === subItem.tab ? "text-white" : "text-white/80 group-hover:scale-110 transition-transform"}`} />
+                             <span>{subItem.label}</span>
+                           </Link>
+                         ))}
+                       </div>
+                     </motion.div>
+                   )}
+                 </AnimatePresence>
+               </div>
+
+               {/* 4. Teknis & RAB Fisik */}
+               <div className="pt-1 relative z-10">
+                 <button
+                   onClick={() => (!isCollapsed || isOpen) && toggleGroup("teknis-rab")}
+                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group cursor-pointer ${
+                     openGroup === "teknis-rab" || ["harga-satuan", "ahsp", "takeoff", "tos", "rab", "scurve", "progress"].includes(tabParam || "") || pathname.startsWith("/dashboard/infrastruktur")
+                       ? "bg-white/15 text-white font-bold"
+                       : "text-white/80 hover:bg-white/10 hover:text-white font-medium"
+                   } ${isCollapsed && !isOpen ? "justify-center" : ""}`}
+                 >
+                   <Building2 size={20} className="shrink-0 group-hover:scale-125 transition-transform" />
+                   {(!isCollapsed || isOpen) && (
+                     <>
+                       <span className="text-[11px] flex-1 text-left tracking-widest uppercase font-bold text-white">Teknis &amp; RAB Fisik</span>
+                       <ChevronDown size={14} className={`transition-transform duration-200 ${openGroup === "teknis-rab" ? "rotate-180" : ""}`} />
+                     </>
+                   )}
+                 </button>
+                 <AnimatePresence>
+                   {(openGroup === "teknis-rab" && (!isCollapsed || isOpen)) && (
+                     <motion.div
+                       initial={{ height: 0, opacity: 0 }}
+                       animate={{ height: "auto", opacity: 1 }}
+                       exit={{ height: 0, opacity: 0 }}
+                       transition={{ duration: 0.2 }}
+                       className="overflow-hidden"
+                     >
+                       <div className="mt-1 ml-3 pl-3 border-l-2 space-y-1 border-white/20">
+                         <Link
+                           href="/dashboard/infrastruktur"
+                           onClick={() => setIsOpen(false)}
+                           className={`flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-xs group ${
+                             pathname.startsWith("/dashboard/infrastruktur")
+                               ? "bg-white/25 text-white font-extrabold shadow-sm"
+                               : "text-white/70 hover:bg-white/10 hover:text-white font-medium"
+                           }`}
+                         >
+                           <HardHat size={14} className="text-white/80 group-hover:scale-110 transition-transform" />
+                           <span>Infrastruktur</span>
+                         </Link>
+                         {[
+                           { label: "Harga Satuan", tab: "harga-satuan", icon: Database },
+                           { label: "AHSP Pekerjaan", tab: "ahsp", icon: Calculator },
+                           { label: "Take Off Sheet", tab: "takeoff", icon: FileText },
+                           { label: "RAB Desa", tab: "rab", icon: PieChart },
+                           { label: "S-Curve Tracker", tab: "scurve", icon: Activity },
+                           { label: "Progress Control", tab: "progress", icon: HardHat },
                          ].map((item) => (
                            <Link
                              key={item.tab}
                              href={`/dashboard?tab=${item.tab}`}
                              scroll={false}
                              onClick={() => setIsOpen(false)}
-                             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-sm group ${
+                             className={`flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all text-xs group ${
                                tabParam === item.tab
-                                 ? (isHackerTheme ? "bg-cyan-900/50 text-cyan-300 font-bold border border-cyan-500/50 backdrop-blur-sm" : "bg-white/25 text-white font-extrabold shadow-sm")
-                                 : (isHackerTheme ? "text-slate-400 hover:bg-slate-800/60 hover:text-cyan-400 font-mono backdrop-blur-sm" : "text-white/70 hover:bg-white/10 hover:text-white font-medium")
+                                 ? "bg-white/25 text-white font-extrabold shadow-sm"
+                                 : "text-white/70 hover:bg-white/10 hover:text-white font-medium"
                              }`}
                            >
-                             <item.icon size={14} className={`${tabParam === item.tab && isHackerTheme ? 'animate-luxury-float luxury-glow-strong text-teal-300' : 'group-hover:animate-luxury-pulse'}`} />
+                             <item.icon size={14} className={`${tabParam === item.tab ? "text-white" : "text-white/80 group-hover:scale-110 transition-transform"}`} />
                              <span>{item.label}</span>
                            </Link>
                          ))}
