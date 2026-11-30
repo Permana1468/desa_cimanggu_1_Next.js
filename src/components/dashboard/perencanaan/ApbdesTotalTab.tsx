@@ -580,7 +580,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     <>
       {/* TOP RIGHT LAMPIRAN HEADER */}
       <div className="flex justify-end mb-6 text-[8pt] font-serif leading-tight">
-        <div className="w-[95mm] text-left space-y-0.5 font-bold uppercase">
+        <div className="w-full max-w-[95mm] text-left space-y-0.5 font-bold uppercase">
           <div>LAMPIRAN</div>
           <div>PERATURAN DESA {kopHeaderData.namaDesa}</div>
           <div>NOMOR : {kopHeaderData.nomorPerdes} TAHUN {kopHeaderData.tahunPerdes}</div>
@@ -618,11 +618,11 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     return (
       <table className="w-full border-collapse border border-black text-[7.5pt] leading-snug table-fixed font-serif">
         <colgroup>
-          <col style={{ width: "14mm" }} />
-          <col style={{ width: "24mm" }} />
-          <col style={{ width: "110mm" }} />
-          <col style={{ width: "28.9mm" }} />
-          <col style={{ width: "19mm" }} />
+          <col style={{ width: "7%" }} />
+          <col style={{ width: "13%" }} />
+          <col style={{ width: "53%" }} />
+          <col style={{ width: "16%" }} />
+          <col style={{ width: "11%" }} />
         </colgroup>
         <thead className="table-header-group">
           <tr className="bg-[#95d35a] text-center font-bold border-b border-black text-black">
@@ -1346,10 +1346,11 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             visibility: visible !important;
             position: static !important;
             float: none !important;
-            width: 195.9mm !important;
-            max-width: 195.9mm !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 0 !important;
+            padding: 3mm 5mm !important;
             background: #ffffff !important;
             color: #000000 !important;
             height: auto !important;
@@ -1391,7 +1392,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 10mm;
+            margin: 8mm 10mm;
           }
         }
         `
@@ -1400,9 +1401,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       <SafePrintPortal portalId="apbdes-print-mount-root">
         <div id="siskeudes-official-print-document">
           <div
-            className="bg-white mx-auto text-black font-serif text-[8pt] leading-snug box-border"
+            className="bg-white mx-auto text-black font-serif text-[8pt] leading-snug box-border w-full"
             style={{
-              width: "195.9mm",
+              width: "100%",
               margin: "0 auto",
               fontFamily: "Cambria, 'Times New Roman', serif",
               color: "#000"

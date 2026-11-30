@@ -386,7 +386,7 @@ export function RkkdAddSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 0 !important;
+            padding: 3mm 5mm !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -421,7 +421,7 @@ export function RkkdAddSection() {
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 5mm 6mm;
+            margin: 8mm 10mm;
           }
         }
       `}} />

@@ -561,7 +561,7 @@ export function RkkdBanprovSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 0 !important;
+            padding: 3mm 5mm !important;
             background: #ffffff !important;
             color: #000000 !important;
             font-family: Cambria, "Times New Roman", serif !important;
@@ -588,7 +588,7 @@ export function RkkdBanprovSection() {
 
           @page {
             size: 215.9mm 330.2mm portrait;
-            margin: 5mm 6mm;
+            margin: 8mm 10mm;
           }
         }
         `
@@ -596,7 +596,7 @@ export function RkkdBanprovSection() {
 
       <SafePrintPortal portalId="rkkd-banprov-print-mount-root">
         <div id="rkkd-banprov-print-document">
-          <div className="bg-white mx-auto text-black font-serif text-[8pt] leading-snug box-border w-[195.9mm]">
+          <div className="bg-white mx-auto text-black font-serif text-[8pt] leading-snug box-border w-full">
             {renderOfficialDocument()}
           </div>
         </div>
