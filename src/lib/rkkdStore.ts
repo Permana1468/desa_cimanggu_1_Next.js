@@ -31,7 +31,7 @@ export type RkkdBelanjaStoreData = Record<RkkdSourceKey, RkkdSyncedBelanjaItem[]
 export const DEFAULT_RKKD_PAGU: RkkdPaguData = {
   ADD: 916400000,
   DDS: 1530900000,
-  PBH: 435351216,
+  PBH: 445623299,
   PBK: 1500000000,
   PBP: 130000000,
 };
@@ -287,7 +287,8 @@ export function classifyRkkdToSiskeudes(
     k.includes("KPM") ||
     k.includes("KESEHATAN") ||
     k.includes("TBC") ||
-    k.includes("SIAGA")
+    k.includes("SIAGA") ||
+    k.includes("DASA WISMA")
   ) {
     return {
       bidangNo: "02",
@@ -438,21 +439,41 @@ export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
       { id: "bh-3", kegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", anggaran: 36000000, volume: "6 OB" },
       { id: "bh-4", kegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", anggaran: 17600000, volume: "6 OB" },
       { id: "bh-5", kegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", anggaran: 19169280, volume: "8 OB" },
-      { id: "bh-6", kegiatan: "ATK KANTOR DESA", anggaran: 18483619, volume: "1 Paket" },
+      { id: "bh-5b", kegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", anggaran: 1166400, volume: "1 OB" },
+      { id: "bh-6", kegiatan: "ATK", anggaran: 18483619, volume: "1 Paket" },
       { id: "bh-7", kegiatan: "Langganan Listrik Kantor Desa", anggaran: 2436000, volume: "1 OB" },
       { id: "bh-8", kegiatan: "Langganan Jaringan Internet (INDIHOME)", anggaran: 5220000, volume: "1 OB" },
       { id: "bh-9", kegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", anggaran: 19200000, volume: "2 OB" },
       { id: "bh-10", kegiatan: "HONOR SOPIR SIAGA DESA", anggaran: 10200000, volume: "1 OB" },
+      { id: "bh-10b", kegiatan: "PAKAIAN DINAS PEMDES", anggaran: 5000000, volume: "1 Paket" },
+      { id: "bh-10c", kegiatan: "PENGADAAN ALMANAK/KALENDER 2025", anggaran: 7000000, volume: "1 Paket" },
+      { id: "bh-10d", kegiatan: "HONOR PETUGAS PUSKESOS (2 org x 12x 300.000)", anggaran: 7200000, volume: "2 OB" },
+      { id: "bh-10e", kegiatan: "HONOR PETUGAS FASILITATOR", anggaran: 4800000, volume: "1 OB" },
+      { id: "bh-10f", kegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", anggaran: 18000000, volume: "1 OB" },
       { id: "bh-11", kegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", anggaran: 4320000, volume: "3 Unit" },
       { id: "bh-12", kegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", anggaran: 8000000, volume: "2 Unit" },
       { id: "bh-13", kegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", anggaran: 7500000, volume: "1 Paket" },
+      { id: "bh-13b", kegiatan: "MUSRENBANGDES (1 Keg.)", anggaran: 5000000, volume: "1 Paket" },
+      { id: "bh-13c", kegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", anggaran: 6000000, volume: "1 Paket" },
+      { id: "bh-13d", kegiatan: "THR BPD", anggaran: 4500000, volume: "1 Paket" },
+      { id: "bh-13e", kegiatan: "PENYUSUNAN RKP DESA", anggaran: 2500000, volume: "1 Paket" },
+      { id: "bh-13f", kegiatan: "PENYUSUNAN APBDESA", anggaran: 2500000, volume: "1 Paket" },
+      { id: "bh-13g", kegiatan: "Rapat Laporan akhir Tahun Desa (1 Keg.)", anggaran: 5000000, volume: "1 Paket" },
+      { id: "bh-13h", kegiatan: "PENGADAAN LAPTOP KANTOR DESA", anggaran: 39420000, volume: "1 Paket" },
+      { id: "bh-13i", kegiatan: "PENGADAAN PRINTER", anggaran: 5500000, volume: "1 Paket" },
+      { id: "bh-13j", kegiatan: "PENDATAAN POTENSI PAJAK", anggaran: 2000000, volume: "1 Paket" },
+      { id: "bh-13k", kegiatan: "PAJAK KENDARAAN BERMOTOR", anggaran: 2154000, volume: "1 Paket" },
+      { id: "bh-13l", kegiatan: "PAJAK BUMI DAN BANGUNAN", anggaran: 199000, volume: "1 Paket" },
+      { id: "bh-21", kegiatan: "DASA WISMA", anggaran: 3600000, volume: "1 Paket" },
       { id: "bh-14", kegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", anggaran: 17520000, volume: "1 Paket" },
       { id: "bh-15", kegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", anggaran: 13395000, volume: "1 Paket" },
       { id: "bh-16", kegiatan: "PHBI/MAULID NABI", anggaran: 12000000, volume: "1 Paket" },
       { id: "bh-17", kegiatan: "PHBN/HUT RI", anggaran: 25000000, volume: "1 Paket" },
+      { id: "bh-17b", kegiatan: "PHJB/HUT BOGOR", anggaran: 4000000, volume: "1 Paket" },
       { id: "bh-18", kegiatan: "KARANG TARUNA", anggaran: 3000000, volume: "1 Paket" },
       { id: "bh-19", kegiatan: "LPM", anggaran: 28200000, volume: "14 OB" },
       { id: "bh-20", kegiatan: "INSENTIF PKK", anggaran: 45840000, volume: "19 OB" },
+      { id: "bh-22", kegiatan: "Pelatihan Kepala Desa", anggaran: 10000000, volume: "1 Kali" },
     ]),
     PBK: buildSeededSource("PBK", [
       { id: "bk-1", kegiatan: "BETONISASI JALAN DESA DAN PELENGKAP (TPT)", lokasi: "003/007", anggaran: 222984000, volume: "170 Meter" },

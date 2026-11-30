@@ -28,16 +28,23 @@ import { getRkkdTotalSummary } from "@/lib/rkkdStore";
 import type { RkkdSubFeature } from "../perencanaan/CyberPlanRkkdTab";
 import type { MusrenbangSubFeature } from "../perencanaan/CyberPlanMusrenbangTab";
 
-const CyberPlanRabTab = dynamic(() => import("../perencanaan/CyberPlanRabTab").then(m => m.CyberPlanRabTab));
-const CyberPlanTakeOffTab = dynamic(() => import("../perencanaan/CyberPlanTakeOffTab").then(m => m.CyberPlanTakeOffTab));
-const CyberPlanHargaSatuanTab = dynamic(() => import("../perencanaan/CyberPlanHargaSatuanTab").then(m => m.CyberPlanHargaSatuanTab));
-const CyberPlanAhspTab = dynamic(() => import("../perencanaan/CyberPlanAhspTab").then(m => m.CyberPlanAhspTab));
-const CyberPlanRkkdTab = dynamic(() => import("../perencanaan/CyberPlanRkkdTab").then(m => m.CyberPlanRkkdTab));
-const CyberPlanMusrenbangTab = dynamic(() => import("../perencanaan/CyberPlanMusrenbangTab").then(m => m.CyberPlanMusrenbangTab));
-const ApbdesInfografisBoard = dynamic(() => import("../perencanaan/ApbdesInfografisBoard").then(m => m.ApbdesInfografisBoard));
-const KaurStudioFotoTab = dynamic(() => import("./kaur-perencanaan/KaurStudioFotoTab").then(m => m.KaurStudioFotoTab));
-const CyberPlanProgressTab = dynamic(() => import("../perencanaan/CyberPlanProgressTab").then(m => m.CyberPlanProgressTab));
-const KaurPerencanaanRealtimeHub = dynamic(() => import("../perencanaan/KaurPerencanaanRealtimeHub").then(m => m.KaurPerencanaanRealtimeHub));
+const PlanTabLoader = () => (
+  <div className="py-20 flex flex-col items-center justify-center gap-2 text-xs font-bold text-slate-400 animate-pulse">
+    <div className="w-7 h-7 rounded-full border-3 border-blue-500 border-t-transparent animate-spin" />
+    <span>Membuka Modul Perencanaan...</span>
+  </div>
+);
+
+const CyberPlanRabTab = dynamic(() => import("../perencanaan/CyberPlanRabTab").then(m => m.CyberPlanRabTab), { loading: PlanTabLoader });
+const CyberPlanTakeOffTab = dynamic(() => import("../perencanaan/CyberPlanTakeOffTab").then(m => m.CyberPlanTakeOffTab), { loading: PlanTabLoader });
+const CyberPlanHargaSatuanTab = dynamic(() => import("../perencanaan/CyberPlanHargaSatuanTab").then(m => m.CyberPlanHargaSatuanTab), { loading: PlanTabLoader });
+const CyberPlanAhspTab = dynamic(() => import("../perencanaan/CyberPlanAhspTab").then(m => m.CyberPlanAhspTab), { loading: PlanTabLoader });
+const CyberPlanRkkdTab = dynamic(() => import("../perencanaan/CyberPlanRkkdTab").then(m => m.CyberPlanRkkdTab), { loading: PlanTabLoader });
+const CyberPlanMusrenbangTab = dynamic(() => import("../perencanaan/CyberPlanMusrenbangTab").then(m => m.CyberPlanMusrenbangTab), { loading: PlanTabLoader });
+const ApbdesInfografisBoard = dynamic(() => import("../perencanaan/ApbdesInfografisBoard").then(m => m.ApbdesInfografisBoard), { loading: PlanTabLoader });
+const KaurStudioFotoTab = dynamic(() => import("./kaur-perencanaan/KaurStudioFotoTab").then(m => m.KaurStudioFotoTab), { loading: PlanTabLoader });
+const CyberPlanProgressTab = dynamic(() => import("../perencanaan/CyberPlanProgressTab").then(m => m.CyberPlanProgressTab), { loading: PlanTabLoader });
+const KaurPerencanaanRealtimeHub = dynamic(() => import("../perencanaan/KaurPerencanaanRealtimeHub").then(m => m.KaurPerencanaanRealtimeHub), { loading: PlanTabLoader });
 
 export function PerencanaanDashboard({ session, stats, isHackerTheme }: { session: any, stats: any, isHackerTheme?: boolean }) {
   const roleName = session?.user?.role?.replace(/_/g, ' ') || "KAUR PERENCANAAN";

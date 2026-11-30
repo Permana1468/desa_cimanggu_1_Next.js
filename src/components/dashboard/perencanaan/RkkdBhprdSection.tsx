@@ -1,23 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
-import { 
-  Printer, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Save, 
-  Sparkles, 
-  Layers,
+import {
+  Printer,
+  Plus,
+  Trash2,
+  Save,
+  Sparkles,
   Search,
   Table,
   FileText,
   Pencil,
   X,
   AlertTriangle,
-  AlertCircle,
-  CheckCircle2
+  CheckCircle2,
 } from "lucide-react";
 import {
   getRkkdPagus,
@@ -29,102 +26,169 @@ import {
 
 export interface RkkdBhprdItem {
   id: string;
-  no: number;
-  bidangGroup: string; // e.g. "I. PENYELENGGARAAN PEMERINTAHAN DESA"
+  no: string | number;
+  bidangGroup:
+    | "I. PENYELENGGARAAN PEMERINTAHAN DESA"
+    | "II. PEMBANGUNAN DESA"
+    | "III. PEMBINAAN KEMASYARAKATAN DESA"
+    | "IV. PEMBERDAYAAN MASYARAKAT";
   kodeRekening: string;
   uraianKegiatan: string;
   besarnyaBiaya: number;
-  tahap1: number; // 50%
-  tahap2: number; // 25%
-  tahap3: number; // 25%
+  tahap1: number;
+  tahap2: number;
+  tahap3: number;
   keterangan: string;
   sumberDana: "BHPRD";
 }
 
+const BIDANG_GROUPS: {
+  key: RkkdBhprdItem["bidangGroup"];
+  shortLabel: string;
+  subtotalLabel: string;
+  bidangNo: string;
+}[] = [
+  {
+    key: "I. PENYELENGGARAAN PEMERINTAHAN DESA",
+    shortLabel: "PENYELENGGARAAN PEMERINTAHAN DESA",
+    subtotalLabel: "I. JUMLAH PENYELENGGARAAN PEMERINTAHAN DESA",
+    bidangNo: "01",
+  },
+  {
+    key: "II. PEMBANGUNAN DESA",
+    shortLabel: "PEMBANGUNAN DESA",
+    subtotalLabel: "II. JUMLAH BIDANG PEMBANGUNAN DESA",
+    bidangNo: "02",
+  },
+  {
+    key: "III. PEMBINAAN KEMASYARAKATAN DESA",
+    shortLabel: "PEMBINAAN KEMASYARAKATAN DESA",
+    subtotalLabel: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN",
+    bidangNo: "03",
+  },
+  {
+    key: "IV. PEMBERDAYAAN MASYARAKAT",
+    shortLabel: "PEMBERDAYAAN MASYARAKAT",
+    subtotalLabel: "IV. JUMLAH BIDANG PEMBERDAYAAN MASYARAKAT",
+    bidangNo: "04",
+  },
+];
+
 const defaultBhprdList: RkkdBhprdItem[] = [
-  // I. Penyelenggaraan Pemdes
+  // I. PENYELENGGARAAN PEMERINTAHAN DESA
   { id: "bh-1", no: 1, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "1", uraianKegiatan: "TUNJANGAN KINERJA KEPALA DESA", besarnyaBiaya: 12000000, tahap1: 6000000, tahap2: 3000000, tahap3: 3000000, keterangan: "per bulan", sumberDana: "BHPRD" },
   { id: "bh-2", no: 2, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "1", uraianKegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-3", no: 3, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "2", uraianKegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", besarnyaBiaya: 36000000, tahap1: 18000000, tahap2: 9000000, tahap3: 9000000, keterangan: "per bulan", sumberDana: "BHPRD" },
   { id: "bh-4", no: 4, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "2", uraianKegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", besarnyaBiaya: 17600000, tahap1: 17600000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-5", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "3", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", besarnyaBiaya: 19169280, tahap1: 9584640, tahap2: 4792320, tahap3: 4792320, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-6", no: 6, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "ATK KANTOR DESA", besarnyaBiaya: 18483619, tahap1: 6027309, tahap2: 3850405, tahap3: 1850405, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-7", no: 7, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "Langganan Listrik Kantor Desa", besarnyaBiaya: 2436000, tahap1: 1218000, tahap2: 609000, tahap3: 609000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-8", no: 8, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "Langganan Jaringan Internet (INDIHOME)", besarnyaBiaya: 5220000, tahap1: 2610000, tahap2: 1305000, tahap3: 1305000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-9", no: 9, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", besarnyaBiaya: 19200000, tahap1: 9600000, tahap2: 4800000, tahap3: 4800000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-10", no: 10, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "HONOR SOPIR SIAGA DESA", besarnyaBiaya: 10200000, tahap1: 5100000, tahap2: 2550000, tahap3: 2550000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-11", no: 11, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "5", uraianKegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", besarnyaBiaya: 4320000, tahap1: 2160000, tahap2: 1080000, tahap3: 1080000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
-  { id: "bh-12", no: 12, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "5", uraianKegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", besarnyaBiaya: 8000000, tahap1: 4000000, tahap2: 2000000, tahap3: 2000000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
-  { id: "bh-13", no: 13, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "7", uraianKegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", besarnyaBiaya: 7500000, tahap1: 0, tahap2: 2500000, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-5", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "3", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", besarnyaBiaya: 19169280, tahap1: 9584640, tahap2: 4792320, tahap3: 4792320, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-5b", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", besarnyaBiaya: 1166400, tahap1: 583200, tahap2: 291600, tahap3: 291600, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-6", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "ATK", besarnyaBiaya: 18483619, tahap1: 6027309, tahap2: 3850405, tahap3: 1850405, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-7", no: 6, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "Langganan Listrik Kantor Desa", besarnyaBiaya: 2436000, tahap1: 1218000, tahap2: 609000, tahap3: 609000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-8", no: 7, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "Langganan Jaringan Internet (INDIHOME)", besarnyaBiaya: 5220000, tahap1: 2610000, tahap2: 1305000, tahap3: 1305000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-9", no: 8, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", besarnyaBiaya: 19200000, tahap1: 9600000, tahap2: 4800000, tahap3: 4800000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-10", no: 9, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "HONOR SOPIR SIAGA DESA", besarnyaBiaya: 10200000, tahap1: 5100000, tahap2: 2550000, tahap3: 2550000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-10b", no: 10, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "PAKAIAN DINAS PEMDES", besarnyaBiaya: 5000000, tahap1: 0, tahap2: 5000000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-10c", no: 11, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "PENGADAAN ALMANAK/KALENDER 2025", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 0, tahap3: 7000000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-10d", no: 12, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "BARU", uraianKegiatan: "HONOR PETUGAS PUSKESOS (2 org x 12x 300.000)", besarnyaBiaya: 7200000, tahap1: 3600000, tahap2: 1800000, tahap3: 1800000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-10e", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS FASILITATOR", besarnyaBiaya: 4800000, tahap1: 2400000, tahap2: 1200000, tahap3: 1200000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-10f", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4", uraianKegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", besarnyaBiaya: 18000000, tahap1: 4500000, tahap2: 4500000, tahap3: 4500000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-11", no: 13, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "5", uraianKegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", besarnyaBiaya: 4320000, tahap1: 2160000, tahap2: 1080000, tahap3: 1080000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
+  { id: "bh-12", no: 14, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "5", uraianKegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", besarnyaBiaya: 8000000, tahap1: 4000000, tahap2: 2000000, tahap3: 2000000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
+  { id: "bh-13", no: 16, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "7", uraianKegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", besarnyaBiaya: 7500000, tahap1: 0, tahap2: 2500000, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13b", no: 17, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "7", uraianKegiatan: "MUSRENBANGDES (1 Keg.)", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13c", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", besarnyaBiaya: 6000000, tahap1: 0, tahap2: 6000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13d", no: 18, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "4BPD", uraianKegiatan: "THR BPD", besarnyaBiaya: 4500000, tahap1: 4500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13e", no: 19, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "8", uraianKegiatan: "PENYUSUNAN RKP DESA", besarnyaBiaya: 2500000, tahap1: 0, tahap2: 2500000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13f", no: 20, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "9", uraianKegiatan: "PENYUSUNAN APBDESA", besarnyaBiaya: 2500000, tahap1: 0, tahap2: 0, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13g", no: 21, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "10", uraianKegiatan: "Rapat Laporan akhir Tahun Desa (1 Keg.)", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13h", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "BARU", uraianKegiatan: "PENGADAAN LAPTOP KANTOR DESA", besarnyaBiaya: 39420000, tahap1: 39420000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13i", no: 22, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "BARU", uraianKegiatan: "PENGADAAN PRINTER", besarnyaBiaya: 5500000, tahap1: 5500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13j", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENDATAAN POTENSI PAJAK", besarnyaBiaya: 2000000, tahap1: 0, tahap2: 2000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13k", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAJAK KENDARAAN BERMOTOR", besarnyaBiaya: 2154000, tahap1: 2154000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13l", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAJAK BUMI DAN BANGUNAN", besarnyaBiaya: 199000, tahap1: 199000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
 
-  // III. Pembinaan Kemasyarakatan
-  { id: "bh-14", no: 1, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "13", uraianKegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", besarnyaBiaya: 17520000, tahap1: 8100000, tahap2: 4710000, tahap3: 4710000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-15", no: 2, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "13", uraianKegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", besarnyaBiaya: 13395000, tahap1: 6225000, tahap2: 3585000, tahap3: 3585000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-16", no: 3, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "13", uraianKegiatan: "PHBI/MAULID NABI", besarnyaBiaya: 12000000, tahap1: 0, tahap2: 12000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-17", no: 5, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "13", uraianKegiatan: "PHBN/HUT RI", besarnyaBiaya: 25000000, tahap1: 0, tahap2: 0, tahap3: 25000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-18", no: 7, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "14", uraianKegiatan: "KARANG TARUNA", besarnyaBiaya: 3000000, tahap1: 1500000, tahap2: 750000, tahap3: 750000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
-  { id: "bh-19", no: 8, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "15", uraianKegiatan: "LPM", besarnyaBiaya: 28200000, tahap1: 14100000, tahap2: 7050000, tahap3: 7050000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
-  { id: "bh-20", no: 9, bidangGroup: "III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN", kodeRekening: "16", uraianKegiatan: "INSENTIF PKK", besarnyaBiaya: 45840000, tahap1: 22920000, tahap2: 11460000, tahap3: 11460000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" }
+  // II. PEMBANGUNAN DESA
+  { id: "bh-21", no: 3, bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "12", uraianKegiatan: "DASA WISMA", besarnyaBiaya: 3600000, tahap1: 1800000, tahap2: 900000, tahap3: 900000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+
+  // III. PEMBINAAN KEMASYARAKATAN DESA
+  { id: "bh-14", no: 1, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "13", uraianKegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", besarnyaBiaya: 17520000, tahap1: 8100000, tahap2: 4710000, tahap3: 4710000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-15", no: 2, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "13", uraianKegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", besarnyaBiaya: 13395000, tahap1: 6225000, tahap2: 3585000, tahap3: 3585000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-16", no: 3, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "13", uraianKegiatan: "PHBI/MAULID NABI", besarnyaBiaya: 12000000, tahap1: 0, tahap2: 12000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-17", no: 5, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "13", uraianKegiatan: "PHBN/HUT RI", besarnyaBiaya: 25000000, tahap1: 0, tahap2: 0, tahap3: 25000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-17b", no: "", bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "BARU", uraianKegiatan: "PHJB/HUT BOGOR", besarnyaBiaya: 4000000, tahap1: 0, tahap2: 4000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-18", no: 7, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "14", uraianKegiatan: "KARANG TARUNA", besarnyaBiaya: 3000000, tahap1: 1500000, tahap2: 750000, tahap3: 750000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  { id: "bh-19", no: 8, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "15", uraianKegiatan: "LPM", besarnyaBiaya: 28200000, tahap1: 14100000, tahap2: 7050000, tahap3: 7050000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  { id: "bh-20", no: 9, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "16", uraianKegiatan: "INSENTIF PKK", besarnyaBiaya: 45840000, tahap1: 22920000, tahap2: 11460000, tahap3: 11460000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+
+  // IV. PEMBERDAYAAN MASYARAKAT
+  { id: "bh-22", no: "", bidangGroup: "IV. PEMBERDAYAAN MASYARAKAT", kodeRekening: "", uraianKegiatan: "Pelatihan Kepala Desa", besarnyaBiaya: 10000000, tahap1: 0, tahap2: 0, tahap3: 10000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
 ];
+
+const formatNum = (val: number) => {
+  const n = Math.round(val || 0);
+  if (n === 0) return "-";
+  return n < 0 ? `(${Math.abs(n).toLocaleString("en-US")})` : n.toLocaleString("en-US");
+};
 
 export function RkkdBhprdSection() {
   const [items, setItems] = useState<RkkdBhprdItem[]>(defaultBhprdList);
-  const [paguBhprd, setPaguBhprd] = useState<number>(435351216);
+  const [paguBhprd, setPaguBhprd] = useState<number>(445623299);
   const [isEditingPagu, setIsEditingPagu] = useState(false);
-  const [paguInputVal, setPaguInputVal] = useState<number>(435351216);
+  const [paguInputVal, setPaguInputVal] = useState<number>(445623299);
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Modal & Form State
+  // Modal & Form State (Tahap I, II, III manual sepenuhnya!)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RkkdBhprdItem | null>(null);
-  const [newBidangGroup, setNewBidangGroup] = useState("I. PENYELENGGARAAN PEMERINTAHAN DESA");
+  const [newBidangGroup, setNewBidangGroup] = useState<RkkdBhprdItem["bidangGroup"]>(
+    "I. PENYELENGGARAAN PEMERINTAHAN DESA"
+  );
   const [newKodeRekening, setNewKodeRekening] = useState("4");
   const [newUraianKegiatan, setNewUraianKegiatan] = useState("");
   const [newBesarnyaBiaya, setNewBesarnyaBiaya] = useState<number>(0);
-  const [newKeterangan, setNewKeterangan] = useState("per bulan");
+  const [newTahap1, setNewTahap1] = useState<number>(0);
+  const [newTahap2, setNewTahap2] = useState<number>(0);
+  const [newTahap3, setNewTahap3] = useState<number>(0);
+  const [newKeterangan, setNewKeterangan] = useState("per kegiatan");
 
   useEffect(() => {
     setMounted(true);
-    setItems(loadRkkdSectionItems("rkkd_items_bhprd_v1", defaultBhprdList));
+    setItems(loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList));
     const initial = getRkkdPagus().PBH;
     setPaguBhprd(initial);
     setPaguInputVal(initial);
 
     const handleSync = () => {
-      const current = getRkkdPagus().PBH;
-      setPaguBhprd(current);
+      setPaguBhprd(getRkkdPagus().PBH);
     };
     window.addEventListener("rkkd_pagu_updated", handleSync);
     return () => window.removeEventListener("rkkd_pagu_updated", handleSync);
   }, []);
 
   useEffect(() => {
-    if (mounted) {
-      updateRkkdPagu("PBH", paguBhprd);
-      saveRkkdSectionItems("rkkd_items_bhprd_v1", items);
-      updateRkkdBelanja(
-        "PBH",
-        items.map((it) => {
-          const isPembinaan = (it.bidangGroup || "").includes("PEMBINAAN");
-          return {
-            id: it.id,
-            bidangNo: isPembinaan ? "3" : "1",
-            bidangName: isPembinaan
-              ? "BIDANG PEMBINAAN KEMASYARAKATAN"
-              : "PENYELENGGARAAN PEMERINTAHAN DESA",
-            subBidangName: it.bidangGroup || "KEGIATAN BHPRD",
-            kegiatan: it.uraianKegiatan,
-            lokasi: "Desa Cimanggu I",
-            volume: it.keterangan?.toLowerCase().includes("bulan") ? "1 OB" : "1 Paket",
-            anggaran: Math.round(it.besarnyaBiaya || 0),
-            sumberDana: "PBH",
-          };
-        })
-      );
-    }
+    if (!mounted) return;
+    updateRkkdPagu("PBH", paguBhprd);
+    saveRkkdSectionItems("rkkd_items_bhprd_v2", items);
+    updateRkkdBelanja(
+      "PBH",
+      items.map((it) => {
+        const grp = BIDANG_GROUPS.find((g) => g.key === it.bidangGroup);
+        return {
+          id: it.id,
+          bidangNo: grp?.bidangNo || "01",
+          bidangName: grp?.shortLabel || "PENYELENGGARAAN PEMERINTAHAN DESA",
+          subBidangName: it.bidangGroup,
+          kegiatan: it.uraianKegiatan,
+          lokasi: "Desa Cimanggu I",
+          volume: it.keterangan?.toLowerCase().includes("bulan") ? "1 OB" : "1 Paket",
+          anggaran: Math.round(it.besarnyaBiaya || 0),
+          sumberDana: "PBH",
+        };
+      })
+    );
   }, [paguBhprd, items, mounted]);
 
   const handleSavePagu = () => {
@@ -141,138 +205,274 @@ export function RkkdBhprdSection() {
     setNewKodeRekening("4");
     setNewUraianKegiatan("");
     setNewBesarnyaBiaya(0);
-    setNewKeterangan("per bulan");
+    setNewTahap1(0);
+    setNewTahap2(0);
+    setNewTahap3(0);
+    setNewKeterangan("per kegiatan");
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: RkkdBhprdItem) => {
     setEditingItem(item);
     setNewBidangGroup(item.bidangGroup);
-    setNewKodeRekening(item.kodeRekening);
+    setNewKodeRekening(item.kodeRekening || "");
     setNewUraianKegiatan(item.uraianKegiatan);
     setNewBesarnyaBiaya(item.besarnyaBiaya);
-    setNewKeterangan(item.keterangan);
+    setNewTahap1(item.tahap1 || 0);
+    setNewTahap2(item.tahap2 || 0);
+    setNewTahap3(item.tahap3 || 0);
+    setNewKeterangan(item.keterangan || "");
     setIsModalOpen(true);
   };
 
   const handleDeleteItem = (id: string) => {
     if (confirm("Apakah Anda yakin ingin menghapus item RKKD BHPRD ini?")) {
-      setItems(prev => prev.filter(i => i.id !== id));
+      setItems((prev) => prev.filter((i) => i.id !== id));
     }
   };
 
   const handleSaveItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newUraianKegiatan || !newBesarnyaBiaya) return;
+    if (!newUraianKegiatan.trim()) return;
 
-    const t1 = Math.round(newBesarnyaBiaya * 0.50);
-    const t2 = Math.round(newBesarnyaBiaya * 0.25);
-    const t3 = newBesarnyaBiaya - t1 - t2;
+    const cleanBiaya = Math.max(0, Math.round(Number(newBesarnyaBiaya) || 0));
+    const t1 = Math.max(0, Math.round(Number(newTahap1) || 0));
+    const t2 = Math.max(0, Math.round(Number(newTahap2) || 0));
+    const t3 = Math.max(0, Math.round(Number(newTahap3) || 0));
 
     if (editingItem) {
-      setItems(prev => prev.map(i => i.id === editingItem.id ? {
-        ...i,
-        bidangGroup: newBidangGroup,
-        kodeRekening: newKodeRekening,
-        uraianKegiatan: newUraianKegiatan.toUpperCase(),
-        besarnyaBiaya: Number(newBesarnyaBiaya) || 0,
-        tahap1: t1,
-        tahap2: t2,
-        tahap3: t3,
-        keterangan: newKeterangan
-      } : i));
+      setItems((prev) =>
+        prev.map((i) =>
+          i.id === editingItem.id
+            ? {
+                ...i,
+                bidangGroup: newBidangGroup,
+                kodeRekening: newKodeRekening.trim(),
+                uraianKegiatan: newUraianKegiatan.trim(),
+                besarnyaBiaya: cleanBiaya,
+                tahap1: t1,
+                tahap2: t2,
+                tahap3: t3,
+                keterangan: newKeterangan.trim(),
+              }
+            : i
+        )
+      );
     } else {
       const newItem: RkkdBhprdItem = {
         id: `bh-${Date.now()}`,
         no: items.length + 1,
         bidangGroup: newBidangGroup,
-        kodeRekening: newKodeRekening,
-        uraianKegiatan: newUraianKegiatan.toUpperCase(),
-        besarnyaBiaya: Number(newBesarnyaBiaya) || 0,
+        kodeRekening: newKodeRekening.trim(),
+        uraianKegiatan: newUraianKegiatan.trim(),
+        besarnyaBiaya: cleanBiaya,
         tahap1: t1,
         tahap2: t2,
         tahap3: t3,
-        keterangan: newKeterangan,
-        sumberDana: "BHPRD"
+        keterangan: newKeterangan.trim(),
+        sumberDana: "BHPRD",
       };
-      setItems(prev => [...prev, newItem]);
+      setItems((prev) => [...prev, newItem]);
     }
-
     setIsModalOpen(false);
   };
 
-  const totalAnggaran = items.reduce((acc, curr) => acc + curr.besarnyaBiaya, 0);
-  const sisaPagu = paguBhprd - totalAnggaran;
-  const formatRupiah = (val: number) => val.toLocaleString("id-ID");
+  const totals = useMemo(() => {
+    const totalAnggaran = items.reduce((a, c) => a + (c.besarnyaBiaya || 0), 0);
+    const totalT1 = items.reduce((a, c) => a + (c.tahap1 || 0), 0);
+    const totalT2 = items.reduce((a, c) => a + (c.tahap2 || 0), 0);
+    const totalT3 = items.reduce((a, c) => a + (c.tahap3 || 0), 0);
+    const paguT1 = Math.floor(paguBhprd * 0.5);
+    const paguT2 = Math.round(paguBhprd * 0.25);
+    const paguT3 = paguBhprd - paguT1 - paguT2;
+    return {
+      totalAnggaran,
+      totalT1,
+      totalT2,
+      totalT3,
+      paguT1,
+      paguT2,
+      paguT3,
+      sisaPagu: paguBhprd - totalAnggaran,
+      diffT1: paguT1 - totalT1,
+      diffT2: paguT2 - totalT2,
+      diffT3: paguT3 - totalT3,
+    };
+  }, [items, paguBhprd]);
 
-  const filteredItems = items.filter(i => {
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const matchU = i.uraianKegiatan.toLowerCase().includes(q);
-      const matchB = i.bidangGroup.toLowerCase().includes(q);
-      if (!matchU && !matchB) return false;
-    }
-    return true;
-  });
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) return items;
+    const q = searchQuery.toLowerCase();
+    return items.filter(
+      (i) =>
+        i.uraianKegiatan.toLowerCase().includes(q) ||
+        i.bidangGroup.toLowerCase().includes(q) ||
+        (i.kodeRekening || "").toLowerCase().includes(q)
+    );
+  }, [items, searchQuery]);
 
+  // Render Dokumen Resmi RENCANA PENGGUNAAN BHPRD (9 Kolom Persis Lampiran PDF)
   const renderBhprdDocument = (isPortal = false) => (
     <div
       id={isPortal ? "rkkd-bhprd-print-portal" : "rkkd-bhprd-print"}
-      className="bg-white mx-auto shadow-2xl text-black font-serif relative"
-      style={{
-        width: "215.9mm",
-        minHeight: "330.2mm",
-        padding: "15mm 15mm",
-        fontFamily: "Cambria, 'Times New Roman', Georgia, serif",
-        color: "#000",
-        boxSizing: "border-box",
-        fontSize: "9.5pt",
-        lineHeight: "1.3"
-      }}
+      className="bg-white mx-auto text-black font-sans p-4 sm:p-6"
     >
-      <div className="text-center font-extrabold text-[12pt] mb-4 uppercase tracking-wide leading-snug">
-        <div>RENCANA KEGIATAN KERJA DESA (RKKD)</div>
-        <div>BAGI HASIL PAJAK & RETRIBUSI DAERAH (BHPRD) TAHUN ANGGARAN 2026</div>
-        <div>DESA CIMANGGU I KECAMATAN CIBUNGBULANG KABUPATEN BOGOR</div>
+      {/* Judul Tengah */}
+      <div className="text-center font-extrabold text-[11pt] leading-snug mb-2">
+        <div>RENCANA PENGGUNAAN BHPRD</div>
+        <div>TAHUN 2026</div>
       </div>
 
-      <div className="flex justify-between items-center text-[10pt] font-extrabold mb-3 bg-purple-100 p-2 border border-black">
-        <div>Pagu BHPRD: Rp {formatRupiah(paguBhprd)}</div>
-        <div>Total Penggunaan: Rp {formatRupiah(totalAnggaran)}</div>
-        <div className={sisaPagu === 0 ? "text-purple-900" : "text-rose-900"}>Sisa: Rp {formatRupiah(sisaPagu)}</div>
+      {/* Baris PAGU ANGGARAN + Pembagian Pagu Tahap I, II, III */}
+      <div className="grid grid-cols-12 items-center text-[8.5pt] font-extrabold mb-1.5">
+        <div className="col-span-5 flex items-center gap-4">
+          <span>PAGU ANGGARAN :</span>
+          <span>Rp</span>
+          <span>{totals.totalAnggaran ? paguBhprd.toLocaleString("en-US") : "0"}</span>
+        </div>
+        <div className="col-span-2 text-right text-rose-600 pr-2">{paguBhprd.toLocaleString("en-US")}</div>
+        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT1.toLocaleString("en-US")}</div>
+        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT2.toLocaleString("en-US")}</div>
+        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT3.toLocaleString("en-US")}</div>
       </div>
 
-      <table className="w-full border-collapse border border-black text-[9pt] table-fixed mb-6">
-        <thead>
-          <tr className="bg-slate-200 font-extrabold text-center border-b border-black uppercase">
-            <th className="border border-black p-1.5 w-[35px]">NO</th>
-            <th className="border border-black p-1.5">URAIAN KEGIATAN</th>
-            <th className="border border-black p-1.5 w-[110px]">BESARNYA BIAYA (Rp)</th>
-            <th className="border border-black p-1.5 w-[90px]">TAHAP 1 (50%)</th>
-            <th className="border border-black p-1.5 w-[90px]">TAHAP 2 (25%)</th>
-            <th className="border border-black p-1.5 w-[90px]">TAHAP 3 (25%)</th>
+      {/* Tabel 9 Kolom Persis PDF Lampiran */}
+      <table className="w-full border-collapse border border-black text-[7.5pt] leading-tight">
+        <thead className="table-header-group">
+          <tr className="bg-white font-bold text-center">
+            <th rowSpan={2} className="border border-black p-1 w-7">NO</th>
+            <th rowSpan={2} className="border border-black p-1 w-32">BIDANG</th>
+            <th rowSpan={2} className="border border-black p-1 w-14">KODE<br />REKENING</th>
+            <th rowSpan={2} className="border border-black p-1">URAIAN KEGIATAN</th>
+            <th rowSpan={2} className="border border-black p-1 w-24">BESARNYA<br />( Rp )</th>
+            <th colSpan={3} className="border border-black p-1">TAHAP</th>
+            <th rowSpan={2} className="border border-black p-1 w-24">KETERANGAN</th>
+          </tr>
+          <tr className="bg-white font-bold text-center">
+            <th className="border border-black p-1 w-20">I</th>
+            <th className="border border-black p-1 w-20">II</th>
+            <th className="border border-black p-1 w-20">III</th>
           </tr>
         </thead>
-        <tbody>
-          {items.map((item, idx) => (
-            <tr key={item.id} className="border-b border-black h-[24px]">
-              <td className="border border-black p-1 text-center font-bold">{idx + 1}</td>
-              <td className="border border-black p-1 pl-2 font-medium">{item.uraianKegiatan}</td>
-              <td className="border border-black p-1 text-right font-mono font-bold pr-2">{formatRupiah(item.besarnyaBiaya)}</td>
-              <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(item.tahap1)}</td>
-              <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(item.tahap2)}</td>
-              <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(item.tahap3)}</td>
-            </tr>
-          ))}
 
-          <tr className="bg-purple-700 text-white font-black text-[10.5pt] border-b border-black">
-            <td className="border border-black p-2 text-center uppercase" colSpan={2}>
-              TOTAL KESELURUHAN RKKD BHPRD
+        <tbody>
+          {BIDANG_GROUPS.map((grp) => {
+            const grpItems = items.filter((i) => i.bidangGroup === grp.key);
+            if (grpItems.length === 0) return null;
+            const subBiaya = grpItems.reduce((a, b) => a + (b.besarnyaBiaya || 0), 0);
+            const subT1 = grpItems.reduce((a, b) => a + (b.tahap1 || 0), 0);
+            const subT2 = grpItems.reduce((a, b) => a + (b.tahap2 || 0), 0);
+            const subT3 = grpItems.reduce((a, b) => a + (b.tahap3 || 0), 0);
+
+            return (
+              <React.Fragment key={grp.key}>
+                {grpItems.map((it, idx) => (
+                  <tr key={it.id} className="align-middle">
+                    <td className="border border-black px-1 py-0.5 text-center">{it.no}</td>
+                    {idx === 0 && (
+                      <td
+                        rowSpan={grpItems.length}
+                        className="border border-black px-1.5 py-1 text-center font-bold align-middle"
+                      >
+                        {grp.shortLabel}
+                      </td>
+                    )}
+                    <td className="border border-black px-1 py-0.5 text-center">{it.kodeRekening}</td>
+                    <td className="border border-black px-1.5 py-0.5">{it.uraianKegiatan}</td>
+                    <td className="border border-black px-1.5 py-0.5 text-right font-mono">
+                      {formatNum(it.besarnyaBiaya)}
+                    </td>
+                    <td className="border border-black px-1.5 py-0.5 text-right font-mono text-rose-700">
+                      {formatNum(it.tahap1)}
+                    </td>
+                    <td className="border border-black px-1.5 py-0.5 text-right font-mono text-rose-700">
+                      {formatNum(it.tahap2)}
+                    </td>
+                    <td className="border border-black px-1.5 py-0.5 text-right font-mono text-rose-700">
+                      {formatNum(it.tahap3)}
+                    </td>
+                    <td className="border border-black px-1.5 py-0.5">{it.keterangan}</td>
+                  </tr>
+                ))}
+
+                {/* Baris Jumlah Per Bidang */}
+                <tr className="bg-slate-200 font-bold">
+                  <td colSpan={4} className="border border-black px-2 py-1 text-center">
+                    {grp.subtotalLabel}
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right font-mono">
+                    {formatNum(subBiaya)}
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right font-mono">
+                    {formatNum(subT1)}
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right font-mono">
+                    {formatNum(subT2)}
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right font-mono">
+                    {formatNum(subT3)}
+                  </td>
+                  <td className="border border-black px-1 py-1" />
+                </tr>
+              </React.Fragment>
+            );
+          })}
+
+          {/* JUMLAH TOTAL */}
+          <tr className="bg-slate-300 font-extrabold">
+            <td colSpan={4} className="border border-black px-2 py-1 text-center">
+              JUMLAH TOTAL ( I + II + III + IV )
             </td>
-            <td className="border border-black p-2 text-right font-mono pr-2 font-black">{formatRupiah(totalAnggaran)}</td>
-            <td className="border border-black p-2 text-right font-mono pr-2 font-bold">{formatRupiah(items.reduce((a,c) => a + c.tahap1, 0))}</td>
-            <td className="border border-black p-2 text-right font-mono pr-2 font-bold">{formatRupiah(items.reduce((a,c) => a + c.tahap2, 0))}</td>
-            <td className="border border-black p-2 text-right font-mono pr-2 font-bold">{formatRupiah(items.reduce((a,c) => a + c.tahap3, 0))}</td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono">
+              {formatNum(totals.totalAnggaran)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono">
+              {formatNum(totals.totalT1)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono">
+              {formatNum(totals.totalT2)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono">
+              {formatNum(totals.totalT3)}
+            </td>
+            <td className="border border-black px-1 py-1" />
+          </tr>
+
+          {/* PAGU DEFINITIF */}
+          <tr className="font-bold">
+            <td colSpan={3} />
+            <td className="border border-black px-2 py-1 text-right">PAGU definitif</td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
+              {paguBhprd.toLocaleString("en-US")}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
+              {totals.paguT1.toLocaleString("en-US")}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
+              {totals.paguT2.toLocaleString("en-US")}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
+              {totals.paguT3.toLocaleString("en-US")}
+            </td>
+            <td />
+          </tr>
+
+          {/* SELISIH PER TAHAP */}
+          <tr className="font-bold">
+            <td colSpan={4} />
+            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
+              {formatNum(totals.sisaPagu === 0 ? totals.totalAnggaran : totals.sisaPagu)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
+              {formatNum(totals.diffT1)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
+              {formatNum(totals.diffT2)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
+              {formatNum(totals.diffT3)}
+            </td>
+            <td />
           </tr>
         </tbody>
       </table>
@@ -281,425 +481,364 @@ export function RkkdBhprdSection() {
 
   return (
     <div className="space-y-6">
-      {/* CSS PRINT RULES */}
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @media screen {
-          #rkkd-bhprd-print-mount-root {
-            display: none !important;
-          }
+      {/* CSS PRINT RULES F4 LANDSCAPE */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        #rkkd-bhprd-print-mount-root {
+          display: none !important;
         }
         @media print {
-          body > *:not(.siskeudes-print-portal-mount):not([id*="print-mount-root"]):not(#siskeudes-official-print-document) {
+          body > *:not(#rkkd-bhprd-print-mount-root) {
             display: none !important;
           }
-
           #rkkd-bhprd-print-mount-root {
             display: block !important;
-            visibility: visible !important;
+            width: 100% !important;
           }
-
           #rkkd-bhprd-print-portal {
-            display: block !important;
-            visibility: visible !important;
-            position: relative !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            box-sizing: border-box !important;
-            margin: 0 auto !important;
             padding: 0 !important;
-            background: #ffffff !important;
-            color: #000000 !important;
-            box-shadow: none !important;
-            font-family: Cambria, "Times New Roman", Times, serif !important;
-          }
-
-          #rkkd-bhprd-print-portal * {
-            visibility: visible !important;
-            color: #000000 !important;
-            box-sizing: border-box !important;
-          }
-
-          #rkkd-bhprd-print-portal table {
-            display: table !important;
             width: 100% !important;
-            max-width: 100% !important;
-            border-collapse: collapse !important;
-            table-layout: auto !important;
           }
-
           #rkkd-bhprd-print-portal tr {
-            display: table-row !important;
+            page-break-inside: avoid !important;
           }
-
-          #rkkd-bhprd-print-portal td, #rkkd-bhprd-print-portal th {
-            display: table-cell !important;
-            border-color: #000000 !important;
-            font-size: 7.5pt !important;
-            padding: 3px 4px !important;
-            word-break: break-word !important;
-          }
-
           @page {
-            size: 215.9mm 330.2mm portrait;
-            margin: 5mm 6mm;
+            size: 330mm 215mm landscape;
+            margin: 6mm 8mm;
           }
         }
-      `}} />
+      `,
+        }}
+      />
 
-      {/* TOP SUMMARY CARDS FOR RKKD BHPRD */}
+      {/* TOP SUMMARY CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-        {/* PAGU CARD WITH MANUAL INPUT */}
-        <div className="bg-gradient-to-br from-purple-600 to-indigo-700 text-white rounded-3xl p-5 shadow-xl border border-purple-500/30 relative">
-          <div className="flex justify-between items-start mb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-100 block">Pagu RKKD BHPRD 2026</span>
-            <button
-              onClick={() => {
-                setPaguInputVal(paguBhprd);
-                setIsEditingPagu(true);
-              }}
-              className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
-              title="Edit Pagu Manually"
-            >
-              <Pencil size={13} />
-              <span>Input Pagu</span>
-            </button>
-          </div>
-
+        <div className="bg-gradient-to-br from-purple-600 to-indigo-700 text-white rounded-3xl p-5 shadow-md relative">
+          <span className="text-xs font-bold uppercase tracking-wider text-purple-100 block mb-1">
+            Pagu RKKD BHPRD 2026
+          </span>
           {isEditingPagu ? (
             <div className="flex items-center gap-2 mt-1">
-              <span className="font-bold text-sm">Rp</span>
               <input
                 type="number"
-                value={paguInputVal || ""}
+                value={paguInputVal}
                 onChange={(e) => setPaguInputVal(Number(e.target.value))}
-                className="w-full px-3 py-1.5 rounded-xl bg-white text-slate-900 font-mono font-bold text-lg focus:outline-none"
-                placeholder="Masukkan nilai pagu"
+                className="w-full px-3 py-1.5 rounded-xl bg-white text-slate-900 font-black text-base outline-none"
               />
               <button
                 onClick={handleSavePagu}
-                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer shadow"
+                className="p-2 bg-emerald-500 hover:bg-emerald-600 rounded-xl text-white cursor-pointer"
               >
-                <Save size={14} />
+                <Save size={16} />
+              </button>
+              <button
+                onClick={() => setIsEditingPagu(false)}
+                className="p-2 bg-white/20 hover:bg-white/30 rounded-xl text-white cursor-pointer"
+              >
+                <X size={16} />
               </button>
             </div>
           ) : (
-            <div className="text-2xl sm:text-3xl font-black font-mono">Rp {formatRupiah(paguBhprd)}</div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-2xl font-black tracking-tight">
+                Rp {paguBhprd.toLocaleString("id-ID")}
+              </span>
+              <button
+                onClick={() => {
+                  setPaguInputVal(paguBhprd);
+                  setIsEditingPagu(true);
+                }}
+                className="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Pencil size={12} /> Edit Pagu
+              </button>
+            </div>
           )}
-
-          <span className="text-[11px] text-purple-100 mt-2 block">Bagi Hasil Pajak & Retribusi Daerah (Dapat Diubah)</span>
+          <div className="text-[11px] text-purple-100 mt-2">
+            Tersinkronisasi otomatis ke Pendapatan APBDes (`PBH`)
+          </div>
         </div>
 
-        <div className="bg-gradient-to-br from-violet-600 to-purple-800 text-white rounded-3xl p-5 shadow-xl border border-purple-500/30">
-          <span className="text-xs font-bold uppercase tracking-wider text-purple-100 block mb-1">Total Penggunaan BHPRD</span>
-          <div className="text-2xl sm:text-3xl font-black font-mono">Rp {formatRupiah(totalAnggaran)}</div>
-          <span className="text-[11px] text-purple-100 mt-2 block">3 Tahapan (50% - 25% - 25%)</span>
-        </div>
-
-        <div className={`rounded-3xl p-5 text-white shadow-xl border ${
-          sisaPagu === 0 
-            ? "bg-slate-900 border-slate-700" 
-            : sisaPagu < 0 
-              ? "bg-gradient-to-br from-rose-600 to-red-700 border-rose-500/30" 
-              : "bg-gradient-to-br from-amber-600 to-orange-700 border-amber-500/30"
-        }`}>
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-200 block mb-1">Sisa / Balance Pagu BHPRD</span>
-          <div className="text-2xl sm:text-3xl font-black font-mono">Rp {formatRupiah(sisaPagu)}</div>
-          <span className="text-[11px] text-slate-200 mt-2 block font-semibold">
-            {sisaPagu === 0 ? "✅ Klop Balance 100%!" : sisaPagu < 0 ? "🚨 Over Budget / Defisit!" : "⚠️ Masih Ada Sisa Anggaran"}
+        <div className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-md">
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-100 block mb-1">
+            Total Penggunaan BHPRD
           </span>
-        </div>
-      </div>
-
-      {/* DYNAMIC BALANCE STATUS ALERT BANNERS */}
-      <div className="no-print">
-        {sisaPagu < 0 ? (
-          <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-center justify-between shadow-sm animate-pulse">
-            <div className="flex items-center gap-3">
-              <AlertTriangle size={24} className="text-rose-600 shrink-0" />
-              <div>
-                <h4 className="font-extrabold text-rose-900 text-sm">🚨 PERINGATAN KRITIS: Penggunaan Anggaran Melebihi Pagu (Defisit)!</h4>
-                <p className="text-xs text-rose-700 font-medium mt-0.5">
-                  Total rincian penggunaan (Rp {formatRupiah(totalAnggaran)}) melebihi batas pagu (Rp {formatRupiah(paguBhprd)}). Terjadi defisit sebesar <span className="font-mono font-bold text-rose-900">Rp {formatRupiah(Math.abs(sisaPagu))}</span>. Mohon sesuaikan item kegiatan atau perbarui Pagu.
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : sisaPagu > 0 ? (
-          <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-3">
-              <AlertCircle size={24} className="text-amber-600 shrink-0" />
-              <div>
-                <h4 className="font-extrabold text-amber-900 text-sm">⚠️ PERINGATAN: Penggunaan Anggaran Belum Balance!</h4>
-                <p className="text-xs text-amber-800 font-medium mt-0.5">
-                  Masih terdapat sisa alokasi pagu anggaran sebesar <span className="font-mono font-bold text-amber-950">Rp {formatRupiah(sisaPagu)}</span> yang belum dimasukkan ke rincian kegiatan RKKD BHPRD.
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-3">
-              <CheckCircle2 size={24} className="text-purple-600 shrink-0" />
-              <div>
-                <h4 className="font-extrabold text-purple-900 text-sm">✅ ANGGARAN RKKD BHPRD BALANCE 100%!</h4>
-                <p className="text-xs text-purple-800 font-medium mt-0.5">
-                  Seluruh alokasi pagu anggaran (Rp {formatRupiah(paguBhprd)}) telah terserap secara presisi dan sempurna.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ACTION & CONTROL BAR */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200">
-            <button
-              onClick={() => setViewMode("table")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-white text-slate-900 shadow-sm font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Table size={14} className={viewMode === "table" ? "text-purple-600" : ""} />
-              <span>Tabel Data Interaktif</span>
-            </button>
-            <button
-              onClick={() => setViewMode("print-preview")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === "print-preview"
-                  ? "bg-white text-slate-900 shadow-sm font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <FileText size={14} className={viewMode === "print-preview" ? "text-purple-600" : ""} />
-              <span>Preview Format Cetak (F4)</span>
-            </button>
+          <span className="text-2xl font-black tracking-tight block">
+            Rp {totals.totalAnggaran.toLocaleString("id-ID")}
+          </span>
+          <div className="text-[11px] text-emerald-100 mt-2">
+            T1: Rp {totals.totalT1.toLocaleString("id-ID")} • T2: Rp {totals.totalT2.toLocaleString("id-ID")} • T3: Rp {totals.totalT3.toLocaleString("id-ID")}
           </div>
         </div>
 
+        <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
+              Sisa / Selisih Pagu BHPRD
+            </span>
+            <span
+              className={`text-2xl font-black block ${
+                totals.sisaPagu === 0 ? "text-emerald-600" : "text-amber-600"
+              }`}
+            >
+              Rp {totals.sisaPagu.toLocaleString("id-ID")}
+            </span>
+          </div>
+          <div className="text-[11px] font-bold mt-2 flex items-center gap-1.5 text-slate-500">
+            {totals.sisaPagu === 0 ? (
+              <>
+                <CheckCircle2 size={14} className="text-emerald-600" /> Balance 100% dengan Pagu Definitif
+              </>
+            ) : (
+              <>
+                <AlertTriangle size={14} className="text-amber-600" /> Sesuaikan item agar balance dengan Pagu
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ACTION BAR */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs no-print">
+        <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+          <button
+            onClick={() => setViewMode("table")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              viewMode === "table" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+            }`}
+          >
+            <Table size={15} /> Tabel Input &amp; Tahap Manual
+          </button>
+          <button
+            onClick={() => setViewMode("print-preview")}
+            className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+              viewMode === "print-preview" ? "bg-purple-600 text-white shadow-xs" : "text-slate-600"
+            }`}
+          >
+            <FileText size={15} /> Preview Dokumen Resmi (9 Kolom)
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari kegiatan BHPRD..."
+              className="pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-xs w-48"
+            />
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          </div>
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-purple-600/20 transition-all cursor-pointer min-h-[40px]"
+            className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
-            <Plus size={16} />
-            <span>Tambah Item BHPRD</span>
+            <Plus size={15} /> Tambah Item BHPRD
           </button>
           <button
             onClick={() => window.print()}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-violet-600/20 transition-all cursor-pointer min-h-[40px]"
+            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
-            <Printer size={16} />
-            <span>Cetak Dokumen BHPRD (F4)</span>
+            <Printer size={15} /> Cetak RKKD BHPRD (F4 Landscape)
           </button>
         </div>
       </div>
 
-      {/* FRONT VIEW: INTERACTIVE DATA TABLE VS PRINT PREVIEW */}
+      {/* VIEW CONTENT */}
       {viewMode === "table" ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
-          <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari uraian kegiatan BHPRD..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-purple-500 bg-white"
-              />
-            </div>
-            <div className="text-xs font-bold text-slate-500">
-              Total: {filteredItems.length} Kegiatan
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-100/80 text-slate-700 font-extrabold text-xs uppercase tracking-wider border-b border-slate-200">
-                  <th className="p-3.5 text-center w-12">No</th>
-                  <th className="p-3.5 min-w-[200px]">Bidang / Kelompok</th>
-                  <th className="p-3.5 min-w-[220px]">Uraian Kegiatan</th>
-                  <th className="p-3.5 text-right min-w-[140px]">Biaya (Rp)</th>
-                  <th className="p-3.5 text-right min-w-[120px]">Tahap 1 (50%)</th>
-                  <th className="p-3.5 text-right min-w-[120px]">Tahap 2 (25%)</th>
-                  <th className="p-3.5 text-right min-w-[120px]">Tahap 3 (25%)</th>
-                  <th className="p-3.5 text-center w-28">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-800">
-                {filteredItems.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400 font-medium">
-                      Tidak ada data kegiatan RKKD BHPRD yang sesuai kriteria pencarian.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredItems.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-purple-50/40 transition-colors">
-                      <td className="p-3.5 text-center font-bold text-slate-500">{idx + 1}</td>
-                      <td className="p-3.5">
-                        <span className="inline-block px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">
-                          {item.bidangGroup}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-bold text-slate-900">{item.uraianKegiatan}</td>
-                      <td className="p-3.5 text-right font-mono font-black text-purple-600 text-sm">
-                        Rp {formatRupiah(item.besarnyaBiaya)}
-                      </td>
-                      <td className="p-3.5 text-right font-mono text-slate-600">{formatRupiah(item.tahap1)}</td>
-                      <td className="p-3.5 text-right font-mono text-slate-600">{formatRupiah(item.tahap2)}</td>
-                      <td className="p-3.5 text-right font-mono text-slate-600">{formatRupiah(item.tahap3)}</td>
-                      <td className="p-3.5 text-center">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 hover:text-amber-700 border border-amber-200 transition-all cursor-pointer"
-                            title="Edit Item BHPRD"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteItem(item.id)}
-                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 transition-all cursor-pointer"
-                            title="Hapus Item"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-              <tfoot>
-                <tr className="bg-slate-900 text-white font-extrabold text-xs">
-                  <td colSpan={3} className="p-3.5 text-right uppercase tracking-wider">
-                    Total Keseluruhan BHPRD:
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-x-auto no-print">
+          <table className="w-full text-left min-w-[920px] text-xs">
+            <thead className="bg-slate-50 text-slate-500 font-black uppercase border-b border-slate-200">
+              <tr>
+                <th className="p-3.5">No</th>
+                <th className="p-3.5">Bidang</th>
+                <th className="p-3.5">Rek</th>
+                <th className="p-3.5">Uraian Kegiatan</th>
+                <th className="p-3.5 text-right">Besarnya (Rp)</th>
+                <th className="p-3.5 text-right">Tahap I</th>
+                <th className="p-3.5 text-right">Tahap II</th>
+                <th className="p-3.5 text-right">Tahap III</th>
+                <th className="p-3.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredItems.map((it) => (
+                <tr key={it.id} className="hover:bg-slate-50">
+                  <td className="p-3.5 text-center font-bold text-slate-500">{it.no}</td>
+                  <td className="p-3.5 font-semibold text-slate-600 max-w-[160px] truncate">{it.bidangGroup}</td>
+                  <td className="p-3.5 text-center font-mono font-bold text-purple-700">{it.kodeRekening || "-"}</td>
+                  <td className="p-3.5 font-bold text-slate-900">{it.uraianKegiatan}</td>
+                  <td className="p-3.5 text-right font-mono font-black text-slate-900">
+                    {it.besarnyaBiaya.toLocaleString("id-ID")}
                   </td>
-                  <td className="p-3.5 text-right font-mono text-purple-300 text-sm font-black">
-                    Rp {formatRupiah(totalAnggaran)}
+                  <td className="p-3.5 text-right font-mono text-slate-700">{it.tahap1.toLocaleString("id-ID")}</td>
+                  <td className="p-3.5 text-right font-mono text-slate-700">{it.tahap2.toLocaleString("id-ID")}</td>
+                  <td className="p-3.5 text-right font-mono text-slate-700">{it.tahap3.toLocaleString("id-ID")}</td>
+                  <td className="p-3.5 text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <button
+                        onClick={() => openEditModal(it)}
+                        className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600 cursor-pointer"
+                        title="Edit & Atur Tahap Manual"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteItem(it.id)}
+                        className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 cursor-pointer"
+                        title="Hapus"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </td>
-                  <td colSpan={4}></td>
                 </tr>
-              </tfoot>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="bg-slate-200 p-4 rounded-2xl no-print overflow-x-auto">
-          <span className="block text-center text-xs font-bold text-slate-500 mb-2 uppercase tracking-wider">
-            --- Preview Dokumen Resmi RKKD BHPRD (Kertas F4 Cambria) ---
-          </span>
-          {renderBhprdDocument(false)}
+          <div className="min-w-[1000px] bg-white shadow-lg">{renderBhprdDocument(false)}</div>
         </div>
       )}
 
-      {/* CREATE & EDIT MODAL FORM */}
+      {/* MODAL TAMBAH / EDIT (TAHAP MANUAL) */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                {editingItem ? (
-                  <>
-                    <Pencil size={18} className="text-amber-600" />
-                    <span>Edit Kegiatan RKKD BHPRD</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus size={18} className="text-purple-600" />
-                    <span>Tambah Kegiatan RKKD BHPRD</span>
-                  </>
-                )}
+                <Sparkles size={17} className="text-purple-600" />
+                <span>{editingItem ? "Edit Kegiatan BHPRD" : "Tambah Kegiatan BHPRD"}</span>
               </h3>
-              <button 
-                onClick={() => setIsModalOpen(false)} 
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
+              <button onClick={() => setIsModalOpen(false)} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer">
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveItem} className="space-y-3 text-xs sm:text-sm">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Bidang / Kelompok</label>
-                <select
-                  value={newBidangGroup}
-                  onChange={(e) => setNewBidangGroup(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-purple-500"
-                >
-                  <option value="I. PENYELENGGARAAN PEMERINTAHAN DESA">I. Penyelenggaraan Pemdes</option>
-                  <option value="III. JUMLAH BIDANG PEMBINAAN KEMASYARAKATAN">III. Pembinaan Kemasyarakatan</option>
-                </select>
+            <form onSubmit={handleSaveItem} className="space-y-3 text-xs">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-2">
+                  <label className="block font-bold text-slate-700 mb-1">Bidang *</label>
+                  <select
+                    value={newBidangGroup}
+                    onChange={(e) => setNewBidangGroup(e.target.value as any)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold bg-white"
+                  >
+                    {BIDANG_GROUPS.map((g) => (
+                      <option key={g.key} value={g.key}>{g.key}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Kode Rekening</label>
+                  <input
+                    type="text"
+                    value={newKodeRekening}
+                    onChange={(e) => setNewKodeRekening(e.target.value)}
+                    placeholder="4 / BARU"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Uraian Kegiatan</label>
+                <label className="block font-bold text-slate-700 mb-1">Uraian Kegiatan *</label>
                 <input
                   type="text"
                   required
                   value={newUraianKegiatan}
                   onChange={(e) => setNewUraianKegiatan(e.target.value)}
                   placeholder="Contoh: TUNJANGAN KINERJA KEPALA DESA"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold uppercase focus:outline-none focus:border-purple-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Besarnya Biaya (Rp)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Besarnya Biaya (Rp) *</label>
                   <input
                     type="number"
                     required
+                    min={0}
                     value={newBesarnyaBiaya || ""}
                     onChange={(e) => setNewBesarnyaBiaya(Number(e.target.value))}
-                    placeholder="12000000"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold focus:outline-none focus:border-purple-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Keterangan / Periode</label>
+                  <label className="block font-bold text-slate-700 mb-1">Keterangan</label>
                   <input
                     type="text"
                     value={newKeterangan}
                     onChange={(e) => setNewKeterangan(e.target.value)}
-                    placeholder="per bulan"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-purple-500"
+                    placeholder="per bulan / per kegiatan"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-purple-50 rounded-xl border border-purple-200 space-y-1">
-                <div className="flex justify-between text-xs font-bold text-purple-900">
-                  <span>Tahap 1 (50%):</span>
-                  <span className="font-mono">Rp {formatRupiah(Math.round(newBesarnyaBiaya * 0.5))}</span>
+              {/* INPUT MANUAL PEMBAGIAN TAHAP */}
+              <div className="p-3.5 bg-purple-50/70 rounded-2xl border border-purple-200 space-y-2.5">
+                <span className="font-black text-purple-900 block">
+                  Pembagian Tahap Manual (Opsional — Tidak Otomatis Terbagi)
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Tahap I (Rp)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newTahap1}
+                      onChange={(e) => setNewTahap1(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 rounded-lg border border-purple-200 bg-white font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Tahap II (Rp)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newTahap2}
+                      onChange={(e) => setNewTahap2(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 rounded-lg border border-purple-200 bg-white font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-600 mb-1">Tahap III (Rp)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newTahap3}
+                      onChange={(e) => setNewTahap3(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 rounded-lg border border-purple-200 bg-white font-mono font-bold"
+                    />
+                  </div>
                 </div>
-                <div className="flex justify-between text-xs font-bold text-purple-900">
-                  <span>Tahap 2 (25%) & Tahap 3 (25%):</span>
-                  <span className="font-mono">Rp {formatRupiah(Math.round(newBesarnyaBiaya * 0.25))} / Tahap</span>
+                <div className="text-[11px] font-bold text-purple-800 flex justify-between">
+                  <span>Total Tahap (I+II+III):</span>
+                  <span className="font-mono">
+                    Rp {(newTahap1 + newTahap2 + newTahap3).toLocaleString("id-ID")} / Rp {(newBesarnyaBiaya || 0).toLocaleString("id-ID")}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-md shadow-purple-600/20"
+                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black cursor-pointer"
                 >
-                  {editingItem ? <Save size={14} /> : <Plus size={14} />}
-                  <span>{editingItem ? "Simpan Perubahan" : "Simpan Ke Tabel BHPRD"}</span>
+                  Simpan Kegiatan
                 </button>
               </div>
             </form>
@@ -707,7 +846,7 @@ export function RkkdBhprdSection() {
         </div>
       )}
 
-      {/* PRINT CONTAINER */}
+      {/* PORTAL CETAK */}
       <SafePrintPortal portalId="rkkd-bhprd-print-mount-root">
         {renderBhprdDocument(true)}
       </SafePrintPortal>
