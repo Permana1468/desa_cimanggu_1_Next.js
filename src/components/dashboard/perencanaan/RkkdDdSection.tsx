@@ -26,11 +26,30 @@ import {
   updateRkkdBelanja,
   loadRkkdSectionItems,
   saveRkkdSectionItems,
+  classifyRkkdToSiskeudes,
 } from "@/lib/rkkdStore";
+
+const DD_BIDANG_OPTIONS = [
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kesehatan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kawasan Pemukiman" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pendidikan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Micro Kecil dan Menengah (UMKM)" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Keadaan Mendesak" },
+];
 
 export interface RkkdDdItem {
   id: string;
   no: number;
+  bidangNo?: string;
+  bidangName?: string;
+  subBidangName?: string;
   prasarana: string;
   vol: string;
   lokasi: string;
@@ -79,9 +98,20 @@ export function RkkdDdSection() {
   const [editingItem, setEditingItem] = useState<RkkdDdItem | null>(null);
   const [newPrasarana, setNewPrasarana] = useState("");
   const [newVol, setNewVol] = useState("");
-  const [newLokasi, setNewLokasi] = useState("RT. 01/01");
+  const [newLokasi, setNewLokasi] = useState("Desa Cimanggu I");
   const [newAnggaran, setNewAnggaran] = useState<number>(0);
   const [newKet, setNewKet] = useState("");
+  const [newBidangNo, setNewBidangNo] = useState("02");
+  const [newSubBidang, setNewSubBidang] = useState("Sub Bidang Pekerjaan Umum dan Penataan Ruang");
+  const [autoBidangLock, setAutoBidangLock] = useState(true);
+
+  // Kalkulator Volume Otomatis vs Manual
+  const [volMode, setVolMode] = useState<"AUTO" | "MANUAL">("AUTO");
+  const [volQty, setVolQty] = useState<number>(1);
+  const [volUnit, setVolUnit] = useState("Paket");
+  const [volFreq, setVolFreq] = useState<number>(1);
+  const [volFreqUnit, setVolFreqUnit] = useState("bln");
+  const [volHarga, setVolHarga] = useState<number>(0);
 
   useEffect(() => {
     setMounted(true);
@@ -104,17 +134,22 @@ export function RkkdDdSection() {
       saveRkkdSectionItems("rkkd_items_dd_v1", items);
       updateRkkdBelanja(
         "DDS",
-        items.map((it) => ({
-          id: it.id,
-          bidangNo: "02",
-          bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-          subBidangName: "KEGIATAN DANA DESA (DD)",
-          kegiatan: it.prasarana,
-          lokasi: it.lokasi || "Desa Cimanggu I",
-          volume: it.vol || "1 Paket",
-          anggaran: Math.round(it.anggaran || 0),
-          sumberDana: "DDS",
-        }))
+        items.map((it) => {
+          const auto = classifyRkkdToSiskeudes(it.prasarana, "DDS");
+          const bNo = it.bidangNo || auto.bidangNo;
+          const bOpt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === it.subBidangName);
+          return {
+            id: it.id,
+            bidangNo: bNo,
+            bidangName: it.bidangName || bOpt?.bidangName || auto.bidangName,
+            subBidangName: it.subBidangName || auto.subBidangName,
+            kegiatan: it.prasarana,
+            lokasi: it.lokasi || "Desa Cimanggu I",
+            volume: it.vol || "1 Paket",
+            anggaran: Math.round(it.anggaran || 0),
+            sumberDana: "DDS",
+          };
+        })
       );
     }
   }, [paguDd, items, mounted]);
@@ -134,17 +169,40 @@ export function RkkdDdSection() {
     setNewLokasi("Desa Cimanggu I");
     setNewAnggaran(0);
     setNewKet("");
+    setNewBidangNo("02");
+    setNewSubBidang("Sub Bidang Pekerjaan Umum dan Penataan Ruang");
+    setAutoBidangLock(true);
+    setVolMode("AUTO");
+    setVolQty(1);
+    setVolUnit("Paket");
+    setVolFreq(1);
+    setVolFreqUnit("keg");
+    setVolHarga(0);
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: RkkdDdItem) => {
+    const auto = classifyRkkdToSiskeudes(item.prasarana, "DDS");
     setEditingItem(item);
     setNewPrasarana(item.prasarana);
     setNewVol(item.vol);
     setNewLokasi(item.lokasi);
     setNewAnggaran(item.anggaran);
     setNewKet(item.ket || "");
+    setNewBidangNo(item.bidangNo || auto.bidangNo);
+    setNewSubBidang(item.subBidangName || auto.subBidangName);
+    setAutoBidangLock(false);
+    setVolMode("MANUAL");
     setIsModalOpen(true);
+  };
+
+  const handlePrasaranaChange = (val: string) => {
+    setNewPrasarana(val);
+    if (autoBidangLock && val.trim().length > 2) {
+      const auto = classifyRkkdToSiskeudes(val, "DDS");
+      setNewBidangNo(auto.bidangNo);
+      setNewSubBidang(auto.subBidangName);
+    }
   };
 
   const handleDeleteItem = (id: string) => {
@@ -155,25 +213,45 @@ export function RkkdDdSection() {
 
   const handleSaveItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPrasarana || !newAnggaran) return;
+    const computedAnggaran =
+      volMode === "AUTO"
+        ? Math.max(0, Math.round((volQty || 0) * (volFreq || 0) * (volHarga || 0)))
+        : Math.max(0, Math.round(Number(newAnggaran) || 0));
+    const computedVol =
+      volMode === "AUTO"
+        ? `${volQty} ${volUnit} x ${volFreq} ${volFreqUnit} x ${volHarga.toLocaleString("en-US")}`
+        : newVol.trim() || "1 PAKET";
+
+    if (!newPrasarana.trim() || computedAnggaran <= 0) return;
+
+    const selectedOpt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === newSubBidang);
+    const auto = classifyRkkdToSiskeudes(newPrasarana, "DDS");
+    const finalBidangNo = selectedOpt?.bidangNo || newBidangNo || auto.bidangNo;
+    const finalBidangName = selectedOpt?.bidangName || auto.bidangName;
 
     if (editingItem) {
       setItems(prev => prev.map(i => i.id === editingItem.id ? {
         ...i,
+        bidangNo: finalBidangNo,
+        bidangName: finalBidangName,
+        subBidangName: newSubBidang,
         prasarana: newPrasarana.toUpperCase(),
-        vol: newVol || "1 PAKET",
+        vol: computedVol,
         lokasi: newLokasi,
-        anggaran: Number(newAnggaran) || 0,
+        anggaran: computedAnggaran,
         ket: newKet
       } : i));
     } else {
       const newItem: RkkdDdItem = {
         id: `dd-${Date.now()}`,
         no: items.length + 1,
+        bidangNo: finalBidangNo,
+        bidangName: finalBidangName,
+        subBidangName: newSubBidang,
         prasarana: newPrasarana.toUpperCase(),
-        vol: newVol || "1 PAKET",
+        vol: computedVol,
         lokasi: newLokasi,
-        anggaran: Number(newAnggaran) || 0,
+        anggaran: computedAnggaran,
         sumberDana: "DD",
         ket: newKet
       };
@@ -602,51 +680,134 @@ export function RkkdDdSection() {
 
             <form onSubmit={handleSaveItem} className="space-y-3 text-xs sm:text-sm">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Prasarana / Uraian Kegiatan</label>
+                <label className="block font-bold text-slate-700 mb-1">Prasarana / Uraian Kegiatan *</label>
                 <input
                   type="text"
                   required
                   value={newPrasarana}
-                  onChange={(e) => setNewPrasarana(e.target.value)}
-                  placeholder="Contoh: BETONISASI JALAN DESA"
+                  onChange={(e) => handlePrasaranaChange(e.target.value)}
+                  placeholder="Contoh: BETONISASI JALAN DESA / POSYANDU / BLT"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold uppercase focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Volume</label>
-                  <input
-                    type="text"
-                    required
-                    value={newVol}
-                    onChange={(e) => setNewVol(e.target.value)}
-                    placeholder="Contoh: 173 X 1 X 0.05 M"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
-                  />
+              {/* Bidang & Sub Bidang SiskeuDes (Auto-Detect + Pilihan Manual) */}
+              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black text-emerald-900">
+                    Bidang &amp; Sub Bidang (Sinkron Otomatis ke RKP &amp; APBDes)
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                    KD {newBidangNo}
+                  </span>
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Lokasi</label>
-                  <input
-                    type="text"
-                    required
-                    value={newLokasi}
-                    onChange={(e) => setNewLokasi(e.target.value)}
-                    placeholder="Contoh: RT. 01/05"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
-                  />
+                <select
+                  value={newSubBidang}
+                  onChange={(e) => {
+                    const sub = e.target.value;
+                    setNewSubBidang(sub);
+                    setAutoBidangLock(false);
+                    const opt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === sub);
+                    if (opt) setNewBidangNo(opt.bidangNo);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-800"
+                >
+                  {DD_BIDANG_OPTIONS.map((opt) => (
+                    <option key={opt.subBidangName} value={opt.subBidangName}>
+                      [{opt.bidangNo}] {opt.subBidangName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Mode Kalkulator Volume Otomatis vs Manual */}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black text-slate-800">Mode Perhitungan Volume &amp; Anggaran</span>
+                  <div className="flex bg-slate-200 p-0.5 rounded-lg text-[10px] font-black">
+                    <button
+                      type="button"
+                      onClick={() => setVolMode("AUTO")}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer ${volMode === "AUTO" ? "bg-emerald-600 text-white" : "text-slate-600"}`}
+                    >
+                      Hitung Otomatis
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVolMode("MANUAL")}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer ${volMode === "MANUAL" ? "bg-slate-900 text-white" : "text-slate-600"}`}
+                    >
+                      Input Manual
+                    </button>
+                  </div>
                 </div>
+
+                {volMode === "AUTO" ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-5 gap-1.5">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block">Jml</label>
+                        <input type="number" min={1} value={volQty} onChange={(e) => setVolQty(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg p-1.5 text-xs font-bold" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block">Satuan</label>
+                        <input type="text" value={volUnit} onChange={(e) => setVolUnit(e.target.value)} placeholder="Pos/Org" className="w-full border border-slate-300 rounded-lg p-1.5 text-xs font-bold" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block">Pengali</label>
+                        <input type="number" min={1} value={volFreq} onChange={(e) => setVolFreq(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg p-1.5 text-xs font-bold" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block">Periode</label>
+                        <input type="text" value={volFreqUnit} onChange={(e) => setVolFreqUnit(e.target.value)} placeholder="bln/keg" className="w-full border border-slate-300 rounded-lg p-1.5 text-xs font-bold" />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-500 block">Harga (Rp)</label>
+                        <input type="number" min={0} value={volHarga || ""} onChange={(e) => setVolHarga(Number(e.target.value))} className="w-full border border-slate-300 rounded-lg p-1.5 text-xs font-bold" />
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center text-[11px] font-black text-emerald-800 bg-emerald-100/70 px-3 py-1.5 rounded-lg">
+                      <span>Vol: {volQty} {volUnit} x {volFreq} {volFreqUnit} x {volHarga.toLocaleString("en-US")}</span>
+                      <span>Rp {Math.round((volQty || 0) * (volFreq || 0) * (volHarga || 0)).toLocaleString("id-ID")}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Volume (Manual / P×L×T)</label>
+                      <input
+                        type="text"
+                        required
+                        value={newVol}
+                        onChange={(e) => setNewVol(e.target.value)}
+                        placeholder="Contoh: 173 X 1 X 0,05 M"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Nilai Anggaran (Rp)</label>
+                      <input
+                        type="number"
+                        required
+                        value={newAnggaran || ""}
+                        onChange={(e) => setNewAnggaran(Number(e.target.value))}
+                        placeholder="50000000"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Nilai Anggaran (Rp)</label>
+                <label className="block font-bold text-slate-700 mb-1">Lokasi (RT/RW / Dusun)</label>
                 <input
-                  type="number"
+                  type="text"
                   required
-                  value={newAnggaran || ""}
-                  onChange={(e) => setNewAnggaran(Number(e.target.value))}
-                  placeholder="Contoh: 50000000"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold focus:outline-none focus:border-emerald-500"
+                  value={newLokasi}
+                  onChange={(e) => setNewLokasi(e.target.value)}
+                  placeholder="Contoh: RT. 01/05 atau Desa Cimanggu I"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
                 />
               </div>
 

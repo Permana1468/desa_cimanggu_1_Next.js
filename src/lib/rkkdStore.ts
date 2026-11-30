@@ -525,9 +525,9 @@ export function updateRkkdBelanja(sourceKey: RkkdSourceKey, items: RkkdSyncedBel
       const auto = classifyRkkdToSiskeudes(it.kegiatan, sourceKey);
       return {
         ...it,
-        bidangNo: auto.bidangNo,
-        bidangName: auto.bidangName,
-        subBidangName: auto.subBidangName,
+        bidangNo: it.bidangNo || auto.bidangNo,
+        bidangName: it.bidangName || auto.bidangName,
+        subBidangName: it.subBidangName || auto.subBidangName,
         lokasi: it.lokasi || "Desa Cimanggu I",
         volume: it.volume || "1 Paket",
         sasaranManfaat: it.sasaranManfaat || auto.sasaranManfaat,

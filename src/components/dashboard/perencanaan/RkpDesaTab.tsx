@@ -84,9 +84,9 @@ export function RkpDesaTab() {
       const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
       return {
         ...it,
-        bidangNo: cls.bidangNo,
-        bidangName: cls.bidangName,
-        subBidangName: cls.subBidangName,
+        bidangNo: it.bidangNo || cls.bidangNo,
+        bidangName: it.bidangName || cls.bidangName,
+        subBidangName: it.subBidangName || cls.subBidangName,
       };
     });
     setRkkdItems(combined);
