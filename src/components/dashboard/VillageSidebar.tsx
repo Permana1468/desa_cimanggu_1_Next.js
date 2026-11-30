@@ -891,13 +891,13 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                            <button
                              onClick={() => setIsRkpOpen(!isRkpOpen)}
                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl transition-all text-sm group cursor-pointer ${
-                               ["rkp", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "")
+                               ["rkp", "rkp-desa", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "")
                                  ? (isHackerTheme ? "bg-cyan-900/60 text-cyan-300 font-bold border border-cyan-500/50 backdrop-blur-sm" : "bg-white/20 text-white font-bold")
                                  : (isHackerTheme ? "text-slate-400 hover:bg-slate-800/60 hover:text-cyan-400 font-mono backdrop-blur-sm" : "text-white/80 hover:bg-white/10 hover:text-white font-medium")
                              }`}
                            >
                              <div className="flex items-center gap-2.5">
-                               <FileText size={14} className={`${["rkp", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "") && isHackerTheme ? 'animate-luxury-float luxury-glow-strong text-teal-300' : 'group-hover:animate-luxury-pulse'}`} />
+                               <FileText size={14} className={`${["rkp", "rkp-desa", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"].includes(tabParam || "") && isHackerTheme ? 'animate-luxury-float luxury-glow-strong text-teal-300' : 'group-hover:animate-luxury-pulse'}`} />
                                <span>{isHackerTheme ? "[RKP-Desa]" : "RKP Desa"}</span>
                              </div>
                              <ChevronDown size={13} className={`transition-transform duration-200 ${isRkpOpen ? 'rotate-180' : ''}`} />
@@ -913,6 +913,7 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                                  className="overflow-hidden ml-3 pl-2.5 mt-1 space-y-1 border-l-2 border-white/20"
                                >
                                  {[
+                                   { label: isHackerTheme ? "[0. RKP Desa (SiskeuDes)]" : "0. RKP Desa (SiskeuDes)", tab: "rkp-desa", icon: FileText },
                                    { label: isHackerTheme ? "[1. APBDes]" : "1. APBDes", tab: "apbdes", icon: PieChart },
                                    { label: isHackerTheme ? "[2. RKKD ADD]" : "2. RKKD ADD", tab: "rkkd-add", icon: Banknote },
                                    { label: isHackerTheme ? "[3. RKKD DD]" : "3. RKKD DD", tab: "rkkd-dd", icon: Building2 },

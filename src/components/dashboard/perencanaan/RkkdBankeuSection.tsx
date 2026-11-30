@@ -104,6 +104,8 @@ export function RkkdBankeuSection() {
           bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
           subBidangName: it.categoryGroup === "INFRASTRUKTUR" ? "INFRASTRUKTUR BANKEU" : "NON-INFRASTRUKTUR BANKEU",
           kegiatan: it.prasarana,
+          lokasi: it.lokasi || "Desa Cimanggu I",
+          volume: it.vol || "1 Paket",
           anggaran: Math.round(it.anggaran || 0),
           sumberDana: "PBK",
         }))

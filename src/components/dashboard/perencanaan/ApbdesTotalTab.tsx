@@ -315,7 +315,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
         const syncedItems: BelanjaApbdesItem[] = [];
         activeSources.forEach((src) => {
           rkkdBelanja[src].forEach((it, idx) => {
-            const bCode = (["1", "2", "3", "4", "5"].includes(it.bidangNo) ? it.bidangNo : "2") as "1" | "2" | "3" | "4" | "5";
+            const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
+            if (normBidang === "6") return; // 06 Pembiayaan masuk ke tabel Pembiayaan, bukan Belanja 5.x
+            const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
             const kegUpper = (it.kegiatan || "").toUpperCase();
             const isPegawai = kegUpper.includes("SILTAP") || kegUpper.includes("TUNJANGAN") || kegUpper.includes("BPJS") || kegUpper.includes("KEPALA DESA") || kegUpper.includes("PERANGKAT") || kegUpper.includes("BPD");
             const isModal = kegUpper.includes("JALAN") || kegUpper.includes("JALING") || kegUpper.includes("HOTMIX") || kegUpper.includes("BETON") || kegUpper.includes("DRAINASE") || kegUpper.includes("TPT") || kegUpper.includes("DPT") || kegUpper.includes("PJU") || kegUpper.includes("GEDUNG") || kegUpper.includes("REHAB") || kegUpper.includes("PEMBANGUNAN");

@@ -98,6 +98,8 @@ export function RkkdBanprovSection() {
           bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
           subBidangName: it.categoryGroup === "INFRASTRUKTUR" ? "INFRASTRUKTUR BANPROV" : "NON-INFRASTRUKTUR BANPROV",
           kegiatan: it.prasarana,
+          lokasi: it.lokasi || "Desa Cimanggu I",
+          volume: it.vol || "1 Paket",
           anggaran: Math.round(it.anggaran || 0),
           sumberDana: "PBP",
         }))

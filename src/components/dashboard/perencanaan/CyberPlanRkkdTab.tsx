@@ -31,13 +31,14 @@ const TabLoader = () => (
 );
 
 const ApbdesTotalTab = dynamic(() => import("./ApbdesTotalTab").then(m => m.ApbdesTotalTab), { loading: TabLoader });
+const RkpDesaTab = dynamic(() => import("./RkpDesaTab").then(m => m.RkpDesaTab), { loading: TabLoader });
 const RkkdAddSection = dynamic(() => import("./RkkdAddSection").then(m => m.RkkdAddSection), { loading: TabLoader });
 const RkkdDdSection = dynamic(() => import("./RkkdDdSection").then(m => m.RkkdDdSection), { loading: TabLoader });
 const RkkdBhprdSection = dynamic(() => import("./RkkdBhprdSection").then(m => m.RkkdBhprdSection), { loading: TabLoader });
 const RkkdBankeuSection = dynamic(() => import("./RkkdBankeuSection").then(m => m.RkkdBankeuSection), { loading: TabLoader });
 const RkkdBanprovSection = dynamic(() => import("./RkkdBanprovSection").then(m => m.RkkdBanprovSection), { loading: TabLoader });
 
-export type RkkdSubFeature = "apbdes" | "rkkd-add" | "rkkd-dd" | "rkkd-bhprd" | "rkkd-bankeu" | "rkkd-banprov";
+export type RkkdSubFeature = "rkp-desa" | "apbdes" | "rkkd-add" | "rkkd-dd" | "rkkd-bhprd" | "rkkd-bankeu" | "rkkd-banprov";
 
 interface RkkdActivityItem {
   id: string;
@@ -239,6 +240,12 @@ export function CyberPlanRkkdTab({
   };
 
   const subTabInfo = {
+    "rkp-desa": {
+      title: "Rencana Kerja Pemerintah Desa (RKP Desa)",
+      subtitle: "Konsolidasi 12 Kolom SiskeuDes Otomatis dari RKKD ADD, DD, BHPRD, BANKEU & BANPROV",
+      badgeBg: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30",
+      accentBg: "from-emerald-500/20 to-teal-600/10"
+    },
     "apbdes": {
       title: "Ringkasan APBDes 2026",
       subtitle: "Konsolidasi Seluruh Sumber Anggaran Pendapatan & Belanja Desa",
@@ -320,8 +327,10 @@ export function CyberPlanRkkdTab({
         </div>
       </div>
 
-      {/* CONTENT BASED ON SUB-TAB: APBDES VS RKKD SPECIFIC TABS */}
-      {activeSubTab === "apbdes" ? (
+      {/* CONTENT BASED ON SUB-TAB: RKP DESA / APBDES VS RKKD SPECIFIC TABS */}
+      {activeSubTab === "rkp-desa" ? (
+        <RkpDesaTab />
+      ) : activeSubTab === "apbdes" ? (
         <ApbdesTotalTab rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
       ) : activeSubTab === "rkkd-add" ? (
         <RkkdAddSection />

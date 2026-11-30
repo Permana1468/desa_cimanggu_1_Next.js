@@ -128,10 +128,13 @@ export function RkkdAddSection() {
         "ADD",
         items.map((it) => ({
           id: it.id,
-          bidangNo: it.bidangNo || "1",
-          bidangName: it.bidangName || "PENYELENGGARAAN PEMERINTAHAN DESA",
+          bidangNo: it.bidangNo || "01",
+          bidangName: it.bidangName || "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
           subBidangName: it.subBidangName || it.kategoriGroup,
           kegiatan: it.namaKegiatan,
+          lokasi: "Desa Cimanggu I",
+          volume: `${it.volCount || 1} ${(it.volMultiplier || 1) === 12 ? "OB" : "Paket"}`,
+          waktuPelaksanaan: `${it.volMultiplier || 12} Bulan`,
           anggaran: Math.round((it.volCount || 0) * (it.volMultiplier || 0) * (it.satuanBiaya || 0)),
           sumberDana: "ADD",
         }))

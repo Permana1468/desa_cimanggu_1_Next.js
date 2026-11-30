@@ -106,10 +106,12 @@ export function RkkdDdSection() {
         "DDS",
         items.map((it) => ({
           id: it.id,
-          bidangNo: "2",
-          bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
+          bidangNo: "02",
+          bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
           subBidangName: "KEGIATAN DANA DESA (DD)",
           kegiatan: it.prasarana,
+          lokasi: it.lokasi || "Desa Cimanggu I",
+          volume: it.vol || "1 Paket",
           anggaran: Math.round(it.anggaran || 0),
           sumberDana: "DDS",
         }))

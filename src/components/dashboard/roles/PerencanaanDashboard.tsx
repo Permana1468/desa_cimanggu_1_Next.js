@@ -170,7 +170,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     );
   }
 
-  const rkkdTabs = ["rkp", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"];
+  const rkkdTabs = ["rkp", "rkp-desa", "apbdes", "rkkd-add", "rkkd-dd", "rkkd-bhprd", "rkkd-bankeu", "rkkd-banprov"];
   if (tabParam && rkkdTabs.includes(tabParam)) {
     const defaultSubTab: RkkdSubFeature = (tabParam === "rkp" ? "apbdes" : tabParam) as RkkdSubFeature;
     return (

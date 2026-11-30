@@ -117,6 +117,8 @@ export function RkkdBhprdSection() {
               : "PENYELENGGARAAN PEMERINTAHAN DESA",
             subBidangName: it.bidangGroup || "KEGIATAN BHPRD",
             kegiatan: it.uraianKegiatan,
+            lokasi: "Desa Cimanggu I",
+            volume: it.keterangan?.toLowerCase().includes("bulan") ? "1 OB" : "1 Paket",
             anggaran: Math.round(it.besarnyaBiaya || 0),
             sumberDana: "PBH",
           };
