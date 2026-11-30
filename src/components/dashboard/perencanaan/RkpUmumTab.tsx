@@ -27,6 +27,7 @@ const BIDANG_META: Record<string, { no: string; shortLabel: string; fullName: st
   "03": { no: "3", shortLabel: "Pembinaan Kemasyarakatan", fullName: "BIDANG PEMBINAAN KEMASYARAKATAN" },
   "04": { no: "4", shortLabel: "Pemberdayaan Masyarakat", fullName: "BIDANG PEMBERDAYAAN MASYARAKAT" },
   "05": { no: "5", shortLabel: "Penanggulangan Bencana, Darurat dan Mendesak Desa", fullName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK" },
+  "06": { no: "6", shortLabel: "Pembiayaan (Penyertaan Modal)", fullName: "PEMBIAYAAN" },
 };
 
 interface RkpUmumOverride {
@@ -105,8 +106,8 @@ export function RkpUmumTab() {
     ];
     setRkkdItems(allSynced);
     try {
-      const rawCustom = localStorage.getItem("rkp_desa_custom_items_v1");
-      if (rawCustom) setCustomItems(JSON.parse(rawCustom));
+      const rawExtra = localStorage.getItem("rkp_desa_extra_items_v1");
+      if (rawExtra) setCustomItems(JSON.parse(rawExtra));
       const rawOv = localStorage.getItem("rkp_umum_overrides_v1");
       if (rawOv) setOverrides(JSON.parse(rawOv));
     } catch {}
@@ -261,7 +262,7 @@ export function RkpUmumTab() {
   }, [rkkdItems, customItems, overrides, meta.tahun, consolidateSiltap]);
 
   const groupedByBidang = useMemo(() => {
-    return ["01", "02", "03", "04", "05"]
+    return ["01", "02", "03", "04", "05", "06"]
       .map((kd) => {
         const bMeta = BIDANG_META[kd];
         const rows = enrichedItems.filter((it) => it.bidangNo === kd);

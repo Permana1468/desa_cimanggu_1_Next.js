@@ -50,7 +50,7 @@ export interface SiskeudesBidangOption {
  * pemetaan RKKD (ADD, DD, BHPRD, BANKEU, BANPROV) ke RKP Desa & APBDes.
  */
 export const SISKEUDES_BIDANG_OPTIONS: SiskeudesBidangOption[] = [
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
   { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyediaan Sarana Prasarana Pemerintahan Desa" },
   { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
   { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
@@ -66,7 +66,7 @@ export const SISKEUDES_BIDANG_OPTIONS: SiskeudesBidangOption[] = [
   { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
   { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
   { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Micro Kecil dan Menengah (UMKM)" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Mikro Kecil dan Menengah (UMKM)" },
   { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Penanggulangan Bencana" },
   { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Keadaan Mendesak" },
 ];
@@ -118,8 +118,10 @@ export function classifyRkkdToSiskeudes(
     k.includes("PERANGKAT") ||
     k.includes("SILTAP") ||
     k.includes("BPD") ||
-    k.includes("RT") ||
-    k.includes("RW") ||
+    /\bRT\b/.test(k) ||
+    /\bRW\b/.test(k) ||
+    k.includes("RT/RW") ||
+    k.includes("RT / RW") ||
     k.includes("BPJS KETENAGAKERJAAN PERANGKAT") ||
     k.includes("BPJS KETENAGA KERJAAN") ||
     k.includes("OPERASIONAL PEMERINTAH") ||
@@ -128,7 +130,7 @@ export function classifyRkkdToSiskeudes(
     return {
       bidangNo: "01",
       bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
       sasaranManfaat: "Meningkatkan Kinerja Pemerintah Desa",
       waktuPelaksanaan: "12 Bulan",
       polaPelaksanaan: "SWAKELOLA",
@@ -539,6 +541,7 @@ const LEGACY_SUB_BIDANG = new Set([
   "KEBUDAYAAN DAN KEAGAMAAN",
   "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT",
   "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA",
+  "PENYELENGGARAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA",
 ]);
 
 function normalizeBelanjaItems(sourceKey: RkkdSourceKey, list: RkkdSyncedBelanjaItem[]): RkkdSyncedBelanjaItem[] {
@@ -716,10 +719,10 @@ export function classifyRkkdToRkpUmum(item: {
     dataEksisting = "63 KK Belum Terpenuhinya Kesejahteraan";
     targetCapaian = "63 KK Terpenuhinya Kesejahteraan";
   } else if (k.includes("KEPALA DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN TETAP") || k.includes("TUNJANGAN"))) {
-    dataEksisting = "1 Orang sudah memnuhi pagu maksimal";
-    targetCapaian = k.includes("TUNJANGAN") ? "Terbayarnya Tunjangan Tetap kepala Desa" : "Terbayarnya Penghasilan Tetap";
+    dataEksisting = "1 Orang sudah memenuhi pagu maksimal";
+    targetCapaian = k.includes("TUNJANGAN") ? "Terbayarnya Tunjangan Tetap Kepala Desa" : "Terbayarnya Penghasilan Tetap";
   } else if (k.includes("PERANGKAT DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN TETAP") || k.includes("TUNJANGAN"))) {
-    dataEksisting = "10 Orang sudah memnuhi pagu maksimal";
+    dataEksisting = "10 Orang sudah memenuhi pagu maksimal";
     targetCapaian = k.includes("TUNJANGAN") ? "Terbayarnya Tunjangan Kinerja Perangkat Desa" : "Terbayarnya Penghasilan Tetap";
   } else if (k.includes("BPJS") || k.includes("JAMINAN")) {
     dataEksisting = k.includes("KEPALA DESA") ? "1 Orang terpenuhinya jaminan sosial" : "11 Orang terpenuhinya jaminan sosial";
