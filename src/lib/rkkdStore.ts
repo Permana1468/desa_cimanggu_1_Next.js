@@ -803,3 +803,200 @@ export function classifyRkkdToRkpUmum(item: {
     waktuPelaksanaan: "Jan - Des",
   };
 }
+
+/**
+ * Pemetaan kanonik item RKKD ke hirarki resmi SiskeuDes APBDes:
+ * Bidang -> Sub Bidang -> Kode Kegiatan -> Jenis Belanja (5.1/5.2/5.3) -> Kode Rincian -> Uraian.
+ * Item sejenis (mis. 10 Perangkat Desa, 4 Anggota BPD, RT+RW, Operasional Pemdes lintas sumber)
+ * otomatis menyatu di bawah Kode Kegiatan & Rekening yang sama.
+ */
+export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
+  bidangCode: "1" | "2" | "3" | "4" | "5";
+  subBidangCode: string;
+  subBidangName: string;
+  kodeRekeningKegiatan: string;
+  uraianSubKegiatan: string;
+  jenisBelanjaKode: "5.1." | "5.2." | "5.3.";
+  jenisBelanjaName: string;
+  kodeRekeningRincian: string;
+  uraian: string;
+} {
+  const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
+  const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
+  const k = (it.kegiatan || "").toUpperCase();
+  const subUpper = (it.subBidangName || "").toUpperCase();
+
+  let subCode = `${bCode}.1`;
+  if (subUpper.includes("SARANA PRASARANA PEMERINTAHAN")) subCode = "1.2";
+  else if (subUpper.includes("ADMINISTRASI KEPENDUDUKAN")) subCode = "1.3";
+  else if (subUpper.includes("TATA PRAJA")) subCode = "1.4";
+  else if (subUpper.includes("PERTANAHAN")) subCode = "1.5";
+  else if (subUpper.includes("PENDIDIKAN")) subCode = "2.1";
+  else if (subUpper.includes("KESEHATAN")) subCode = "2.2";
+  else if (subUpper.includes("PEKERJAAN UMUM")) subCode = "2.3";
+  else if (subUpper.includes("KAWASAN PEMUKIMAN")) subCode = "2.4";
+  else if (subUpper.includes("KEHUTANAN")) subCode = "2.5";
+  else if (subUpper.includes("PERHUBUNGAN")) subCode = "2.6";
+  else if (subUpper.includes("KEBUDAYAAN")) subCode = "3.2";
+  else if (subUpper.includes("KEPEMUDAAN")) subCode = "3.3";
+  else if (subUpper.includes("KELEMBAGAAN")) subCode = "3.4";
+  else if (subUpper.includes("PERTANIAN")) subCode = "4.2";
+  else if (subUpper.includes("KAPASITAS APARATUR")) subCode = "4.3";
+  else if (subUpper.includes("PEREMPUAN")) subCode = "4.4";
+  else if (subUpper.includes("KOPERASI") || subUpper.includes("UMKM")) subCode = "4.6";
+  else if (subUpper.includes("KEADAAN MENDESAK")) subCode = "5.3";
+
+  // BIDANG 1 — Sub Bidang 1.1 (Siltap, Tunjangan, BPJS, Operasional Pemdes, BPD, RT/RW)
+  if (bCode === "1" && subCode === "1.1") {
+    if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL")) {
+      const isKades = k.includes("KEPALA DESA");
+      const isBpd = k.includes("BPD");
+      return {
+        bidangCode: "1",
+        subBidangCode: "1.1",
+        subBidangName: it.subBidangName,
+        kodeRekeningKegiatan: isBpd ? "1.1.6" : "1.1.3",
+        uraianSubKegiatan: isBpd
+          ? "Penyediaan Operasional BPD (Rapat, ATK, Makan Minum, Seragam, BPJS)"
+          : "Penyediaan Jaminan Sosial bagi Kepala Desa dan Perangkat Desa",
+        jenisBelanjaKode: "5.1.",
+        jenisBelanjaName: "Belanja Pegawai",
+        kodeRekeningRincian: isKades ? "5.1.3.01." : isBpd ? "5.1.4.02." : "5.1.3.02.",
+        uraian: isKades
+          ? "Jaminan Sosial Kepala Desa"
+          : isBpd
+          ? "Jaminan Sosial Ketenagakerjaan BPD"
+          : "Jaminan Sosial Perangkat Desa",
+      };
+    }
+
+    if (k.includes("KEPALA DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN") || k.includes("TUNJANGAN") || k.includes("THR") || k.includes("HARI RAYA"))) {
+      const isThr = k.includes("THR") || k.includes("HARI RAYA");
+      const isTunj = k.includes("TUNJANGAN") && !isThr;
+      return {
+        bidangCode: "1",
+        subBidangCode: "1.1",
+        subBidangName: it.subBidangName,
+        kodeRekeningKegiatan: "1.1.1",
+        uraianSubKegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa",
+        jenisBelanjaKode: "5.1.",
+        jenisBelanjaName: "Belanja Pegawai",
+        kodeRekeningRincian: isThr ? "5.1.1.99." : isTunj ? "5.1.1.02." : "5.1.1.01.",
+        uraian: isThr
+          ? "Penerimaan Lain-Lain Kepala Desa yang Sah (THR)"
+          : isTunj
+          ? "Tunjangan Kepala Desa"
+          : "Penghasilan Tetap Kepala Desa",
+      };
+    }
+
+    if (
+      k.includes("PERANGKAT") ||
+      k.includes("SEKRETARIS") ||
+      /\bKASI\b/.test(k) ||
+      /\bKAUR\b/.test(k) ||
+      k.includes("KEPALA DUSUN") ||
+      /\bKADUS\b/.test(k)
+    ) {
+      const isThr = k.includes("THR") || k.includes("HARI RAYA");
+      const isTunj = k.includes("TUNJANGAN") && !isThr;
+      return {
+        bidangCode: "1",
+        subBidangCode: "1.1",
+        subBidangName: it.subBidangName,
+        kodeRekeningKegiatan: "1.1.2",
+        uraianSubKegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa",
+        jenisBelanjaKode: "5.1.",
+        jenisBelanjaName: "Belanja Pegawai",
+        kodeRekeningRincian: isThr ? "5.1.2.99." : isTunj ? "5.1.2.02." : "5.1.2.01.",
+        uraian: isThr
+          ? "Tunjangan Hari Raya Perangkat Desa"
+          : isTunj
+          ? "Tunjangan Kinerja Perangkat Desa"
+          : "Penghasilan Tetap Perangkat Desa",
+      };
+    }
+
+    if (k.includes("BPD")) {
+      const isOps = k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT");
+      const isThr = k.includes("THR") || k.includes("HARI RAYA");
+      return {
+        bidangCode: "1",
+        subBidangCode: "1.1",
+        subBidangName: it.subBidangName,
+        kodeRekeningKegiatan: isOps ? "1.1.6" : "1.1.5",
+        uraianSubKegiatan: isOps
+          ? "Penyediaan Operasional BPD"
+          : "Penyediaan Tunjangan BPD",
+        jenisBelanjaKode: isOps ? "5.2." : "5.1.",
+        jenisBelanjaName: isOps ? "Belanja Barang dan Jasa" : "Belanja Pegawai",
+        kodeRekeningRincian: isOps ? "5.2.1.01." : isThr ? "5.1.4.99." : "5.1.4.01.",
+        uraian: isOps
+          ? "Operasional BPD (Rapat, ATK, Seragam)"
+          : isThr
+          ? "Tunjangan Hari Raya BPD"
+          : "Tunjangan Kedudukan Anggota BPD",
+      };
+    }
+
+    if (/\bRT\b/.test(k) || /\bRW\b/.test(k) || k.includes("RT/RW") || k.includes("RT / RW")) {
+      return {
+        bidangCode: "1",
+        subBidangCode: "1.1",
+        subBidangName: it.subBidangName,
+        kodeRekeningKegiatan: "1.1.7",
+        uraianSubKegiatan: "Penyediaan Insentif / Operasional RT/RW",
+        jenisBelanjaKode: "5.2.",
+        jenisBelanjaName: "Belanja Barang dan Jasa",
+        kodeRekeningRincian: "5.2.5.01.",
+        uraian: "Insentif Ketua RT/RW",
+      };
+    }
+
+    return {
+      bidangCode: "1",
+      subBidangCode: "1.1",
+      subBidangName: it.subBidangName,
+      kodeRekeningKegiatan: "1.1.4",
+      uraianSubKegiatan: "Penyediaan Operasional Pemerintah Desa (ATK, Honor, Operasional Pemdes)",
+      jenisBelanjaKode: "5.2.",
+      jenisBelanjaName: "Belanja Barang dan Jasa",
+      kodeRekeningRincian: "5.2.2.01.",
+      uraian: formatKegiatanTitleCase(it.kegiatan),
+    };
+  }
+
+  // BIDANG 2–5: Jenis Belanja 5.1 / 5.2 / 5.3
+  const isPegawai = k.includes("INSENTIF") || k.includes("HONOR") || k.includes("TUNJANGAN");
+  const isModal =
+    k.includes("JALAN") ||
+    k.includes("JALING") ||
+    k.includes("HOTMIX") ||
+    k.includes("BETON") ||
+    k.includes("DRAINASE") ||
+    k.includes("TPT") ||
+    k.includes("DPT") ||
+    k.includes("PJU") ||
+    k.includes("GEDUNG") ||
+    k.includes("REHAB") ||
+    k.includes("PEMBANGUNAN") ||
+    k.includes("PENGADAAN");
+  const isMendesak = bCode === "5" && (k.includes("BLT") || k.includes("MENDESAK"));
+  const jenisKode: "5.1." | "5.2." | "5.3." = isPegawai && bCode === "1" ? "5.1." : isModal ? "5.3." : "5.2.";
+  const jenisName =
+    jenisKode === "5.1." ? "Belanja Pegawai" : jenisKode === "5.3." ? "Belanja Modal" : isMendesak ? "Belanja Tidak Terduga" : "Belanja Barang dan Jasa";
+  const rincianKode = jenisKode === "5.1." ? "5.1.2.01." : jenisKode === "5.3." ? "5.3.5.01." : isMendesak ? "5.4.1.01." : "5.2.2.01.";
+  const cleanTitle = formatKegiatanTitleCase(it.kegiatan);
+
+  return {
+    bidangCode: bCode,
+    subBidangCode: subCode,
+    subBidangName: it.subBidangName || `Kegiatan ${it.sumberDana}`,
+    kodeRekeningKegiatan: `${subCode}.1`,
+    uraianSubKegiatan: it.subBidangName || cleanTitle,
+    jenisBelanjaKode: jenisKode,
+    jenisBelanjaName: jenisName,
+    kodeRekeningRincian: rincianKode,
+    uraian: cleanTitle,
+  };
+}

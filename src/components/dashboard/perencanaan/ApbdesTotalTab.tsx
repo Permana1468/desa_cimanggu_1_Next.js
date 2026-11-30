@@ -29,7 +29,7 @@ import {
   getSavedSumberDanaList,
   SumberDanaItem
 } from "@/lib/kodeRekeningData";
-import { getRkkdPagus, getRkkdBelanjaStore, formatKegiatanTitleCase, type RkkdSourceKey } from "@/lib/rkkdStore";
+import { getRkkdPagus, getRkkdBelanjaStore, mapRkkdToApbdesRekening, type RkkdSourceKey } from "@/lib/rkkdStore";
 import { SafePrintPortal } from "./SafePrintPortal";
 
 export interface PendapatanApbdes {
@@ -318,61 +318,10 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           rkkdBelanja[src].forEach((it) => {
             const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
             if (normBidang === "6") return; // 06 Pembiayaan masuk ke tabel Pembiayaan, bukan Belanja 5.x
-            const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
-            const kegUpper = (it.kegiatan || "").toUpperCase();
-            const subUpper = (it.subBidangName || "").toUpperCase();
 
-            // Petakan subBidangCode resmi berdasarkan nama sub bidang
-            let subCode = `${bCode}.1`;
-            if (subUpper.includes("SARANA PRASARANA PEMERINTAHAN")) subCode = "1.2";
-            else if (subUpper.includes("ADMINISTRASI KEPENDUDUKAN")) subCode = "1.3";
-            else if (subUpper.includes("TATA PRAJA")) subCode = "1.4";
-            else if (subUpper.includes("PERTANAHAN")) subCode = "1.5";
-            else if (subUpper.includes("PENDIDIKAN")) subCode = "2.1";
-            else if (subUpper.includes("KESEHATAN")) subCode = "2.2";
-            else if (subUpper.includes("PEKERJAAN UMUM")) subCode = "2.3";
-            else if (subUpper.includes("KAWASAN PEMUKIMAN")) subCode = "2.4";
-            else if (subUpper.includes("KEHUTANAN")) subCode = "2.5";
-            else if (subUpper.includes("PERHUBUNGAN")) subCode = "2.6";
-            else if (subUpper.includes("KEBUDAYAAN")) subCode = "3.2";
-            else if (subUpper.includes("KEPEMUDAAN")) subCode = "3.3";
-            else if (subUpper.includes("KELEMBAGAAN")) subCode = "3.4";
-            else if (subUpper.includes("PERTANIAN")) subCode = "4.2";
-            else if (subUpper.includes("KAPASITAS APARATUR")) subCode = "4.3";
-            else if (subUpper.includes("PEREMPUAN")) subCode = "4.4";
-            else if (subUpper.includes("KOPERASI") || subUpper.includes("UMKM")) subCode = "4.6";
-            else if (subUpper.includes("KEADAAN MENDESAK")) subCode = "5.3";
-
-            const isPegawai =
-              kegUpper.includes("SILTAP") ||
-              kegUpper.includes("TUNJANGAN") ||
-              kegUpper.includes("BPJS") ||
-              kegUpper.includes("KEPALA DESA") ||
-              kegUpper.includes("PERANGKAT") ||
-              kegUpper.includes("SEKRETARIS") ||
-              /\bKASI\b/.test(kegUpper) ||
-              /\bKAUR\b/.test(kegUpper) ||
-              kegUpper.includes("KEPALA DUSUN") ||
-              kegUpper.includes("BPD");
-            const isModal =
-              kegUpper.includes("JALAN") ||
-              kegUpper.includes("JALING") ||
-              kegUpper.includes("HOTMIX") ||
-              kegUpper.includes("BETON") ||
-              kegUpper.includes("DRAINASE") ||
-              kegUpper.includes("TPT") ||
-              kegUpper.includes("DPT") ||
-              kegUpper.includes("PJU") ||
-              kegUpper.includes("GEDUNG") ||
-              kegUpper.includes("REHAB") ||
-              kegUpper.includes("PEMBANGUNAN");
-            const jenisKode: "5.1." | "5.2." | "5.3." = isPegawai ? "5.1." : isModal ? "5.3." : "5.2.";
-            const jenisName = isPegawai ? "Belanja Pegawai" : isModal ? "Belanja Modal" : "Belanja Barang dan Jasa";
-            const rincianKode = isPegawai ? "5.1.2.01." : isModal ? "5.3.5.01." : "5.2.2.01.";
-
-            const cleanLabel = formatKegiatanTitleCase(it.kegiatan);
-            // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang & Sub Bidang yang sama
-            const mergeKey = `${bCode}::${subCode}::${jenisKode}::${cleanLabel.toUpperCase()}`;
+            const mapped = mapRkkdToApbdesRekening(it);
+            // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang, Sub Bidang, Kegiatan & Rekening yang sama
+            const mergeKey = `${mapped.bidangCode}::${mapped.subBidangCode}::${mapped.kodeRekeningKegiatan}::${mapped.jenisBelanjaKode}::${mapped.kodeRekeningRincian}::${mapped.uraian.toUpperCase()}`;
             const existing = mergedMap.get(mergeKey);
             if (existing) {
               existing.item.anggaran += Math.round(it.anggaran || 0);
@@ -383,17 +332,17 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
               mergedMap.set(mergeKey, {
                 sources,
                 item: {
-                  id: `bel-rkkd-${bCode}-${subCode}-${seq++}`,
-                  bidangCode: bCode,
+                  id: `bel-rkkd-${mapped.bidangCode}-${mapped.subBidangCode}-${seq++}`,
+                  bidangCode: mapped.bidangCode,
                   bidangName: it.bidangName || "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-                  subBidangCode: subCode,
-                  subBidangName: it.subBidangName || `Kegiatan ${src}`,
-                  kodeRekeningKegiatan: `${subCode}.${seq}`,
-                  jenisBelanjaKode: jenisKode,
-                  jenisBelanjaName: jenisName,
-                  kodeRekeningRincian: rincianKode,
-                  uraianSubKegiatan: cleanLabel,
-                  uraian: cleanLabel,
+                  subBidangCode: mapped.subBidangCode,
+                  subBidangName: mapped.subBidangName,
+                  kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
+                  jenisBelanjaKode: mapped.jenisBelanjaKode,
+                  jenisBelanjaName: mapped.jenisBelanjaName,
+                  kodeRekeningRincian: mapped.kodeRekeningRincian,
+                  uraianSubKegiatan: mapped.uraianSubKegiatan,
+                  uraian: mapped.uraian,
                   anggaran: Math.round(it.anggaran || 0),
                   sumberDana: src,
                 },
