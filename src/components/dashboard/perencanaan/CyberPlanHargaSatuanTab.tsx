@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { 
   ArrowLeft, Plus, Printer, Edit2, Trash2, Save, X, Database, Sparkles, Loader2, 
   AlertCircle, Search, RefreshCw, Filter, FileText, CheckCircle2, ChevronRight, Hash
@@ -8,7 +9,10 @@ import {
 import { 
   getHargaSatuans, createHargaSatuan, updateHargaSatuan, deleteHargaSatuan, deleteAllHargaSatuans, seedHargaSatuanFromPdf, importHargaSatuanSmart
 } from "@/actions/hargaSatuan";
-import { CetakHargaSatuan } from "./CetakHargaSatuan";
+
+const CetakHargaSatuan = dynamic(() => import("./CetakHargaSatuan").then(m => m.CetakHargaSatuan), {
+  loading: () => <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">Menyiapkan Dokumen Cetak Harga Satuan...</div>,
+});
 
 export function CyberPlanHargaSatuanTab({ onBack }: { onBack: () => void }) {
   const [data, setData] = useState<any[]>([]);

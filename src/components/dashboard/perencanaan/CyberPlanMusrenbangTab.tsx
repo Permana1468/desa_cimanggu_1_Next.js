@@ -22,8 +22,19 @@ import {
   UserCheck
 } from "lucide-react";
 
-import { UndanganMuslingRw } from "./UndanganMuslingRw";
+import dynamic from "next/dynamic";
 import { SafePrintPortal } from "./SafePrintPortal";
+
+const UndanganMuslingRw = dynamic(
+  () => import("./UndanganMuslingRw").then((m) => m.UndanganMuslingRw),
+  {
+    loading: () => (
+      <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
+        Memuat Modul Musrenbang RW...
+      </div>
+    ),
+  }
+);
 
 export type MusrenbangSubFeature = "undangan-musrenbang" | "musling-rw" | "musling-kadus";
 

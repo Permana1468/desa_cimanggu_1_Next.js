@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { 
   ArrowLeft, 
   Calculator, 
@@ -25,7 +26,10 @@ import {
   Zap,
   Check
 } from "lucide-react";
-import { CetakTosDpt } from "./CetakTosDpt";
+
+const CetakTosDpt = dynamic(() => import("./CetakTosDpt").then(m => m.CetakTosDpt), {
+  loading: () => <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">Menyiapkan Dokumen Cetak TOS...</div>,
+});
 
 type ProjectCategory = "dpt_pdf" | "tpt" | "beton" | "uditch" | "buis" | null;
 

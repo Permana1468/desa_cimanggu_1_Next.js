@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { ArrowLeft, Save, Plus, Trash2, Printer, Edit2, FileText, X, Sparkles, RefreshCw, Calculator } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { CetakRabDesa } from "./CetakRabDesa";
+
+const CetakRabDesa = dynamic(() => import("./CetakRabDesa").then(m => m.CetakRabDesa), {
+  loading: () => <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">Menyiapkan Dokumen Cetak RAB...</div>,
+});
 
 export type RabItem = {
   id: string;

@@ -64,6 +64,9 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
   const syncKaurMetrics = useCallback(async () => {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    // Hanya polling metrik overview saat berada di halaman utama agar sub-tab bebas lag Server Action
+    const currentTab = new URLSearchParams(window.location.search).get("tab");
+    if (currentTab && currentTab !== "overview" && currentTab !== "main") return;
     try {
       // 1. Live system memory & load
       const health = await getRealtimeSystemHealth();
@@ -107,7 +110,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
     const handleRefresh = () => syncKaurMetrics();
     window.addEventListener("refresh-notifications", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
 
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
@@ -115,7 +117,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     }, 30000);
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
       clearInterval(interval);
     };
   }, [syncKaurMetrics]);
@@ -167,7 +168,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     const defaultSubTab: MusrenbangSubFeature = (tabParam === "finance" || tabParam === "musrenbang" ? "undangan-musrenbang" : tabParam) as MusrenbangSubFeature;
     return (
       <CyberPlanMusrenbangTab 
-        key={tabParam || "musrenbang"}
         defaultTab={defaultSubTab}
         onBack={() => {
           setActiveTab("main");
@@ -182,7 +182,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     const defaultSubTab: RkkdSubFeature = (tabParam === "rkp" ? "apbdes" : tabParam) as RkkdSubFeature;
     return (
       <CyberPlanRkkdTab 
-        key={tabParam || "rkp"}
         defaultTab={defaultSubTab}
         onBack={() => {
           setActiveTab("main");

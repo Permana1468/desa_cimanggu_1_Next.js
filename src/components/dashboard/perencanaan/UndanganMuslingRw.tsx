@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { SafePrintPortal } from "./SafePrintPortal";
 import { ArrowLeft, Printer, FileText, Sparkles, RefreshCw, Mail, Users, Lightbulb, CheckCircle2 } from "lucide-react";
-import { DaftarHadirMuslingRw } from "./DaftarHadirMuslingRw";
-import { DraftUsulanRw } from "./DraftUsulanRw";
-import { RekapanUsulanRwTab } from "./RekapanUsulanRwTab";
+
+const MuslingSubLoader = () => (
+  <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
+    Memuat Sub-Modul Musling...
+  </div>
+);
+
+const DaftarHadirMuslingRw = dynamic(() => import("./DaftarHadirMuslingRw").then(m => m.DaftarHadirMuslingRw), { loading: MuslingSubLoader });
+const DraftUsulanRw = dynamic(() => import("./DraftUsulanRw").then(m => m.DraftUsulanRw), { loading: MuslingSubLoader });
+const RekapanUsulanRwTab = dynamic(() => import("./RekapanUsulanRwTab").then(m => m.RekapanUsulanRwTab), { loading: MuslingSubLoader });
 
 export interface UndanganMuslingRwData {
   rwNo: string;

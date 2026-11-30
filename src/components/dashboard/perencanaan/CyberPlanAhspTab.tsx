@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { 
   ArrowLeft, 
   Printer, 
@@ -597,20 +597,43 @@ export function CyberPlanAhspTab({ onBack }: CyberPlanAhspTabProps) {
     }
   };
 
-  const activeAhsp = ahspList.find(a => a.id === selectedAhspId) || ahspList[0];
+  const activeAhsp = useMemo(
+    () => ahspList.find(a => a.id === selectedAhspId) || ahspList[0],
+    [ahspList, selectedAhspId]
+  );
 
-  // Calculations for Active AHSP
-  const upahKomponen = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "UPAH") : [];
-  const bahanKomponen = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "BAHAN") : [];
-  const alatKomponen = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "ALAT") : [];
-
-  const totalUpah = upahKomponen.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
-  const totalBahan = bahanKomponen.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
-  const totalAlat = alatKomponen.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
-
-  const jumlahDirect = totalUpah + totalBahan + totalAlat;
-  const overheadAmount = (jumlahDirect * (activeAhsp?.overheadPercent || 10)) / 100;
-  const hargaSatuanPekerjaanFinal = jumlahDirect + overheadAmount;
+  // Calculations for Active AHSP (memoized to prevent lag on input/scroll)
+  const {
+    upahKomponen,
+    bahanKomponen,
+    alatKomponen,
+    totalUpah,
+    totalBahan,
+    totalAlat,
+    jumlahDirect,
+    overheadAmount,
+    hargaSatuanPekerjaanFinal,
+  } = useMemo(() => {
+    const upah = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "UPAH") : [];
+    const bahan = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "BAHAN") : [];
+    const alat = activeAhsp ? activeAhsp.komponen.filter(k => k.kategori === "ALAT") : [];
+    const tUpah = upah.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
+    const tBahan = bahan.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
+    const tAlat = alat.reduce((acc, curr) => acc + (curr.koefisien * curr.hargaSatuan), 0);
+    const direct = tUpah + tBahan + tAlat;
+    const overhead = (direct * (activeAhsp?.overheadPercent || 10)) / 100;
+    return {
+      upahKomponen: upah,
+      bahanKomponen: bahan,
+      alatKomponen: alat,
+      totalUpah: tUpah,
+      totalBahan: tBahan,
+      totalAlat: tAlat,
+      jumlahDirect: direct,
+      overheadAmount: overhead,
+      hargaSatuanPekerjaanFinal: direct + overhead,
+    };
+  }, [activeAhsp]);
 
   // Add Komponen to Active AHSP
   const handleAddKomponen = (e: React.FormEvent) => {
