@@ -17,6 +17,7 @@ import {
 import {
   getRkkdBelanjaStore,
   getRkkdPagus,
+  classifyRkkdToSiskeudes,
   type RkkdSyncedBelanjaItem,
   type PolaPelaksanaan,
 } from "@/lib/rkkdStore";
@@ -79,7 +80,15 @@ export function RkpDesaTab() {
       ...store.PBH,
       ...store.PBK,
       ...store.PBP,
-    ];
+    ].map((it) => {
+      const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
+      return {
+        ...it,
+        bidangNo: cls.bidangNo,
+        bidangName: cls.bidangName,
+        subBidangName: cls.subBidangName,
+      };
+    });
     setRkkdItems(combined);
   }, []);
 
@@ -409,6 +418,9 @@ export function RkpDesaTab() {
   return (
     <div className="space-y-6 pb-16">
       <style jsx global>{`
+        #rkp-desa-print-mount-root {
+          display: none !important;
+        }
         @media print {
           @page {
             size: 330mm 215mm landscape;

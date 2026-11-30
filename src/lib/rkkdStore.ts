@@ -177,7 +177,19 @@ export function classifyRkkdToSiskeudes(
     };
   }
 
-  if (k.includes("GURU NGAJI") || k.includes("PENGAJIAN") || k.includes("KEAGAMAAN") || k.includes("FESTIVAL") || k.includes("KESENIAN")) {
+  if (
+    k.includes("GURU NGAJI") ||
+    k.includes("PENGAJIAN") ||
+    k.includes("KEAGAMAAN") ||
+    k.includes("FESTIVAL") ||
+    k.includes("KESENIAN") ||
+    k.includes("PHBI") ||
+    k.includes("MAULID") ||
+    k.includes("PHBN") ||
+    k.includes("HUT RI") ||
+    k.includes("ISRA") ||
+    k.includes("MTQ")
+  ) {
     return {
       bidangNo: "03",
       bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
@@ -363,22 +375,124 @@ export function updateRkkdPagu(sourceKey: RkkdSourceKey, newPagu: number) {
   }
 }
 
+function buildSeededSource(
+  sourceKey: RkkdSourceKey,
+  rows: { id: string; kegiatan: string; anggaran: number; lokasi?: string; volume?: string }[]
+): RkkdSyncedBelanjaItem[] {
+  return rows.map((r) => {
+    const auto = classifyRkkdToSiskeudes(r.kegiatan, sourceKey);
+    return {
+      id: r.id,
+      bidangNo: auto.bidangNo,
+      bidangName: auto.bidangName,
+      subBidangName: auto.subBidangName,
+      kegiatan: r.kegiatan,
+      lokasi: r.lokasi || "Desa Cimanggu I",
+      volume: r.volume || "1 Paket",
+      sasaranManfaat: auto.sasaranManfaat,
+      waktuPelaksanaan: auto.waktuPelaksanaan,
+      polaPelaksanaan: auto.polaPelaksanaan,
+      anggaran: r.anggaran,
+      sumberDana: sourceKey,
+    };
+  });
+}
+
+export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
+  return {
+    ADD: buildSeededSource("ADD", [
+      { id: "add-siltap-kades", kegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa", anggaran: 57000000, volume: "1 OB" },
+      { id: "add-siltap-perangkat", kegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa", anggaran: 374700000, volume: "11 OB" },
+      { id: "add-ops-pemdes", kegiatan: "Penyediaan Operasional Pemerintah Desa", anggaran: 12000000, volume: "1 Paket" },
+      { id: "add-bpd-tunjangan", kegiatan: "Penyediaan Tunjangan BPD", anggaran: 92400000, volume: "9 OB" },
+      { id: "add-bpd-ops", kegiatan: "Penyediaan Operasional BPD", anggaran: 18000000, volume: "1 Paket" },
+      { id: "add-insentif-rtrw", kegiatan: "Penyediaan Insentif/Operasional RT/RW", anggaran: 295200000, volume: "41 OB" },
+      { id: "add-posyandu", kegiatan: "Penyelenggaraan Posyandu (Insentif Posyandu ADD)", anggaran: 21000000, volume: "7 Paket" },
+      { id: "add-guru-ngaji", kegiatan: "Penyuluhan dan Pendampingan Keagamaan (Insentif Guru Ngaji)", anggaran: 60000000, volume: "25 OB" },
+      { id: "add-linmas", kegiatan: "Penyediaan Insentif/Operasional Linmas Desa", anggaran: 36000000, volume: "10 OB" },
+    ]),
+    DDS: buildSeededSource("DDS", [
+      { id: "dd-1", kegiatan: "PMT BALITA", anggaran: 28140000, volume: "7 Pos" },
+      { id: "dd-2", kegiatan: "PMT IBU HAMIL", anggaran: 19740000, volume: "7 Pos" },
+      { id: "dd-3", kegiatan: "OPS. KADER KPM", anggaran: 8700000, volume: "12 Bulan" },
+      { id: "dd-4", kegiatan: "INSENTIF POSYANDU", anggaran: 57000000, volume: "38 Org" },
+      { id: "dd-5", kegiatan: "KEGIATAN KETAHANAN PANGAN", anggaran: 266317000, volume: "1 Paket" },
+      { id: "dd-6", kegiatan: "BIAYA OPERASIONAL PEMDES", anggaran: 45921000, volume: "1 Paket" },
+      { id: "dd-7", kegiatan: "BLT - DD", anggaran: 226800000, volume: "63 KPM" },
+      { id: "dd-8", kegiatan: "JALING DAN PELENGKAP (TPT)", lokasi: "RT. 01/05", anggaran: 102641000, volume: "173 Meter" },
+      { id: "dd-9", kegiatan: "JALING", lokasi: "RT. 02/05", anggaran: 41220000, volume: "163 Meter" },
+      { id: "dd-10", kegiatan: "JALING", lokasi: "RT. 03/05", anggaran: 85452000, volume: "407 Meter" },
+      { id: "dd-11", kegiatan: "JALING", lokasi: "RT. 01/03", anggaran: 48765000, volume: "248 Meter" },
+      { id: "dd-12", kegiatan: "JALING", lokasi: "RT. 02/03", anggaran: 99761000, volume: "441 Meter" },
+      { id: "dd-13", kegiatan: "JALING", lokasi: "RT. 003/003", anggaran: 87234000, volume: "619 Meter" },
+      { id: "dd-14", kegiatan: "JALING DAN PELENGKAP (TPT)", lokasi: "RT. 02/08", anggaran: 150648000, volume: "281 Meter" },
+      { id: "dd-15", kegiatan: "JALING DAN PELENGKAP (TPT)", lokasi: "RT. 04/01", anggaran: 34757000, volume: "100 Meter" },
+      { id: "dd-16", kegiatan: "DRAINASE", lokasi: "RT. 01/09", anggaran: 35000000, volume: "100 Meter" },
+      { id: "dd-17", kegiatan: "PJU", anggaran: 110000000, volume: "10 Unit" },
+      { id: "dd-18", kegiatan: "STUNTING", anggaran: 16200000, volume: "1 Paket" },
+      { id: "dd-19", kegiatan: "PELATIHAN LKD", anggaran: 16427000, volume: "1 Paket" },
+    ]),
+    PBH: buildSeededSource("PBH", [
+      { id: "bh-1", kegiatan: "TUNJANGAN KINERJA KEPALA DESA", anggaran: 12000000, volume: "1 OB" },
+      { id: "bh-2", kegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", anggaran: 5000000, volume: "1 OB" },
+      { id: "bh-3", kegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", anggaran: 36000000, volume: "6 OB" },
+      { id: "bh-4", kegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", anggaran: 17600000, volume: "6 OB" },
+      { id: "bh-5", kegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", anggaran: 19169280, volume: "8 OB" },
+      { id: "bh-6", kegiatan: "ATK KANTOR DESA", anggaran: 18483619, volume: "1 Paket" },
+      { id: "bh-7", kegiatan: "Langganan Listrik Kantor Desa", anggaran: 2436000, volume: "1 OB" },
+      { id: "bh-8", kegiatan: "Langganan Jaringan Internet (INDIHOME)", anggaran: 5220000, volume: "1 OB" },
+      { id: "bh-9", kegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", anggaran: 19200000, volume: "2 OB" },
+      { id: "bh-10", kegiatan: "HONOR SOPIR SIAGA DESA", anggaran: 10200000, volume: "1 OB" },
+      { id: "bh-11", kegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", anggaran: 4320000, volume: "3 Unit" },
+      { id: "bh-12", kegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", anggaran: 8000000, volume: "2 Unit" },
+      { id: "bh-13", kegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", anggaran: 7500000, volume: "1 Paket" },
+      { id: "bh-14", kegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", anggaran: 17520000, volume: "1 Paket" },
+      { id: "bh-15", kegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", anggaran: 13395000, volume: "1 Paket" },
+      { id: "bh-16", kegiatan: "PHBI/MAULID NABI", anggaran: 12000000, volume: "1 Paket" },
+      { id: "bh-17", kegiatan: "PHBN/HUT RI", anggaran: 25000000, volume: "1 Paket" },
+      { id: "bh-18", kegiatan: "KARANG TARUNA", anggaran: 3000000, volume: "1 Paket" },
+      { id: "bh-19", kegiatan: "LPM", anggaran: 28200000, volume: "14 OB" },
+      { id: "bh-20", kegiatan: "INSENTIF PKK", anggaran: 45840000, volume: "19 OB" },
+    ]),
+    PBK: buildSeededSource("PBK", [
+      { id: "bk-1", kegiatan: "BETONISASI JALAN DESA DAN PELENGKAP (TPT)", lokasi: "003/007", anggaran: 222984000, volume: "170 Meter" },
+      { id: "bk-2", kegiatan: "HOTMIX DAN PELENGKAP (DRAINASE)", lokasi: "001/007", anggaran: 284297000, volume: "130 Meter" },
+      { id: "bk-3", kegiatan: "HOTMIX DAN PELENGKAP (TPT)", lokasi: "002/009", anggaran: 329747000, volume: "250 Meter" },
+      { id: "bk-4", kegiatan: "PEMBANGUNAN DPT", lokasi: "001/005", anggaran: 226192000, volume: "30 Meter" },
+      { id: "bk-5", kegiatan: "DESA SIAGA TBC", anggaran: 80900000, volume: "1 Paket" },
+      { id: "bk-6", kegiatan: "BPJS KETENAGAKERJAAN", anggaran: 50400000, volume: "250 Orang" },
+      { id: "bk-7", kegiatan: "1 SARJANA 1 DESA", anggaran: 20000000, volume: "2 Orang" },
+      { id: "bk-8", kegiatan: "DATA DIGITAL DESA", anggaran: 63000000, volume: "1 Paket" },
+      { id: "bk-9", kegiatan: "PENGELOLAAN SAMPAH", anggaran: 172445000, volume: "1 Paket" },
+      { id: "bk-10", kegiatan: "PEMBERDAYAAN KEMASYARAKATAN DESA", anggaran: 27619000, volume: "1 Paket" },
+      { id: "bk-11", kegiatan: "GERAKAN PANGAN MURAH (GPM)", anggaran: 22416000, volume: "3 Kegiatan" },
+    ]),
+    PBP: buildSeededSource("PBP", [
+      { id: "bp-1", kegiatan: "REHABILITASI GEDUNG & RUANG PELAYANAN PUBLIK DESA", anggaran: 60000000, volume: "1 Paket" },
+      { id: "bp-2", kegiatan: "PEMBANGUNAN SARANA PRASARANA POSYANDU & KESEHATAN DESA", lokasi: "RT 02/RW 04", anggaran: 35000000, volume: "1 Unit" },
+      { id: "bp-3", kegiatan: "BIAYA OPERASIONAL POSYANDU SE-DESA (BANTUAN PROVINSI JABAR)", anggaran: 17500000, volume: "7 Pos" },
+      { id: "bp-4", kegiatan: "OPERASIONAL TP-PKK DESA BANTUAN PROVINSI", anggaran: 7500000, volume: "1 Thn" },
+      { id: "bp-5", kegiatan: "DUKUNGAN DESA DIGITAL & APARATUR DESA PROVINSI", anggaran: 10000000, volume: "1 Paket" },
+    ]),
+  };
+}
+
 export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
-  const empty: RkkdBelanjaStoreData = { ADD: [], DDS: [], PBH: [], PBK: [], PBP: [] };
-  if (typeof window === "undefined") return empty;
+  const defaults = getDefaultRkkdBelanjaStore();
+  if (typeof window === "undefined") return defaults;
   try {
     const raw = localStorage.getItem(BELANJA_STORAGE_KEY);
-    if (!raw) return empty;
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     return {
-      ADD: Array.isArray(parsed.ADD) ? parsed.ADD : [],
-      DDS: Array.isArray(parsed.DDS) ? parsed.DDS : [],
-      PBH: Array.isArray(parsed.PBH) ? parsed.PBH : [],
-      PBK: Array.isArray(parsed.PBK) ? parsed.PBK : [],
-      PBP: Array.isArray(parsed.PBP) ? parsed.PBP : [],
+      ADD: Array.isArray(parsed.ADD) && parsed.ADD.length > 0 ? parsed.ADD : defaults.ADD,
+      DDS: Array.isArray(parsed.DDS) && parsed.DDS.length > 0 ? parsed.DDS : defaults.DDS,
+      PBH: Array.isArray(parsed.PBH) && parsed.PBH.length > 0 ? parsed.PBH : defaults.PBH,
+      PBK: Array.isArray(parsed.PBK) && parsed.PBK.length > 0 ? parsed.PBK : defaults.PBK,
+      PBP: Array.isArray(parsed.PBP) && parsed.PBP.length > 0 ? parsed.PBP : defaults.PBP,
     };
   } catch {
-    return empty;
+    return defaults;
   }
 }
 
