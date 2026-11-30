@@ -245,7 +245,7 @@ export function CampoSantoInformasi({ siteData, uiConfig, onBackToHero }: CampoS
                                 <video
                                     src={rawVideo}
                                     controls
-                                    autoPlay
+                                    preload="metadata"
                                     playsInline
                                     className="w-full h-full object-cover relative z-20"
                                 />

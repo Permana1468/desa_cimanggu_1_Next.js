@@ -304,6 +304,8 @@ export function CampoSantoHero({ siteData, orgData, uiConfig }: CampoSantoHeroPr
                             <div className="absolute inset-0 opacity-70 z-10">
                                 <video
                                     src={siteData.hero_video}
+                                    poster="/images/slide_1.webp"
+                                    preload="metadata"
                                     autoPlay
                                     loop
                                     muted

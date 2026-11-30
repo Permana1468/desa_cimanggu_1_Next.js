@@ -84,6 +84,8 @@ export const LandingHero = ({ siteData, heroImages, uiConfig }: HeroProps) => {
                     <div className="absolute inset-0 opacity-100 z-10">
                         <video
                             src={siteData.hero_video}
+                            poster="/images/slide_1.webp"
+                            preload="metadata"
                             autoPlay
                             loop
                             muted

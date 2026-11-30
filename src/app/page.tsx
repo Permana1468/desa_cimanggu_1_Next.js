@@ -36,9 +36,20 @@ import { LandingStats } from '../components/landing/LandingStats';
 import { LandingNews } from '../components/landing/LandingNews';
 import { LandingOrganization } from '../components/landing/LandingOrganization';
 import { LandingAspiration } from '../components/landing/LandingAspiration';
+import dynamic from 'next/dynamic';
 import { LandingSectionsWrapper } from '../components/landing/LandingSectionsWrapper';
-import { DesktopParallaxLanding } from '../components/landing/DesktopParallaxLanding';
 import { LandingModeHandler } from '../components/landing/LandingModeHandler';
+
+const DesktopParallaxLanding = dynamic(
+    () => import('../components/landing/DesktopParallaxLanding').then(m => m.DesktopParallaxLanding),
+    {
+        loading: () => (
+            <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-xs font-bold tracking-widest uppercase">
+                Memuat Beranda Desa Cimanggu I...
+            </div>
+        ),
+    }
+);
 
 export const revalidate = 60;
 

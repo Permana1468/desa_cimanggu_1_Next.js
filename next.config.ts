@@ -94,9 +94,9 @@ const nextConfig: NextConfig = {
     },
   },
   onDemandEntries: {
-    // Pertahankan cache halaman di dev server hingga 1 jam agar tidak recompiling ulang saat bolak-balik tab
-    maxInactiveAge: 60 * 60 * 1000,
-    pagesBufferLength: 64,
+    // Batasi cache halaman dev server agar RAM tidak membengkak ke Swap
+    maxInactiveAge: 5 * 60 * 1000,
+    pagesBufferLength: 8,
   },
   devIndicators: false,
   async headers() {
