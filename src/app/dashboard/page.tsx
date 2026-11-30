@@ -1,5 +1,4 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { getVillageDashboardStats, getSuratList } from "@/actions/village";
 import { getDashboardRealtimeStats } from "@/actions/dashboard";
 import { getVillageProfile } from "@/actions/landing";
@@ -31,7 +30,7 @@ const PuskesosDashboard = dynamic(() => import("@/components/dashboard/roles/Pus
 const KasiPelayananDashboard = dynamic(() => import("@/components/dashboard/roles/KasiPelayananDashboard").then(m => m.KasiPelayananDashboard), { loading: RoleLoading });
 
 export default async function VillageDashboardPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (session?.user?.email === "petagis@cimanggu1.desa.id") {
     redirect("/gis-dashboard");

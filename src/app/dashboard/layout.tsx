@@ -1,6 +1,5 @@
 import { VillageSidebar } from "@/components/dashboard/VillageSidebar";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { FloatingChat } from "@/components/dashboard/FloatingChat";
 import { Suspense } from "react";
@@ -21,7 +20,7 @@ export default async function VillageAdminLayout({
   children: React.ReactNode;
 }) {
   const isBuildTime = process.env.NEXT_PHASE === 'phase-production-build';
-  const session = isBuildTime ? null : await getServerSession(authOptions);
+  const session = isBuildTime ? null : await getCachedSession();
 
   if (!isBuildTime && !session?.user) {
     redirect("/login");

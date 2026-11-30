@@ -1,4 +1,5 @@
-import { NextAuthOptions } from "next-auth";
+import { NextAuthOptions, getServerSession } from "next-auth";
+import { cache } from "react";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
@@ -275,4 +276,10 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+
+/**
+ * Per-request memoized session helper so layout.tsx & page.tsx share one
+ * getServerSession + Prisma photo lookup per HTTP request.
+ */
+export const getCachedSession = cache(() => getServerSession(authOptions));
 
