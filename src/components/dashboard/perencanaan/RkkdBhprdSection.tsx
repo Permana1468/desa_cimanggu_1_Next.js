@@ -323,17 +323,11 @@ export function RkkdBhprdSection() {
         <div>TAHUN 2026</div>
       </div>
 
-      {/* Baris PAGU ANGGARAN + Pembagian Pagu Tahap I, II, III */}
-      <div className="grid grid-cols-12 items-center text-[8.5pt] font-extrabold mb-1.5">
-        <div className="col-span-5 flex items-center gap-4">
-          <span>PAGU ANGGARAN :</span>
-          <span>Rp</span>
-          <span>{totals.totalAnggaran ? paguBhprd.toLocaleString("en-US") : "0"}</span>
-        </div>
-        <div className="col-span-2 text-right text-rose-600 pr-2">{paguBhprd.toLocaleString("en-US")}</div>
-        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT1.toLocaleString("en-US")}</div>
-        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT2.toLocaleString("en-US")}</div>
-        <div className="col-span-1 text-right text-rose-600 pr-1">{totals.paguT3.toLocaleString("en-US")}</div>
+      {/* Baris PAGU ANGGARAN */}
+      <div className="flex items-center gap-4 text-[8.5pt] font-extrabold mb-1.5">
+        <span>PAGU ANGGARAN :</span>
+        <span>Rp</span>
+        <span>{paguBhprd.toLocaleString("en-US")}</span>
       </div>
 
       {/* Tabel 9 Kolom Persis PDF Lampiran */}
@@ -445,34 +439,20 @@ export function RkkdBhprdSection() {
             <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
               {paguBhprd.toLocaleString("en-US")}
             </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
-              {totals.paguT1.toLocaleString("en-US")}
-            </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
-              {totals.paguT2.toLocaleString("en-US")}
-            </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
-              {totals.paguT3.toLocaleString("en-US")}
-            </td>
+            <td className="border border-black px-1.5 py-1 text-center font-mono">-</td>
+            <td className="border border-black px-1.5 py-1 text-center font-mono">-</td>
+            <td className="border border-black px-1.5 py-1 text-center font-mono">-</td>
             <td />
           </tr>
 
-          {/* SELISIH PER TAHAP */}
+          {/* SISA PAGU */}
           <tr className="font-bold">
+            <td colSpan={3} />
+            <td className="border border-black px-2 py-1 text-right">SISA PAGU</td>
+            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-200">
+              {formatNum(totals.sisaPagu)}
+            </td>
             <td colSpan={4} />
-            <td className="border border-black px-1.5 py-1 text-right font-mono text-rose-600">
-              {formatNum(totals.sisaPagu === 0 ? totals.totalAnggaran : totals.sisaPagu)}
-            </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
-              {formatNum(totals.diffT1)}
-            </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
-              {formatNum(totals.diffT2)}
-            </td>
-            <td className="border border-black px-1.5 py-1 text-right font-mono bg-yellow-300">
-              {formatNum(totals.diffT3)}
-            </td>
-            <td />
           </tr>
         </tbody>
       </table>
