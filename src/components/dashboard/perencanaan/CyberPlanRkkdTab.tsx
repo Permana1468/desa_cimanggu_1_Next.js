@@ -316,13 +316,10 @@ export function CyberPlanRkkdTab({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer min-h-[44px]"
-            >
-              <Plus size={16} />
-              <span>Tambah Kegiatan RKP</span>
-            </button>
+            <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center gap-1.5">
+              <CheckCircle2 size={15} />
+              <span>Sinkronisasi Real-Time Aktif</span>
+            </span>
           </div>
         </div>
       </div>

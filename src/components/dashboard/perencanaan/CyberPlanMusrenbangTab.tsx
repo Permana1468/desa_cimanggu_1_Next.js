@@ -152,6 +152,31 @@ export function CyberPlanMusrenbangTab({
   }, [defaultTab]);
   const [undanganList, setUndanganList] = useState<UndanganItem[]>(initialUndanganList);
   const [proposals, setProposals] = useState<MuslingProposal[]>(initialProposals);
+  const [musrenbangMounted, setMusrenbangMounted] = useState(false);
+
+  useEffect(() => {
+    setMusrenbangMounted(true);
+    try {
+      const savedUnd = localStorage.getItem("musrenbang_undangan_list_v1");
+      if (savedUnd) setUndanganList(JSON.parse(savedUnd));
+      const savedProp = localStorage.getItem("musrenbang_kadus_proposals_v1");
+      if (savedProp) setProposals(JSON.parse(savedProp));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!musrenbangMounted) return;
+    try {
+      localStorage.setItem("musrenbang_undangan_list_v1", JSON.stringify(undanganList));
+    } catch {}
+  }, [undanganList, musrenbangMounted]);
+
+  useEffect(() => {
+    if (!musrenbangMounted) return;
+    try {
+      localStorage.setItem("musrenbang_kadus_proposals_v1", JSON.stringify(proposals));
+    } catch {}
+  }, [proposals, musrenbangMounted]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 

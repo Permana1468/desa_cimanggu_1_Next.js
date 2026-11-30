@@ -484,7 +484,7 @@ export function RkkdBhprdSection() {
             page-break-inside: avoid !important;
           }
           @page {
-            size: 330mm 215mm landscape;
+            size: 330.2mm 215.9mm landscape;
             margin: 6mm 8mm;
           }
         }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
   ArrowLeft, 
   HardHat, 
@@ -121,6 +121,23 @@ export function CyberPlanProgressTab({ onBack, defaultMode = "progress", isHacke
     }
   ]);
 
+  const [progressMounted, setProgressMounted] = useState(false);
+
+  useEffect(() => {
+    setProgressMounted(true);
+    try {
+      const saved = localStorage.getItem("cyberplan_progress_projects_v1");
+      if (saved) setProjects(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!progressMounted) return;
+    try {
+      localStorage.setItem("cyberplan_progress_projects_v1", JSON.stringify(projects));
+    } catch {}
+  }, [projects, progressMounted]);
+
   const filteredProjects = projects.filter(p => {
     if (filterTahap === "ALL") return true;
     return p.tahap === filterTahap;
@@ -193,7 +210,9 @@ export function CyberPlanProgressTab({ onBack, defaultMode = "progress", isHacke
             <span className="text-2xl font-black text-slate-900">{projects.length} Proyek</span>
             <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Aktif</span>
           </div>
-          <p className="text-[11px] text-slate-500">1 Selesai, 3 Sedang Berjalan</p>
+          <p className="text-[11px] text-slate-500">
+            {projects.filter(p => p.status === "SELESAI").length} Selesai, {projects.filter(p => p.status !== "SELESAI").length} Sedang Berjalan
+          </p>
         </div>
 
         <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-sm space-y-2">

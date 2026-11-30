@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 
 interface SafePrintPortalProps {
   children: React.ReactNode;
@@ -28,8 +28,12 @@ export function SafePrintPortal({
     setContainer(el);
 
     // Tunda render DOM cetak F4 tersembunyi agar UI layar utama tampil instan tanpa lag,
-    // namun langsung aktif seketika jika user menekan Ctrl+P / beforeprint.
-    const handleBeforePrint = () => setReadyToRender(true);
+    // namun langsung aktif secara sinkron (flushSync) saat user menekan Print / Ctrl+P.
+    const handleBeforePrint = () => {
+      flushSync(() => {
+        setReadyToRender(true);
+      });
+    };
     window.addEventListener("beforeprint", handleBeforePrint);
 
     let idleHandle: number | null = null;

@@ -1390,7 +1390,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           }
 
           @page {
-            size: 215.9mm 330mm;
+            size: 215.9mm 330.2mm portrait;
             margin: 10mm;
           }
         }

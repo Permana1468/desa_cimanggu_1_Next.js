@@ -61,6 +61,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   const [serverLoad, setServerLoad] = useState(24);
   const [dbSync, setDbSync] = useState(100);
   const [serapan, setSerapan] = useState(88.2);
+  const [sisaAnggaran, setSisaAnggaran] = useState<number>(0);
 
   const syncKaurMetrics = useCallback(async () => {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
@@ -100,6 +101,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
       if (totalPen > 0) {
         setSerapan(Number(Math.min(100, (totalBel / totalPen) * 100).toFixed(1)));
       }
+      setSisaAnggaran(Math.max(0, totalPen - totalBel));
     } catch (e) {
       console.warn("Failed to sync Kaur Perencanaan live metrics:", e);
     }
@@ -286,7 +288,16 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
               </div>
 
               <div className="bg-white px-3 py-1.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-700">Sisa Anggaran: <span className="font-mono font-black text-sky-700">Rp 450 Jt</span></span>
+                <span className="text-xs font-bold text-slate-700">
+                  Sisa Anggaran:{" "}
+                  <span className="font-mono font-black text-sky-700">
+                    {sisaAnggaran >= 1_000_000_000
+                      ? `Rp ${(sisaAnggaran / 1_000_000_000).toFixed(2)} M`
+                      : sisaAnggaran >= 1_000_000
+                      ? `Rp ${(sisaAnggaran / 1_000_000).toFixed(1)} Jt`
+                      : `Rp ${sisaAnggaran.toLocaleString("id-ID")}`}
+                  </span>
+                </span>
               </div>
             </div>
           </div>
@@ -411,7 +422,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
           </div>
           <div>
             <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider group-hover:text-emerald-700">Realisasi Fisik</h4>
-            <p className="text-[11px] text-sky-600 font-bold font-mono">100% Progres Lapangan</p>
+            <p className="text-[11px] text-sky-600 font-bold font-mono">Kurva-S &amp; Progres Lapangan</p>
           </div>
         </button>
 

@@ -438,7 +438,7 @@ export function UndanganMuslingRw({
           }
 
           @page {
-            size: portrait;
+            size: 215.9mm 330.2mm portrait;
             margin: 6mm 8mm;
           }
         }

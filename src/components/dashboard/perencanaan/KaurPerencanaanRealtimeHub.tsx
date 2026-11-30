@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { 
   AreaChart, 
   Area, 
@@ -69,6 +69,8 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
   const [refreshing, setRefreshing] = useState(false);
   const [activeView, setActiveView] = useState<"ALL" | "CHARTS" | "TRACKING" | "PROJECTS">("ALL");
   const [selectedProject, setSelectedProject] = useState<PhysicalProjectProgress | null>(null);
+  const selectedProjectRef = useRef<PhysicalProjectProgress | null>(null);
+  selectedProjectRef.current = selectedProject;
   const [lastSyncTime, setLastSyncTime] = useState<string>("Baru Saja");
 
   // Load Real-time Data
@@ -78,7 +80,7 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
       const res = await getPerencanaanRealtimeAnalytics();
       if (res.success && res.data) {
         setData(res.data);
-        if (res.data.activeProjects.length > 0 && !selectedProject) {
+        if (res.data.activeProjects.length > 0 && !selectedProjectRef.current) {
           setSelectedProject(res.data.activeProjects[0]);
         }
         setLastSyncTime(new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }));
@@ -89,7 +91,7 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
       setLoading(false);
       if (isManual) setTimeout(() => setRefreshing(false), 500);
     }
-  }, [selectedProject]);
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -100,7 +102,6 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
     };
 
     window.addEventListener("refresh-notifications", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
 
     let bc: BroadcastChannel | null = null;
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
@@ -121,7 +122,6 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
 
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
       if (bc) bc.close();
       clearInterval(interval);
     };

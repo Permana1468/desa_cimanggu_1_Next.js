@@ -423,7 +423,7 @@ export function RkpDesaTab() {
         }
         @media print {
           @page {
-            size: 330mm 215mm landscape;
+            size: 330.2mm 215.9mm landscape;
             margin: 8mm;
           }
           body > *:not(#rkp-desa-print-mount-root) {
