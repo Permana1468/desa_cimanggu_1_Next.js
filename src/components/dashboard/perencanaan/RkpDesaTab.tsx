@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import {
   Printer,
   RefreshCw,
@@ -23,6 +24,14 @@ import {
 } from "@/lib/rkkdStore";
 import { SafePrintPortal } from "./SafePrintPortal";
 
+const RkpUmumTab = dynamic(() => import("./RkpUmumTab").then((m) => m.RkpUmumTab), {
+  loading: () => (
+    <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
+      Memuat RKP Desa Format Umum + SDGs...
+    </div>
+  ),
+});
+
 const BIDANG_ORDER: { kd: string; name: string }[] = [
   { kd: "01", name: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA" },
   { kd: "02", name: "BIDANG PELAKSANAAN PEMBANGUNAN DESA" },
@@ -39,6 +48,7 @@ const formatSiskeudesRp = (val: number) => {
 
 export function RkpDesaTab() {
   const [mounted, setMounted] = useState(false);
+  const [rkpFormat, setRkpFormat] = useState<"siskeudes" | "umum">("siskeudes");
   const [viewMode, setViewMode] = useState<"table" | "preview">("preview");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterBidang, setFilterBidang] = useState("ALL");
@@ -417,6 +427,39 @@ export function RkpDesaTab() {
 
   return (
     <div className="space-y-6 pb-16">
+      {/* FORMAT SWITCHER: SISKEUDES (12 KOLOM) VS UMUM + SDGS (14 KOLOM) */}
+      <div className="no-print bg-white rounded-2xl p-2 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            onClick={() => setRkpFormat("siskeudes")}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all ${
+              rkpFormat === "siskeudes"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <FileText size={14} /> Format 1: RKP SiskeuDes (12 Kolom)
+          </button>
+          <button
+            onClick={() => setRkpFormat("umum")}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all ${
+              rkpFormat === "umum"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            <Table size={14} /> Format 2: RKP Umum + SDGs (14 Kolom)
+          </button>
+        </div>
+        <span className="text-[11px] font-bold text-emerald-700 px-3">
+          Tersinkron Otomatis dengan 5 Sumber RKKD
+        </span>
+      </div>
+
+      {rkpFormat === "umum" ? (
+        <RkpUmumTab />
+      ) : (
+        <>
       <style jsx global>{`
         #rkp-desa-print-mount-root {
           display: none !important;
@@ -798,6 +841,8 @@ export function RkpDesaTab() {
       <SafePrintPortal portalId="rkp-desa-print-mount-root">
         {renderOfficialRkpDocument(true)}
       </SafePrintPortal>
+        </>
+      )}
     </div>
   );
 }

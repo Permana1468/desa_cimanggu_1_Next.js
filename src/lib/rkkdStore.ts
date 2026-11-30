@@ -628,3 +628,103 @@ export function saveRkkdSectionItems<T>(storageKey: string, items: T[]) {
     localStorage.setItem(storageKey, JSON.stringify(items));
   } catch {}
 }
+
+/**
+ * Pemetaan otomatis SDGs Desa (1-18), Data Eksisting Tahun Berjalan, Target Capaian,
+ * dan Pelaksana Kegiatan (PPKD/TPK) untuk RKP Desa Format Umum (14 Kolom).
+ */
+export function classifyRkkdToRkpUmum(item: {
+  bidangNo: string;
+  subBidangName: string;
+  kegiatan: string;
+  volume?: string;
+  lokasi?: string;
+  sumberDana?: string;
+  tahun?: string;
+}): {
+  sdgsKe: string;
+  dataEksisting: string;
+  targetCapaian: string;
+  pelaksanaKegiatan: string;
+  waktuPelaksanaan: string;
+} {
+  const k = (item.kegiatan || "").toUpperCase();
+  const sub = (item.subBidangName || "").toUpperCase();
+  const bNo = String(item.bidangNo || "01").padStart(2, "0");
+  const vol = item.volume || "1 Paket";
+  const tahunTarget = item.tahun || "2026";
+
+  // 1. SDGs Desa (1-18) berdasarkan Bidang, Sub Bidang & jenis kegiatan
+  let sdgsKe = "8";
+  if (bNo === "05" || k.includes("BLT") || k.includes("MENDESAK")) {
+    sdgsKe = k.includes("BENCANA") || k.includes("DESTANA") ? "13" : "1,2,3";
+  } else if (k.includes("BPJS") || k.includes("JAMINAN") || k.includes("POSYANDU") || k.includes("PMT") || k.includes("KPM") || k.includes("STUNTING") || k.includes("KESEHATAN") || sub.includes("KESEHATAN")) {
+    sdgsKe = k.includes("PEMBANGUNAN") || k.includes("REHABILITASI") || k.includes("KANOPI") || k.includes("ATAP") ? "9" : "3";
+  } else if (k.includes("MUSRENBANG") || k.includes("EVALUASI")) {
+    sdgsKe = "16";
+  } else if (k.includes("RKPDES") || k.includes("APBDES") || k.includes("LAPORAN AKHIR") || k.includes("LPPDES") || k.includes("DATA DIGITAL")) {
+    sdgsKe = "17";
+  } else if (k.includes("TENIS MEJA") || k.includes("SIGNAGE") || k.includes("CAMERA") || k.includes("DRONE") || k.includes("SARANA") || k.includes("PRASARANA") || k.includes("JALAN") || k.includes("JALING") || k.includes("BETONISASI") || k.includes("HOTMIX") || k.includes("PENGASPALAN") || k.includes("DPT") || k.includes("TPT") || k.includes("DRAINASE") || k.includes("MCK") || k.includes("RTLH") || k.includes("PJU") || k.includes("PJUTS") || k.includes("LAPANGAN")) {
+    sdgsKe = k.includes("SAMPAH") ? "8,9" : "9";
+  } else if (k.includes("SAMPAH")) {
+    sdgsKe = bNo === "04" ? "2" : "8,9";
+  } else if (k.includes("PUTUS SEKOLAH") || k.includes("PENDIDIKAN") || k.includes("SARJANA") || k.includes("GURU NGAJI") || sub.includes("PENDIDIKAN")) {
+    sdgsKe = "4";
+  } else if (k.includes("BILLBOARD") || k.includes("PROFIL DESA") || k.includes("INFORMASI PUBLIK") || sub.includes("INFORMATIKA")) {
+    sdgsKe = "15";
+  } else if (k.includes("KETAHANAN PANGAN") || k.includes("PERTANIAN") || k.includes("TANI") || sub.includes("PERTANIAN")) {
+    sdgsKe = "2";
+  } else if (bNo === "03" || k.includes("LINMAS") || k.includes("PENGAJIAN") || k.includes("PHBI") || k.includes("PHBN") || k.includes("PHJB") || k.includes("KARANG TARUNA") || k.includes("LPM") || k.includes("PKK") || k.includes("LKD") || k.includes("BUMDES")) {
+    sdgsKe = "18";
+  }
+
+  // 2. Data Eksisting Tahun Berjalan & Target Capaian
+  let dataEksisting = "Terpenuhinya kebutuhan reguler";
+  let targetCapaian = "Terpenuhinya kebutuhan reguler";
+
+  if (k.includes("BLT") || k.includes("MENDESAK")) {
+    dataEksisting = "63 KK Belum Terpenuhinya Kesejahteraan";
+    targetCapaian = "63 KK Terpenuhinya Kesejahteraan";
+  } else if (k.includes("KEPALA DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN TETAP") || k.includes("TUNJANGAN"))) {
+    dataEksisting = "1 Orang sudah memnuhi pagu maksimal";
+    targetCapaian = k.includes("TUNJANGAN") ? "Terbayarnya Tunjangan Tetap kepala Desa" : "Terbayarnya Penghasilan Tetap";
+  } else if (k.includes("PERANGKAT DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN TETAP") || k.includes("TUNJANGAN"))) {
+    dataEksisting = "10 Orang sudah memnuhi pagu maksimal";
+    targetCapaian = k.includes("TUNJANGAN") ? "Terbayarnya Tunjangan Kinerja Perangkat Desa" : "Terbayarnya Penghasilan Tetap";
+  } else if (k.includes("BPJS") || k.includes("JAMINAN")) {
+    dataEksisting = k.includes("KEPALA DESA") ? "1 Orang terpenuhinya jaminan sosial" : "11 Orang terpenuhinya jaminan sosial";
+    targetCapaian = k.includes("KEPALA DESA") ? "1 Orang terpenuhinya jaminan sosial" : "11 Orang terpenuhinya jaminan sosial";
+  } else if (k.includes("BPD")) {
+    dataEksisting = "9 Orang terpenuhinya kesejahteraan / operasional BPD";
+    targetCapaian = "9 Orang terpenuhinya kesejahteraan / operasional BPD";
+  } else if (k.includes("RT/RW") || k.includes("RT / RW")) {
+    dataEksisting = "41 Orang terpenuhinya kesejahteraannya";
+    targetCapaian = `41 Orang terpenuhinya kesejahteraannya TA ${tahunTarget}`;
+  } else if (k.includes("JALAN") || k.includes("JALING") || k.includes("BETONISASI") || k.includes("HOTMIX") || k.includes("PENGASPALAN") || k.includes("DPT") || k.includes("TPT")) {
+    dataEksisting = `${vol} Dengan Kondisi Rusak`;
+    targetCapaian = `${vol} Jalan/Prasarana Desa Kondisi Baik`;
+  } else if (k.includes("DRAINASE") || k.includes("MCK") || k.includes("KANOPI") || k.includes("ATAP") || k.includes("RTLH") || k.includes("PJU") || k.includes("PJUTS") || k.includes("PENGADAAN") || k.includes("PEMELIHARAAN")) {
+    dataEksisting = "Belum terpenuhinya Sarana Prasarana";
+    targetCapaian = "Terpenuhinya Sarana dan Prasarana";
+  } else if (k.includes("POSYANDU") || k.includes("PMT") || k.includes("KPM") || k.includes("STUNTING")) {
+    dataEksisting = "Terpenuhinya Operasional Posyandu & Kesehatan";
+    targetCapaian = "Terpenuhinya Operasional Posyandu & Kesehatan";
+  } else if (k.includes("MUSRENBANG") || k.includes("EVALUASI") || k.includes("RKPDES") || k.includes("APBDES") || k.includes("LAPORAN")) {
+    dataEksisting = "Terpenuhinya Penyusunan Dokumen Perencanaan Desa";
+    targetCapaian = "Terpenuhinya Penyusunan Dokumen Perencanaan Desa";
+  } else if (k.includes("PENGAJIAN") || k.includes("PHBI") || k.includes("PHBN") || k.includes("PHJB") || k.includes("KARANG TARUNA") || k.includes("LPM") || k.includes("PKK") || k.includes("LINMAS") || k.includes("GURU NGAJI")) {
+    dataEksisting = "Terpenuhinya Operasional & Kesejahteraan Lembaga Desa";
+    targetCapaian = "Terpenuhinya Operasional & Kesejahteraan Lembaga Desa";
+  } else if (k.includes("BUMDES") || k.includes("PANGAN") || k.includes("TANI") || k.includes("SAMPAH") || k.includes("BENCANA")) {
+    dataEksisting = "Masih Perlunya Peningkatan Kapasitas & Sarana";
+    targetCapaian = "Terpenuhinya Peningkatan Kapasitas & Sarana";
+  }
+
+  return {
+    sdgsKe,
+    dataEksisting,
+    targetCapaian,
+    pelaksanaKegiatan: "PPKD",
+    waktuPelaksanaan: "Jan - Des",
+  };
+}

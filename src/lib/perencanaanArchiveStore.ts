@@ -39,6 +39,8 @@ const RAW_SECTION_KEYS = [
   "apbdes_belanja_list_v1",
   "apbdes_pembiayaan_list_v1",
   "apbdes_kop_header_v1",
+  "rkp_umum_overrides_v1",
+  "rkp_umum_meta_v1",
 ];
 
 export function computeLiveWorkspaceSummary() {
