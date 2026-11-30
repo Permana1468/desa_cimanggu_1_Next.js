@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import { 
   Printer, 
@@ -26,12 +26,17 @@ import {
   updateRkkdBelanja,
   loadRkkdSectionItems,
   saveRkkdSectionItems,
+  classifyRkkdToSiskeudes,
+  SISKEUDES_BIDANG_OPTIONS,
 } from "@/lib/rkkdStore";
 
 export interface RkkdBankeuItem {
   id: string;
   no: number;
   categoryGroup: "INFRASTRUKTUR" | "NON-INFRASTRUKTUR";
+  bidangNo?: string;
+  bidangName?: string;
+  subBidangName?: string;
   prasarana: string;
   vol: string;
   lokasi: string;
@@ -72,6 +77,7 @@ export function RkkdBankeuSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RkkdBankeuItem | null>(null);
   const [newCategoryGroup, setNewCategoryGroup] = useState<"INFRASTRUKTUR" | "NON-INFRASTRUKTUR">("INFRASTRUKTUR");
+  const [newBidangKey, setNewBidangKey] = useState<string>("");
   const [newPrasarana, setNewPrasarana] = useState("");
   const [newVol, setNewVol] = useState("");
   const [newLokasi, setNewLokasi] = useState("Cimanggu I");
@@ -98,17 +104,20 @@ export function RkkdBankeuSection() {
       saveRkkdSectionItems("rkkd_items_bankeu_v1", items);
       updateRkkdBelanja(
         "PBK",
-        items.map((it) => ({
-          id: it.id,
-          bidangNo: "2",
-          bidangName: "PELAKSANAAN PEMBANGUNAN DESA",
-          subBidangName: it.categoryGroup === "INFRASTRUKTUR" ? "INFRASTRUKTUR BANKEU" : "NON-INFRASTRUKTUR BANKEU",
-          kegiatan: it.prasarana,
-          lokasi: it.lokasi || "Desa Cimanggu I",
-          volume: it.vol || "1 Paket",
-          anggaran: Math.round(it.anggaran || 0),
-          sumberDana: "PBK",
-        }))
+        items.map((it) => {
+          const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBK");
+          return {
+            id: it.id,
+            bidangNo: it.bidangNo || autoCls.bidangNo,
+            bidangName: it.bidangName || autoCls.bidangName,
+            subBidangName: it.subBidangName || autoCls.subBidangName,
+            kegiatan: it.prasarana,
+            lokasi: it.lokasi || "Desa Cimanggu I",
+            volume: it.vol || "1 Paket",
+            anggaran: Math.round(it.anggaran || 0),
+            sumberDana: "PBK",
+          };
+        })
       );
     }
   }, [paguBankeu, items, mounted]);
@@ -124,6 +133,7 @@ export function RkkdBankeuSection() {
   const openAddModal = () => {
     setEditingItem(null);
     setNewCategoryGroup("INFRASTRUKTUR");
+    setNewBidangKey("");
     setNewPrasarana("");
     setNewVol("");
     setNewLokasi("Cimanggu I");
@@ -134,6 +144,11 @@ export function RkkdBankeuSection() {
   const openEditModal = (item: RkkdBankeuItem) => {
     setEditingItem(item);
     setNewCategoryGroup(item.categoryGroup);
+    setNewBidangKey(
+      item.bidangNo && item.subBidangName
+        ? `${item.bidangNo}::${item.subBidangName}`
+        : ""
+    );
     setNewPrasarana(item.prasarana);
     setNewVol(item.vol);
     setNewLokasi(item.lokasi);
@@ -151,10 +166,18 @@ export function RkkdBankeuSection() {
     e.preventDefault();
     if (!newPrasarana || !newAnggaran) return;
 
+    const selectedOpt = SISKEUDES_BIDANG_OPTIONS.find(
+      (opt) => `${opt.bidangNo}::${opt.subBidangName}` === newBidangKey
+    );
+    const resolvedBidang = selectedOpt || classifyRkkdToSiskeudes(newPrasarana, "PBK");
+
     if (editingItem) {
       setItems(prev => prev.map(i => i.id === editingItem.id ? {
         ...i,
         categoryGroup: newCategoryGroup,
+        bidangNo: resolvedBidang.bidangNo,
+        bidangName: resolvedBidang.bidangName,
+        subBidangName: resolvedBidang.subBidangName,
         prasarana: newPrasarana.toUpperCase(),
         vol: newVol || "1 PAKET",
         lokasi: newLokasi,
@@ -166,6 +189,9 @@ export function RkkdBankeuSection() {
         id: `bk-${Date.now()}`,
         no: groupItems.length + 1,
         categoryGroup: newCategoryGroup,
+        bidangNo: resolvedBidang.bidangNo,
+        bidangName: resolvedBidang.bidangName,
+        subBidangName: resolvedBidang.subBidangName,
         prasarana: newPrasarana.toUpperCase(),
         vol: newVol || "1 PAKET",
         lokasi: newLokasi,
@@ -178,14 +204,21 @@ export function RkkdBankeuSection() {
     setIsModalOpen(false);
   };
 
-  const totalInfra = items.filter(i => i.categoryGroup === "INFRASTRUKTUR").reduce((acc, curr) => acc + curr.anggaran, 0);
-  const totalNonInfra = items.filter(i => i.categoryGroup === "NON-INFRASTRUKTUR").reduce((acc, curr) => acc + curr.anggaran, 0);
-  const totalAnggaran = totalInfra + totalNonInfra;
-  const sisaPagu = paguBankeu - totalAnggaran;
+  const { totalInfra, totalNonInfra, totalAnggaran, sisaPagu } = useMemo(() => {
+    const infra = items.filter(i => i.categoryGroup === "INFRASTRUKTUR").reduce((acc, curr) => acc + curr.anggaran, 0);
+    const nonInfra = items.filter(i => i.categoryGroup === "NON-INFRASTRUKTUR").reduce((acc, curr) => acc + curr.anggaran, 0);
+    const total = infra + nonInfra;
+    return {
+      totalInfra: infra,
+      totalNonInfra: nonInfra,
+      totalAnggaran: total,
+      sisaPagu: paguBankeu - total,
+    };
+  }, [items, paguBankeu]);
 
   const formatRupiah = (val: number) => val.toLocaleString("id-ID");
 
-  const filteredItems = items.filter(i => {
+  const filteredItems = useMemo(() => items.filter(i => {
     if (selectedCategory !== "ALL" && i.categoryGroup !== selectedCategory) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -194,7 +227,7 @@ export function RkkdBankeuSection() {
       if (!matchP && !matchL) return false;
     }
     return true;
-  });
+  }), [items, selectedCategory, searchQuery]);
 
   const renderBankeuDocument = (isPortal = false) => (
     <div
@@ -649,6 +682,34 @@ export function RkkdBankeuSection() {
                   <option value="INFRASTRUKTUR">BIDANG INFRASTRUKTUR DESA</option>
                   <option value="NON-INFRASTRUKTUR">BIDANG NON-INFRASTRUKTUR DESA</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Pemetaan Bidang & Sub Bidang SiskeuDes (RKP & APBDes)</label>
+                <select
+                  value={newBidangKey}
+                  onChange={(e) => setNewBidangKey(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-cyan-500"
+                >
+                  <option value="">✨ Deteksi Otomatis dari Uraian Kegiatan</option>
+                  {SISKEUDES_BIDANG_OPTIONS.map((opt) => (
+                    <option key={`${opt.bidangNo}::${opt.subBidangName}`} value={`${opt.bidangNo}::${opt.subBidangName}`}>
+                      [{opt.bidangNo}] {opt.subBidangName}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Terpetakan ke:{" "}
+                  <span className="font-bold text-cyan-700">
+                    {(() => {
+                      const chosen = SISKEUDES_BIDANG_OPTIONS.find(
+                        (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
+                      );
+                      const cls = chosen || classifyRkkdToSiskeudes(newPrasarana, "PBK");
+                      return `[${cls.bidangNo}] ${cls.bidangName} → ${cls.subBidangName}`;
+                    })()}
+                  </span>
+                </p>
               </div>
 
               <div>

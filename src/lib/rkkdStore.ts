@@ -39,6 +39,38 @@ export const DEFAULT_RKKD_PAGU: RkkdPaguData = {
 const STORAGE_KEY = "rkkd_pagu_store_v1";
 const BELANJA_STORAGE_KEY = "rkkd_belanja_store_v1";
 
+export interface SiskeudesBidangOption {
+  bidangNo: string;
+  bidangName: string;
+  subBidangName: string;
+}
+
+/**
+ * Daftar resmi Bidang & Sub Bidang SiskeuDes (Pemendagri 20/2018) untuk
+ * pemetaan RKKD (ADD, DD, BHPRD, BANKEU, BANPROV) ke RKP Desa & APBDes.
+ */
+export const SISKEUDES_BIDANG_OPTIONS: SiskeudesBidangOption[] = [
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyediaan Sarana Prasarana Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kesehatan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kawasan Pemukiman" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pendidikan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kehutanan dan Lingkungan Hidup" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kebudayaan dan Keagamaan" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kepemudaan dan Olahraga" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kelembagaan Masyarakat" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Micro Kecil dan Menengah (UMKM)" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Penanggulangan Bencana" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Keadaan Mendesak" },
+];
+
 /**
  * Pemetaan otomatis kegiatan RKKD (ADD, DD, BHPRD, BANKEU, BANPROV)
  * ke Bidang & Sub Bidang resmi SiskeuDes agar RKP Desa dan APBDes tersinkron 100%.

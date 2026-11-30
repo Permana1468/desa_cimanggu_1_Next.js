@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import { 
   Printer, 
@@ -180,18 +180,22 @@ export function RkkdAddSection() {
     e.preventDefault();
     if (!newNamaKegiatan || !newSatuanBiaya) return;
 
-    let bidangNo = "1";
-    let bidangName = "PENYELENGGARAAN PEMERINTAHAN DESA";
-    let subBidangName = "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA";
+    let bidangNo = "01";
+    let bidangName = "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA";
+    let subBidangName = "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa";
 
-    if (newKategori.includes("Posyandu") || newKategori.includes("Guru Ngaji")) {
-      bidangNo = "2";
-      bidangName = "PELAKSANAAN PEMBANGUNAN DESA";
-      subBidangName = newKategori.includes("Posyandu") ? "KESEHATAN" : "KEBUDAYAAN DAN KEAGAMAAN";
-    } else if (newKategori.includes("Linmas")) {
-      bidangNo = "3";
+    if (newKategori.includes("Posyandu")) {
+      bidangNo = "02";
+      bidangName = "BIDANG PELAKSANAAN PEMBANGUNAN DESA";
+      subBidangName = "Sub Bidang Kesehatan";
+    } else if (newKategori.includes("Guru Ngaji")) {
+      bidangNo = "03";
       bidangName = "BIDANG PEMBINAAN KEMASYARAKATAN";
-      subBidangName = "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT";
+      subBidangName = "Sub Bidang Kebudayaan dan Keagamaan";
+    } else if (newKategori.includes("Linmas")) {
+      bidangNo = "03";
+      bidangName = "BIDANG PEMBINAAN KEMASYARAKATAN";
+      subBidangName = "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat";
     }
 
     if (editingItem) {
@@ -225,13 +229,18 @@ export function RkkdAddSection() {
     setIsModalOpen(false);
   };
 
-  const totalAnggaran = items.reduce((acc, curr) => acc + (curr.volCount * curr.volMultiplier * curr.satuanBiaya), 0);
-  const sisaPagu = paguAdd - totalAnggaran;
+  const { totalAnggaran, sisaPagu, categories } = useMemo(() => {
+    const total = items.reduce((acc, curr) => acc + (curr.volCount * curr.volMultiplier * curr.satuanBiaya), 0);
+    return {
+      totalAnggaran: total,
+      sisaPagu: paguAdd - total,
+      categories: Array.from(new Set(items.map(i => i.kategoriGroup))),
+    };
+  }, [items, paguAdd]);
+
   const formatRupiah = (val: number) => val.toLocaleString("id-ID");
 
-  const categories = Array.from(new Set(items.map(i => i.kategoriGroup)));
-
-  const filteredItems = items.filter(i => {
+  const filteredItems = useMemo(() => items.filter(i => {
     if (selectedCategory !== "ALL" && i.kategoriGroup !== selectedCategory) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
@@ -241,7 +250,7 @@ export function RkkdAddSection() {
       if (!matchName && !matchKat && !matchSub) return false;
     }
     return true;
-  });
+  }), [items, selectedCategory, searchQuery]);
 
   const renderAddDocument = (isPortal = false) => (
     <div
