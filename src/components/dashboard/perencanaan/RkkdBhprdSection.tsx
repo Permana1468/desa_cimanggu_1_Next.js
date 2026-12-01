@@ -490,7 +490,7 @@ export function RkkdBhprdSection() {
           __html: `
         @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         #rkkd-bhprd-print-mount-root {
           display: none !important;
@@ -501,14 +501,14 @@ export function RkkdBhprdSection() {
           }
           @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         #rkkd-bhprd-print-mount-root {
             display: block !important;
             width: 100% !important;
           }
           #rkkd-bhprd-print-portal {
-            padding: 6mm 10mm !important;
+            padding: 0 !important;
             width: 100% !important;
             box-sizing: border-box !important;
           }
@@ -883,7 +883,7 @@ export function RkkdBhprdSection() {
       )}
 
       {/* PORTAL CETAK */}
-      <SafePrintPortal portalId="rkkd-bhprd-print-mount-root">
+      <SafePrintPortal portalId="rkkd-bhprd-print-mount-root" enablePageFrame>
         {renderBhprdDocument(true)}
       </SafePrintPortal>
     </div>

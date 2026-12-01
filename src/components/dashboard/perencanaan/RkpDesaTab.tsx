@@ -465,7 +465,7 @@ export function RkpDesaTab() {
       <style jsx global>{`
         @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         #rkp-desa-print-mount-root {
           display: none !important;
@@ -479,7 +479,7 @@ export function RkpDesaTab() {
             width: 100% !important;
           }
           #rkp-desa-print-portal {
-            padding: 6mm 10mm !important;
+            padding: 0 !important;
             width: 100% !important;
             box-sizing: border-box !important;
           }
@@ -841,7 +841,7 @@ export function RkpDesaTab() {
       )}
 
       {/* PORTAL CETAK F4 LANDSCAPE */}
-      <SafePrintPortal portalId="rkp-desa-print-mount-root">
+      <SafePrintPortal portalId="rkp-desa-print-mount-root" enablePageFrame>
         {renderOfficialRkpDocument(true)}
       </SafePrintPortal>
         </>

@@ -6,11 +6,13 @@ import { createPortal, flushSync } from "react-dom";
 interface SafePrintPortalProps {
   children: React.ReactNode;
   portalId?: string;
+  enablePageFrame?: boolean;
 }
 
 export function SafePrintPortal({
   children,
-  portalId = "siskeudes-print-mount-root"
+  portalId = "siskeudes-print-mount-root",
+  enablePageFrame = false,
 }: SafePrintPortalProps) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [readyToRender, setReadyToRender] = useState(false);
@@ -65,5 +67,41 @@ export function SafePrintPortal({
 
   if (!container || !readyToRender) return null;
 
-  return createPortal(children, container);
+  const content = enablePageFrame ? (
+    <table
+      className="print-margin-frame"
+      style={{ width: "100%", borderCollapse: "collapse", border: "none", tableLayout: "auto" }}
+    >
+      <thead className="print-margin-spacer">
+        <tr className="print-margin-spacer-row">
+          <td
+            className="print-margin-spacer-cell"
+            style={{ height: "9mm", border: "none", padding: 0, margin: 0 }}
+          />
+        </tr>
+      </thead>
+      <tbody>
+        <tr className="print-margin-body-row">
+          <td
+            className="print-margin-body-cell"
+            style={{ border: "none", padding: "0 10mm", verticalAlign: "top" }}
+          >
+            {children}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot className="print-margin-spacer">
+        <tr className="print-margin-spacer-row">
+          <td
+            className="print-margin-spacer-cell"
+            style={{ height: "9mm", border: "none", padding: 0, margin: 0 }}
+          />
+        </tr>
+      </tfoot>
+    </table>
+  ) : (
+    children
+  );
+
+  return createPortal(content, container);
 }

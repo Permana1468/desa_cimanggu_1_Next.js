@@ -390,7 +390,7 @@ export function RkkdAddSection() {
         __html: `
         @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         @media screen {
           #rkkd-add-print-mount-root {
@@ -415,7 +415,7 @@ export function RkkdAddSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 6mm 10mm !important;
+            padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -888,7 +888,7 @@ export function RkkdAddSection() {
       )}
 
       {/* PRINT CONTAINER */}
-      <SafePrintPortal portalId="rkkd-add-print-mount-root">
+      <SafePrintPortal portalId="rkkd-add-print-mount-root" enablePageFrame>
         {renderAddDocument(true)}
       </SafePrintPortal>
     </div>

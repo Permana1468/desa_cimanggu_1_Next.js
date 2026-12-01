@@ -342,7 +342,7 @@ export function RkkdDdSection() {
         __html: `
         @page {
           size: 215.9mm 330.2mm portrait;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         @media screen {
           #rkkd-dd-print-mount-root {
@@ -367,7 +367,7 @@ export function RkkdDdSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 6mm 10mm !important;
+            padding: 0 !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -842,7 +842,7 @@ export function RkkdDdSection() {
       )}
 
       {/* PRINT CONTAINER */}
-      <SafePrintPortal portalId="rkkd-dd-print-mount-root">
+      <SafePrintPortal portalId="rkkd-dd-print-mount-root" enablePageFrame>
         {renderDdDocument(true)}
       </SafePrintPortal>
     </div>

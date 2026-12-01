@@ -645,6 +645,52 @@ html.lenis,
     display: table-footer-group !important;
   }
 
+  /* 5b. Multi-page safe margin frame (guarantees top/bottom/left/right margins on every page) */
+  table.print-margin-frame {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    border: none !important;
+    table-layout: auto !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+
+  table.print-margin-frame > thead.print-margin-spacer {
+    display: table-header-group !important;
+  }
+
+  table.print-margin-frame > tfoot.print-margin-spacer {
+    display: table-footer-group !important;
+  }
+
+  table.print-margin-frame > tbody > tr.print-margin-body-row {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+
+  table.print-margin-frame > thead > tr.print-margin-spacer-row,
+  table.print-margin-frame > tfoot > tr.print-margin-spacer-row {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  table.print-margin-frame > tbody > tr.print-margin-body-row > td.print-margin-body-cell {
+    border: none !important;
+    padding: 0 10mm !important;
+    margin: 0 !important;
+    vertical-align: top !important;
+  }
+
+  table.print-margin-frame > thead td.print-margin-spacer-cell,
+  table.print-margin-frame > tfoot td.print-margin-spacer-cell {
+    border: none !important;
+    height: 9mm !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
   /* 6. Page Geometry fallback */
   @page {
     size: 215.9mm 330.2mm portrait;

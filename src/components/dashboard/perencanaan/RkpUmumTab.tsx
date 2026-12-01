@@ -494,7 +494,7 @@ export function RkpUmumTab() {
       <style>{`
         @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 10mm 10mm;
+          margin: 0;
         }
         @media screen {
           #rkp-umum-print-mount-root { display: none !important; }
@@ -508,7 +508,7 @@ export function RkpUmumTab() {
             width: 100% !important;
           }
           #rkp-umum-print-portal {
-            padding: 6mm 10mm !important;
+            padding: 0 !important;
             width: 100% !important;
             box-sizing: border-box !important;
           }
@@ -802,7 +802,7 @@ export function RkpUmumTab() {
         </div>
       )}
 
-      <SafePrintPortal portalId="rkp-umum-print-mount-root">
+      <SafePrintPortal portalId="rkp-umum-print-mount-root" enablePageFrame>
         <div id="rkp-umum-print-portal">{renderOfficialDocument()}</div>
       </SafePrintPortal>
     </div>
