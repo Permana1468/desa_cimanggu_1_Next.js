@@ -492,14 +492,14 @@ export function RkpUmumTab() {
   return (
     <div className="space-y-5 pb-20 font-sans">
       <style>{`
+        @page {
+          size: 330.2mm 215.9mm landscape;
+          margin: 10mm 10mm;
+        }
         @media screen {
           #rkp-umum-print-mount-root { display: none !important; }
         }
         @media print {
-          @page {
-            size: 330.2mm 215.9mm landscape;
-            margin: 8mm 8mm;
-          }
           body > *:not(#rkp-umum-print-mount-root) {
             display: none !important;
           }
@@ -508,8 +508,9 @@ export function RkpUmumTab() {
             width: 100% !important;
           }
           #rkp-umum-print-portal {
-            padding: 0 !important;
+            padding: 6mm 10mm !important;
             width: 100% !important;
+            box-sizing: border-box !important;
           }
           #rkp-umum-print-portal thead {
             display: table-header-group !important;

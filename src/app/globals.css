@@ -645,9 +645,9 @@ html.lenis,
     display: table-footer-group !important;
   }
 
-  /* 6. Page Geometry (Default F4 Portrait: 215.9mm x 330.2mm) */
+  /* 6. Page Geometry fallback */
   @page {
     size: 215.9mm 330.2mm portrait;
-    margin: 6mm;
+    margin: 10mm 10mm;
   }
 }

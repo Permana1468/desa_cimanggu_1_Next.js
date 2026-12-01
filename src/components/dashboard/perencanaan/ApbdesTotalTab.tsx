@@ -1325,6 +1325,10 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       {/* ------------------------------------------------------------- */}
       <style dangerouslySetInnerHTML={{
         __html: `
+        @page {
+          size: 215.9mm 330.2mm portrait;
+          margin: 10mm 10mm;
+        }
         @media screen {
           #apbdes-print-mount-root {
             display: none !important;
@@ -1361,7 +1365,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 0 !important;
+            padding: 6mm 10mm !important;
             background: #ffffff !important;
             color: #000000 !important;
             height: auto !important;
@@ -1399,11 +1403,6 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             border-color: #000000 !important;
             word-break: break-word !important;
             overflow-wrap: break-word !important;
-          }
-
-          @page {
-            size: 215.9mm 330.2mm portrait;
-            margin: 10mm 10mm;
           }
         }
         `

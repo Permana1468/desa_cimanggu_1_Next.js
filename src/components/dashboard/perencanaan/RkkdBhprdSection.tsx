@@ -488,6 +488,10 @@ export function RkkdBhprdSection() {
       <style
         dangerouslySetInnerHTML={{
           __html: `
+        @page {
+          size: 330.2mm 215.9mm landscape;
+          margin: 10mm 10mm;
+        }
         #rkkd-bhprd-print-mount-root {
           display: none !important;
         }
@@ -495,20 +499,21 @@ export function RkkdBhprdSection() {
           body > *:not(#rkkd-bhprd-print-mount-root) {
             display: none !important;
           }
-          #rkkd-bhprd-print-mount-root {
+          @page {
+          size: 330.2mm 215.9mm landscape;
+          margin: 10mm 10mm;
+        }
+        #rkkd-bhprd-print-mount-root {
             display: block !important;
             width: 100% !important;
           }
           #rkkd-bhprd-print-portal {
-            padding: 0 !important;
+            padding: 6mm 10mm !important;
             width: 100% !important;
+            box-sizing: border-box !important;
           }
           #rkkd-bhprd-print-portal tr {
             page-break-inside: avoid !important;
-          }
-          @page {
-            size: 330.2mm 215.9mm landscape;
-            margin: 6mm 8mm;
           }
         }
       `,

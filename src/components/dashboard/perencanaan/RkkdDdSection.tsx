@@ -340,6 +340,10 @@ export function RkkdDdSection() {
       {/* CSS PRINT RULES */}
       <style dangerouslySetInnerHTML={{
         __html: `
+        @page {
+          size: 215.9mm 330.2mm portrait;
+          margin: 10mm 10mm;
+        }
         @media screen {
           #rkkd-dd-print-mount-root {
             display: none !important;
@@ -363,7 +367,7 @@ export function RkkdDdSection() {
             max-width: 100% !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
-            padding: 0 !important;
+            padding: 6mm 10mm !important;
             background: #ffffff !important;
             color: #000000 !important;
             box-shadow: none !important;
@@ -404,11 +408,6 @@ export function RkkdDdSection() {
             font-size: 7.5pt !important;
             padding: 3px 4px !important;
             word-break: break-word !important;
-          }
-
-          @page {
-            size: 215.9mm 330.2mm portrait;
-            margin: 10mm 10mm;
           }
         }
       `}} />
