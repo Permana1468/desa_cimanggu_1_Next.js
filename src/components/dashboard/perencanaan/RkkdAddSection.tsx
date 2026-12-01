@@ -27,6 +27,7 @@ import {
   updateRkkdBelanja,
   loadRkkdSectionItems,
   saveRkkdSectionItems,
+  SISKEUDES_BIDANG_OPTIONS,
 } from "@/lib/rkkdStore";
 
 export interface RkkdAddItem {
@@ -100,6 +101,7 @@ export function RkkdAddSection() {
 
   // Form State
   const [newKategori, setNewKategori] = useState("A. Penghasilan Tetap Kepala Desa dan Perangkat Desa");
+  const [newBidangKey, setNewBidangKey] = useState<string>("");
   const [newNamaKegiatan, setNewNamaKegiatan] = useState("");
   const [newVolCount, setNewVolCount] = useState<number>(1);
   const [newVolMultiplier, setNewVolMultiplier] = useState<number>(12);
@@ -150,9 +152,39 @@ export function RkkdAddSection() {
     setIsEditingPagu(false);
   };
 
+  const resolveAddSiskeudesBidang = (kat: string) => {
+    if (kat.includes("Posyandu")) {
+      return {
+        bidangNo: "02",
+        bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+        subBidangName: "Sub Bidang Kesehatan",
+      };
+    }
+    if (kat.includes("Guru Ngaji")) {
+      return {
+        bidangNo: "03",
+        bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
+        subBidangName: "Sub Bidang Kebudayaan dan Keagamaan",
+      };
+    }
+    if (kat.includes("Linmas")) {
+      return {
+        bidangNo: "03",
+        bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
+        subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat",
+      };
+    }
+    return {
+      bidangNo: "01",
+      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+    };
+  };
+
   const openAddModal = () => {
     setEditingItem(null);
     setNewKategori("A. Penghasilan Tetap Kepala Desa dan Perangkat Desa");
+    setNewBidangKey("");
     setNewNamaKegiatan("");
     setNewVolCount(1);
     setNewVolMultiplier(12);
@@ -163,6 +195,11 @@ export function RkkdAddSection() {
   const openEditModal = (item: RkkdAddItem) => {
     setEditingItem(item);
     setNewKategori(item.kategoriGroup);
+    setNewBidangKey(
+      item.bidangNo && item.subBidangName
+        ? `${String(item.bidangNo).padStart(2, "0")}::${item.subBidangName}`
+        : ""
+    );
     setNewNamaKegiatan(item.namaKegiatan);
     setNewVolCount(item.volCount);
     setNewVolMultiplier(item.volMultiplier);
@@ -180,23 +217,11 @@ export function RkkdAddSection() {
     e.preventDefault();
     if (!newNamaKegiatan || !newSatuanBiaya) return;
 
-    let bidangNo = "01";
-    let bidangName = "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA";
-    let subBidangName = "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa";
-
-    if (newKategori.includes("Posyandu")) {
-      bidangNo = "02";
-      bidangName = "BIDANG PELAKSANAAN PEMBANGUNAN DESA";
-      subBidangName = "Sub Bidang Kesehatan";
-    } else if (newKategori.includes("Guru Ngaji")) {
-      bidangNo = "03";
-      bidangName = "BIDANG PEMBINAAN KEMASYARAKATAN";
-      subBidangName = "Sub Bidang Kebudayaan dan Keagamaan";
-    } else if (newKategori.includes("Linmas")) {
-      bidangNo = "03";
-      bidangName = "BIDANG PEMBINAAN KEMASYARAKATAN";
-      subBidangName = "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat";
-    }
+    const chosen = SISKEUDES_BIDANG_OPTIONS.find(
+      (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
+    );
+    const resolved = chosen || resolveAddSiskeudesBidang(newKategori);
+    const { bidangNo, bidangName, subBidangName } = resolved;
 
     if (editingItem) {
       setItems(prev => prev.map(item => item.id === editingItem.id ? {
@@ -751,6 +776,34 @@ export function RkkdAddSection() {
                   <option value="H. Insentif Guru Ngaji">H. Insentif Guru Ngaji</option>
                   <option value="G. Insentif Linmas Desa">G. Insentif Linmas Desa</option>
                 </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Pemetaan Bidang &amp; Sub Bidang SiskeuDes (RKP &amp; APBDes)</label>
+                <select
+                  value={newBidangKey}
+                  onChange={(e) => setNewBidangKey(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-blue-500"
+                >
+                  <option value="">✨ Otomatis dari Kategori ADD</option>
+                  {SISKEUDES_BIDANG_OPTIONS.map((opt) => (
+                    <option key={`${opt.bidangNo}::${opt.subBidangName}`} value={`${opt.bidangNo}::${opt.subBidangName}`}>
+                      [{opt.bidangNo}] {opt.subBidangName}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Terpetakan ke:{" "}
+                  <span className="font-bold text-blue-700">
+                    {(() => {
+                      const chosen = SISKEUDES_BIDANG_OPTIONS.find(
+                        (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
+                      );
+                      const cls = chosen || resolveAddSiskeudesBidang(newKategori);
+                      return `[${cls.bidangNo}] ${cls.bidangName} → ${cls.subBidangName}`;
+                    })()}
+                  </span>
+                </p>
               </div>
 
               <div>

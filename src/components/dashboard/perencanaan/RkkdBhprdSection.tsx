@@ -22,6 +22,8 @@ import {
   updateRkkdBelanja,
   loadRkkdSectionItems,
   saveRkkdSectionItems,
+  classifyRkkdToSiskeudes,
+  SISKEUDES_BIDANG_OPTIONS,
 } from "@/lib/rkkdStore";
 
 export interface RkkdBhprdItem {
@@ -32,6 +34,9 @@ export interface RkkdBhprdItem {
     | "II. PEMBANGUNAN DESA"
     | "III. PEMBINAAN KEMASYARAKATAN DESA"
     | "IV. PEMBERDAYAAN MASYARAKAT";
+  bidangNo?: string;
+  bidangName?: string;
+  subBidangName?: string;
   kodeRekening: string;
   uraianKegiatan: string;
   besarnyaBiaya: number;
@@ -146,6 +151,7 @@ export function RkkdBhprdSection() {
   const [newBidangGroup, setNewBidangGroup] = useState<RkkdBhprdItem["bidangGroup"]>(
     "I. PENYELENGGARAAN PEMERINTAHAN DESA"
   );
+  const [newBidangKey, setNewBidangKey] = useState<string>("");
   const [newKodeRekening, setNewKodeRekening] = useState("4");
   const [newUraianKegiatan, setNewUraianKegiatan] = useState("");
   const [newBesarnyaBiaya, setNewBesarnyaBiaya] = useState<number>(0);
@@ -175,12 +181,12 @@ export function RkkdBhprdSection() {
     updateRkkdBelanja(
       "PBH",
       items.map((it) => {
-        const grp = BIDANG_GROUPS.find((g) => g.key === it.bidangGroup);
+        const autoCls = classifyRkkdToSiskeudes(it.uraianKegiatan, "PBH");
         return {
           id: it.id,
-          bidangNo: grp?.bidangNo || "01",
-          bidangName: grp?.shortLabel || "PENYELENGGARAAN PEMERINTAHAN DESA",
-          subBidangName: it.bidangGroup,
+          bidangNo: it.bidangNo || autoCls.bidangNo,
+          bidangName: it.bidangName || autoCls.bidangName,
+          subBidangName: it.subBidangName || autoCls.subBidangName,
           kegiatan: it.uraianKegiatan,
           lokasi: "Desa Cimanggu I",
           volume: it.keterangan?.toLowerCase().includes("bulan") ? "1 OB" : "1 Paket",
@@ -215,6 +221,11 @@ export function RkkdBhprdSection() {
   const openEditModal = (item: RkkdBhprdItem) => {
     setEditingItem(item);
     setNewBidangGroup(item.bidangGroup);
+    setNewBidangKey(
+      item.bidangNo && item.subBidangName
+        ? `${item.bidangNo}::${item.subBidangName}`
+        : ""
+    );
     setNewKodeRekening(item.kodeRekening || "");
     setNewUraianKegiatan(item.uraianKegiatan);
     setNewBesarnyaBiaya(item.besarnyaBiaya);
@@ -240,6 +251,11 @@ export function RkkdBhprdSection() {
     const t2 = Math.max(0, Math.round(Number(newTahap2) || 0));
     const t3 = Math.max(0, Math.round(Number(newTahap3) || 0));
 
+    const chosenOpt = SISKEUDES_BIDANG_OPTIONS.find(
+      (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
+    );
+    const resolvedBidang = chosenOpt || classifyRkkdToSiskeudes(newUraianKegiatan.trim(), "PBH");
+
     if (editingItem) {
       setItems((prev) =>
         prev.map((i) =>
@@ -247,6 +263,9 @@ export function RkkdBhprdSection() {
             ? {
                 ...i,
                 bidangGroup: newBidangGroup,
+                bidangNo: resolvedBidang.bidangNo,
+                bidangName: resolvedBidang.bidangName,
+                subBidangName: resolvedBidang.subBidangName,
                 kodeRekening: newKodeRekening.trim(),
                 uraianKegiatan: newUraianKegiatan.trim(),
                 besarnyaBiaya: cleanBiaya,
@@ -263,6 +282,9 @@ export function RkkdBhprdSection() {
         id: `bh-${Date.now()}`,
         no: items.length + 1,
         bidangGroup: newBidangGroup,
+        bidangNo: resolvedBidang.bidangNo,
+        bidangName: resolvedBidang.bidangName,
+        subBidangName: resolvedBidang.subBidangName,
         kodeRekening: newKodeRekening.trim(),
         uraianKegiatan: newUraianKegiatan.trim(),
         besarnyaBiaya: cleanBiaya,
@@ -735,6 +757,34 @@ export function RkkdBhprdSection() {
                   placeholder="Contoh: TUNJANGAN KINERJA KEPALA DESA"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold"
                 />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Pemetaan Bidang &amp; Sub Bidang SiskeuDes (RKP &amp; APBDes)</label>
+                <select
+                  value={newBidangKey}
+                  onChange={(e) => setNewBidangKey(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 font-bold bg-white"
+                >
+                  <option value="">✨ Deteksi Otomatis dari Uraian Kegiatan</option>
+                  {SISKEUDES_BIDANG_OPTIONS.map((opt) => (
+                    <option key={`${opt.bidangNo}::${opt.subBidangName}`} value={`${opt.bidangNo}::${opt.subBidangName}`}>
+                      [{opt.bidangNo}] {opt.subBidangName}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Terpetakan ke:{" "}
+                  <span className="font-bold text-purple-700">
+                    {(() => {
+                      const chosen = SISKEUDES_BIDANG_OPTIONS.find(
+                        (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
+                      );
+                      const cls = chosen || classifyRkkdToSiskeudes(newUraianKegiatan, "PBH");
+                      return `[${cls.bidangNo}] ${cls.bidangName} → ${cls.subBidangName}`;
+                    })()}
+                  </span>
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
