@@ -302,14 +302,16 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
     if (activeSources.length > 0) {
       setBelanjaList((prev) => {
-        // Pertahankan item manual non-RKKD dan item dari sumber yang belum disinkronkan
+        // Pertahankan hanya item manual non-RKKD yang sumber dananya tidak tumpang tindih dengan RKKD aktif
         const kept = prev.filter((item) => {
-          if (!item.id.startsWith("bel-rkkd-")) {
-            // Hindari duplikasi jika sumbernya sudah disinkronkan lewat RKKD
-            return !activeSources.includes(item.sumberDana as RkkdSourceKey);
+          if (item.id.startsWith("bel-rkkd-")) {
+            return false;
           }
-          const src = item.sumberDana as RkkdSourceKey;
-          return !activeSources.includes(src);
+          const itemSources = (item.sumberDana || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          return !itemSources.some((s) => activeSources.includes(s as RkkdSourceKey));
         });
 
         const mergedMap = new Map<string, { item: BelanjaApbdesItem; sources: Set<string> }>();
