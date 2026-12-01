@@ -208,6 +208,7 @@ export function RkkdBhprdSection() {
   const openAddModal = () => {
     setEditingItem(null);
     setNewBidangGroup("I. PENYELENGGARAAN PEMERINTAHAN DESA");
+    setNewBidangKey("");
     setNewKodeRekening("4");
     setNewUraianKegiatan("");
     setNewBesarnyaBiaya(0);
