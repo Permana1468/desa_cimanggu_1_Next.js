@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { handleFastTabLinkClick } from "@/lib/fastTabNav";
 
 const PosyanduTabLoader = () => (
   <div className="p-10 flex flex-col items-center justify-center min-h-[300px] gap-2">
@@ -312,12 +313,16 @@ function PosyanduDashboardContent({ session }: any) {
                     <div className="flex flex-col sm:flex-row lg:flex-col gap-2 sm:gap-2.5 shrink-0 pt-2 sm:pt-0">
                       <Link
                         href="/dashboard?tab=layanan-balita"
+                        prefetch={false}
+                        onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=layanan-balita")}
                         className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md text-xs sm:text-sm active:scale-98 cursor-pointer"
                       >
                         <Stethoscope size={16} /> Catat Pemeriksaan
                       </Link>
                       <Link
                         href="/dashboard?tab=balita"
+                        prefetch={false}
+                        onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=balita")}
                         className="bg-white/20 hover:bg-white/30 border border-white/30 text-white font-bold px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl flex items-center justify-center gap-2 transition-all text-xs sm:text-sm backdrop-blur-sm active:scale-98"
                       >
                         <Plus size={16} /> Input Data Balita
@@ -490,7 +495,12 @@ function PosyanduDashboardContent({ session }: any) {
                           <h3 className="font-bold text-slate-800 text-sm sm:text-base">Aktivitas Pemeriksaan Terbaru</h3>
                           <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">Catatan kesehatan peserta posyandu</p>
                         </div>
-                        <Link href="/dashboard?tab=layanan-balita" className="text-xs text-teal-600 font-bold hover:underline flex items-center gap-1 shrink-0">
+                        <Link
+                          href="/dashboard?tab=layanan-balita"
+                          prefetch={false}
+                          onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=layanan-balita")}
+                          className="text-xs text-teal-600 font-bold hover:underline flex items-center gap-1 shrink-0"
+                        >
                           Lihat Semua <ArrowRight size={12} />
                         </Link>
                       </div>
@@ -533,7 +543,12 @@ function PosyanduDashboardContent({ session }: any) {
                     <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm space-y-3.5 sm:space-y-4">
                       <div className="flex items-center justify-between">
                         <h3 className="font-bold text-slate-800 text-sm sm:text-base">Agenda Kegiatan</h3>
-                        <Link href="/dashboard?tab=jadwal" className="text-xs text-teal-600 font-bold hover:underline">
+                        <Link
+                          href="/dashboard?tab=jadwal"
+                          prefetch={false}
+                          onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=jadwal")}
+                          className="text-xs text-teal-600 font-bold hover:underline"
+                        >
                           + Tambah
                         </Link>
                       </div>

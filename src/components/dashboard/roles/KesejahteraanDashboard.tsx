@@ -310,15 +310,14 @@ function KesejahteraanDashboardContent({ session, stats }: { session: any, stats
             transition={{ duration: 0.5 }}
             className="space-y-6 pb-12 relative"
           >
-            {/* AMBIENT GLOW ANIMATED BACKGROUND MESH */}
-            <div className="absolute -top-10 -left-10 w-96 h-96 rounded-full bg-rose-500/10 blur-[100px] pointer-events-none animate-pulse" />
-            <div className="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-purple-500/10 blur-[100px] pointer-events-none animate-pulse" style={{ animationDuration: '6s' }} />
+            {/* AMBIENT GLOW BACKGROUND MESH (static CSS blur without costly frame-by-frame pulse) */}
+            <div className="absolute -top-10 -left-10 w-80 h-80 rounded-full bg-rose-500/10 blur-2xl pointer-events-none" />
+            <div className="absolute top-1/3 right-0 w-80 h-80 rounded-full bg-purple-500/10 blur-2xl pointer-events-none" />
 
-            {/* WELCOME HEADER BANNER WITH DYNAMIC RGB GRADIENT & FLOATING PARTICLES */}
-            <div className={`bg-gradient-to-br ${activeTheme.bannerClass} rounded-[2.5rem] p-8 md:p-10 relative overflow-hidden shadow-2xl ${activeTheme.glowShadow} transition-all duration-700`}>
-              {/* Dynamic Animated Particles */}
-              <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-white/10 rounded-full blur-[80px] -mr-48 -mt-48 animate-pulse" style={{ animationDuration: '7s' }} />
-              <div className="absolute bottom-0 left-0 w-72 h-72 bg-black/20 rounded-full blur-[60px] -ml-32 -mb-32" />
+            {/* WELCOME HEADER BANNER WITH DYNAMIC RGB GRADIENT */}
+            <div className={`bg-gradient-to-br ${activeTheme.bannerClass} rounded-[2.5rem] p-8 md:p-10 relative overflow-hidden shadow-2xl ${activeTheme.glowShadow} transition-colors duration-500`}>
+              <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-2xl -mr-36 -mt-36 pointer-events-none" />
+              <div className="absolute bottom-0 left-0 w-64 h-64 bg-black/20 rounded-full blur-2xl -ml-28 -mb-28 pointer-events-none" />
               
               <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                   <div className="space-y-4 text-white">
@@ -335,11 +334,10 @@ function KesejahteraanDashboardContent({ session, stats }: { session: any, stats
                         {/* FLOATING RGB THEME SWITCHER TOGGLE BUTTON */}
                         <button
                           onClick={() => setShowRgbCustomizer(!showRgbCustomizer)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white border border-white/30 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md transition-all shadow-md active:scale-95 animate-bounce"
-                          style={{ animationDuration: '3s' }}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 text-white border border-white/30 text-[10px] font-bold uppercase tracking-wider transition-all shadow-md active:scale-95 cursor-pointer"
                           title="Ubah Warna Tampilan RGB"
                         >
-                          <Palette size={13} className="text-yellow-300 animate-spin" style={{ animationDuration: '10s' }} />
+                          <Palette size={13} className="text-yellow-300" />
                           <span>Ganti Warna RGB (Dashboard & Sidebar)</span>
                           <Sparkles size={12} className="text-pink-300" />
                         </button>

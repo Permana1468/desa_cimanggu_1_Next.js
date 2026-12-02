@@ -89,6 +89,7 @@ const HeroBackgroundScenery = React.memo(function HeroBackgroundScenery({
     useEffect(() => {
         if (!heroSceneries || heroSceneries.length <= 1) return;
         const timer = setInterval(() => {
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
             setBgIndex((prev) => (prev + 1) % heroSceneries.length);
         }, 5000);
         return () => clearInterval(timer);
@@ -167,7 +168,10 @@ export function DesktopParallaxLanding({
     useEffect(() => {
         // Live Clock
         setCurrentTime(new Date());
-        const timer = setInterval(() => setCurrentTime(new Date()), 60000); // update every minute
+        const timer = setInterval(() => {
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+            setCurrentTime(new Date());
+        }, 60000); // update every minute
 
         // Live Weather (Open-Meteo API for Bogor area roughly)
         const fetchWeather = async () => {

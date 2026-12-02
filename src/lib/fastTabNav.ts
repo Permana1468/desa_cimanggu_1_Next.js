@@ -1,3 +1,5 @@
+import type { MouseEvent } from "react";
+
 /**
  * Navigasi cepat antar tab pada halaman yang sama (/dashboard?tab=...)
  * Menggunakan history.pushState untuk memperbarui useSearchParams() secara instan (<5ms)
@@ -26,3 +28,35 @@ export function fastNavigateUrl(
   router?.push(href, { scroll: false });
 }
 
+/**
+ * Interceptor ringan untuk Next.js <Link> agar perpindahan ?tab= pada pathname yang sama
+ * berlangsung instan tanpa RSC network round-trip.
+ */
+export function handleFastTabLinkClick(
+  e: MouseEvent<HTMLAnchorElement>,
+  href: string
+) {
+  if (
+    e.defaultPrevented ||
+    e.button !== 0 ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.shiftKey ||
+    e.altKey ||
+    typeof window === "undefined"
+  ) {
+    return;
+  }
+  try {
+    const targetUrl = new URL(href, window.location.origin);
+    if (
+      targetUrl.origin === window.location.origin &&
+      targetUrl.pathname === window.location.pathname
+    ) {
+      e.preventDefault();
+      window.history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+    }
+  } catch {
+    // Fallback to default NextLink behavior
+  }
+}

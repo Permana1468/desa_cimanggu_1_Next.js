@@ -13,6 +13,7 @@ import {
   Scale
 } from "lucide-react";
 import Link from "next/link";
+import { handleFastTabLinkClick } from "@/lib/fastTabNav";
 import { getRkkdPagus, getRkkdTotalSummary } from "@/lib/rkkdStore";
 import {
   installPerencanaanStorageHook,
@@ -155,6 +156,8 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
                     </div>
                     <Link 
                       href="/dashboard?tab=apbdes"
+                      prefetch={false}
+                      onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=apbdes")}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-xl transition-colors"
                     >
                       <span>Buka Lembar APBDes</span>
@@ -204,6 +207,8 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
                 <div className="grid grid-cols-2 gap-3">
                     <Link 
                       href="/dashboard?tab=rab"
+                      prefetch={false}
+                      onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=rab")}
                       className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-amber-50 text-amber-600 hover:bg-amber-100 transition-colors text-center"
                     >
                         <FileSpreadsheet size={24} />
@@ -211,6 +216,8 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
                     </Link>
                     <Link 
                       href="/dashboard?tab=apbdes"
+                      prefetch={false}
+                      onClick={(e) => handleFastTabLinkClick(e, "/dashboard?tab=apbdes")}
                       className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-slate-50 text-slate-600 hover:bg-slate-100 transition-colors text-center"
                     >
                         <PieChart size={24} />

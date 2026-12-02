@@ -242,16 +242,13 @@ export function CampoSantoHero({ siteData, orgData, uiConfig }: CampoSantoHeroPr
                     })}
                 </nav>
 
-                {/* Mobile Right: Install App + Hamburger Button */}
-                <div className="flex items-center gap-2">
-                    <InstallAppButton variant="landing-mobile-top" />
-                    <button
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                        className="md:hidden p-1 text-white hover:text-amber-300 cursor-pointer"
-                    >
-                        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
-                </div>
+                {/* Mobile Hamburger Button (bersih tanpa tombol di luar) */}
+                <button
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="md:hidden p-1 text-white hover:text-amber-300 cursor-pointer"
+                >
+                    {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                </button>
 
                 {/* Mobile Navigation Drawer */}
                 {isMobileMenuOpen && (
@@ -288,6 +285,9 @@ export function CampoSantoHero({ siteData, orgData, uiConfig }: CampoSantoHeroPr
                                 </Link>
                             )
                         ))}
+                        <div className="pt-2">
+                            <InstallAppButton variant="landing-mobile" />
+                        </div>
                     </div>
                 )}
             </header>

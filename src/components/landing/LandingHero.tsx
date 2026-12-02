@@ -42,7 +42,10 @@ export const LandingHero = ({ siteData, heroImages, uiConfig }: HeroProps) => {
 
     useEffect(() => {
         setCurrentTime(new Date());
-        const clockTimer = setInterval(() => setCurrentTime(new Date()), 60000);
+        const clockTimer = setInterval(() => {
+            if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+            setCurrentTime(new Date());
+        }, 60000);
 
         const fetchWeather = async () => {
             try {

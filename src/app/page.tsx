@@ -27,7 +27,6 @@ import {
 import { getLandingUiConfig } from '@/lib/landingUiConfig';
 
 // Import Modular Components
-import { MobileWebGIS } from '../components/landing/MobileWebGIS';
 import { LandingThemeProvider } from '../components/landing/LandingThemeProvider';
 import { LandingNavbar } from '../components/landing/LandingNavbar';
 import { MobileBottomNav } from '../components/landing/MobileBottomNav';
@@ -39,6 +38,18 @@ import { LandingAspiration } from '../components/landing/LandingAspiration';
 import dynamic from 'next/dynamic';
 import { LandingSectionsWrapper } from '../components/landing/LandingSectionsWrapper';
 import { LandingModeHandler } from '../components/landing/LandingModeHandler';
+import { ResponsiveLandingShell } from '../components/landing/ResponsiveLandingShell';
+
+const MobileWebGIS = dynamic(
+    () => import('../components/landing/MobileWebGIS').then(m => m.MobileWebGIS),
+    {
+        loading: () => (
+            <div className="h-[340px] w-full bg-slate-950/90 flex items-center justify-center text-xs font-bold text-cyan-400">
+                Memuat Peta WebGIS...
+            </div>
+        ),
+    }
+);
 
 const DesktopParallaxLanding = dynamic(
     () => import('../components/landing/DesktopParallaxLanding').then(m => m.DesktopParallaxLanding),
@@ -211,20 +222,19 @@ export default async function LandingPage() {
         <LandingThemeProvider initialIsNightMode={initialIsNightMode} initialIsDualMode={initialIsDualMode}>
             <SmoothScroll>
                 <LandingModeHandler siteData={siteData} orgData={orgData} uiConfig={uiConfig}>
-                {/* Desktop View: Fullscreen Modern Parallax Smooth Scroll Landing Page */}
-                <div className="hidden md:block">
-                    <DesktopParallaxLanding 
-                        siteData={siteData} 
-                        statsRes={statsRes} 
-                        newsData={newsData} 
-                        orgData={orgData} 
-                        lembagaRes={lembagaRes} 
-                        uiConfig={uiConfig}
-                    />
-                </div>
-
-                {/* Mobile View: Exclusively Redesigned to Harmonize with Desktop */}
-                <div className="block md:hidden relative w-full bg-slate-950 text-white selection:bg-amber-400 selection:text-black font-sans overflow-x-hidden min-h-screen">
+                <ResponsiveLandingShell
+                    desktop={
+                        <DesktopParallaxLanding 
+                            siteData={siteData} 
+                            statsRes={statsRes} 
+                            newsData={newsData} 
+                            orgData={orgData} 
+                            lembagaRes={lembagaRes} 
+                            uiConfig={uiConfig}
+                        />
+                    }
+                    mobile={
+                        <div className="relative w-full bg-slate-950 text-white selection:bg-amber-400 selection:text-black font-sans overflow-x-hidden min-h-screen">
                     <LandingNavbar siteData={siteData} />
                     <MobileBottomNav />
                     
@@ -244,8 +254,8 @@ export default async function LandingPage() {
                                         <div className="w-36 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto opacity-70" />
                                     </div>
 
-                                    <div className="bg-slate-900/60 backdrop-blur-2xl border border-white/10 rounded-3xl p-5 sm:p-7 shadow-[0_0_50px_rgba(168,85,247,0.15)] flex flex-col gap-6 relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-[80px] pointer-events-none"></div>
+                                    <div className="bg-slate-900/90 border border-white/10 rounded-3xl p-5 sm:p-7 shadow-[0_0_30px_rgba(168,85,247,0.12)] flex flex-col gap-6 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
                                         {/* Profile Image Container */}
                                         <div className="w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border border-amber-400/30 relative group shadow-2xl">
@@ -391,7 +401,7 @@ export default async function LandingPage() {
                                         </h2>
                                     </div>
 
-                                    <div className="bg-slate-900/80 border border-cyan-500/30 rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(6,182,212,0.2)] flex flex-col min-h-[480px] relative backdrop-blur-2xl">
+                                    <div className="bg-slate-900/90 border border-cyan-500/30 rounded-3xl overflow-hidden shadow-[0_0_30px_rgba(6,182,212,0.15)] flex flex-col min-h-[480px] relative">
                                         {/* Control Panel */}
                                         <div className="w-full bg-slate-950/90 p-5 border-b border-white/10 flex flex-col justify-between gap-4 z-10">
                                             <div className="space-y-4">
@@ -484,7 +494,7 @@ export default async function LandingPage() {
                                             ]).map((lembaga: any) => (
                                                 <div 
                                                     key={lembaga.id} 
-                                                    className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 text-center hover:border-amber-400/50 transition-all duration-300 group flex flex-col items-center justify-center shadow-lg"
+                                                    className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 text-center hover:border-amber-400/50 transition-all duration-300 group flex flex-col items-center justify-center shadow-lg"
                                                 >
                                                     <div className="w-12 h-12 bg-amber-500/10 border border-amber-400/30 rounded-xl flex items-center justify-center mx-auto mb-2.5 group-hover:scale-110 transition-transform shadow-[0_0_12px_rgba(245,158,11,0.2)] shrink-0">
                                                         <ShieldCheck size={24} className="text-amber-400" />
@@ -567,7 +577,9 @@ export default async function LandingPage() {
                             </div>
                         </section>
                     </LandingSectionsWrapper>
-                </div>
+                        </div>
+                    }
+                />
                 </LandingModeHandler>
             </SmoothScroll>
         </LandingThemeProvider>
@@ -590,7 +602,7 @@ function FeatureCard({ icon: Icon, title, desc, color, badge, link = "/login", l
     };
 
     return (
-        <div className="group bg-slate-900/60 backdrop-blur-2xl border border-white/15 hover:border-amber-400/50 hover:bg-slate-800/80 transition-all duration-500 rounded-3xl p-6 sm:p-8 flex flex-col justify-between transform hover:-translate-y-2 shadow-2xl relative overflow-hidden h-full">
+        <div className="group bg-slate-900/90 border border-white/15 hover:border-amber-400/50 hover:bg-slate-800/90 transition-all duration-300 rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-xl relative overflow-hidden h-full">
             {/* Top Laser Border Sweep */}
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
 

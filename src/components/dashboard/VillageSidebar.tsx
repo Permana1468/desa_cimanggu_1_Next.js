@@ -2,33 +2,13 @@
 
 import NextLink from "next/link";
 import type { ComponentProps, MouseEvent } from "react";
+import { handleFastTabLinkClick } from "@/lib/fastTabNav";
 
 function Link({ prefetch = false, onClick, href, ...props }: ComponentProps<typeof NextLink>) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (onClick) onClick(e);
-    if (
-      e.defaultPrevented ||
-      e.button !== 0 ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.altKey ||
-      typeof href !== "string" ||
-      typeof window === "undefined"
-    ) {
-      return;
-    }
-    try {
-      const targetUrl = new URL(href, window.location.origin);
-      if (
-        targetUrl.origin === window.location.origin &&
-        targetUrl.pathname === window.location.pathname
-      ) {
-        e.preventDefault();
-        window.history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
-      }
-    } catch {
-      // Fallback to NextLink default behavior
+    if (typeof href === "string") {
+      handleFastTabLinkClick(e, href);
     }
   };
 
