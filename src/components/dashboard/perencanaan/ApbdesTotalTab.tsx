@@ -30,6 +30,12 @@ import {
   SumberDanaItem
 } from "@/lib/kodeRekeningData";
 import { getRkkdPagus, getRkkdBelanjaStore, mapRkkdToApbdesRekening, type RkkdSourceKey } from "@/lib/rkkdStore";
+import {
+  installPerencanaanStorageHook,
+  syncPerencanaanFromCloud,
+  getLastPerencanaanSyncStatus,
+} from "@/lib/perencanaanCloudSync";
+import { CloudSyncIndicator } from "./CloudSyncIndicator";
 import { SafePrintPortal } from "./SafePrintPortal";
 
 export interface PendapatanApbdes {
@@ -300,95 +306,102 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       (k) => rkkdBelanja[k] && rkkdBelanja[k].length > 0
     );
 
-    if (activeSources.length > 0) {
-      setBelanjaList((prev) => {
-        // Pertahankan hanya item manual non-RKKD yang sumber dananya tidak tumpang tindih dengan RKKD aktif
-        const kept = prev.filter((item) => {
-          if (item.id.startsWith("bel-rkkd-")) {
-            return false;
-          }
-          const itemSources = (item.sumberDana || "")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          return !itemSources.some((s) => activeSources.includes(s as RkkdSourceKey));
-        });
-
-        const mergedMap = new Map<string, { item: BelanjaApbdesItem; sources: Set<string> }>();
-        let seq = 1;
-        activeSources.forEach((src) => {
-          rkkdBelanja[src].forEach((it) => {
-            const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
-            if (normBidang === "6") return; // 06 Pembiayaan masuk ke tabel Pembiayaan, bukan Belanja 5.x
-
-            const mapped = mapRkkdToApbdesRekening(it);
-            // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang, Sub Bidang, Kegiatan & Rekening yang sama
-            const mergeKey = `${mapped.bidangCode}::${mapped.subBidangCode}::${mapped.kodeRekeningKegiatan}::${mapped.jenisBelanjaKode}::${mapped.kodeRekeningRincian}::${mapped.uraian.toUpperCase()}`;
-            const existing = mergedMap.get(mergeKey);
-            if (existing) {
-              existing.item.anggaran += Math.round(it.anggaran || 0);
-              existing.sources.add(src);
-              existing.item.sumberDana = Array.from(existing.sources).join(", ");
-            } else {
-              const sources = new Set<string>([src]);
-              mergedMap.set(mergeKey, {
-                sources,
-                item: {
-                  id: `bel-rkkd-${mapped.bidangCode}-${mapped.subBidangCode}-${seq++}`,
-                  bidangCode: mapped.bidangCode,
-                  bidangName: it.bidangName || "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-                  subBidangCode: mapped.subBidangCode,
-                  subBidangName: mapped.subBidangName,
-                  kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
-                  jenisBelanjaKode: mapped.jenisBelanjaKode,
-                  jenisBelanjaName: mapped.jenisBelanjaName,
-                  kodeRekeningRincian: mapped.kodeRekeningRincian,
-                  uraianSubKegiatan: mapped.uraianSubKegiatan,
-                  uraian: mapped.uraian,
-                  anggaran: Math.round(it.anggaran || 0),
-                  sumberDana: src,
-                },
-              });
-            }
-          });
-        });
-        const syncedItems = Array.from(mergedMap.values()).map((entry) => entry.item);
-
-        return [...kept, ...syncedItems];
+    setBelanjaList((prev) => {
+      // Pertahankan hanya item manual non-RKKD yang sumber dananya tidak tumpang tindih dengan RKKD aktif
+      const kept = prev.filter((item) => {
+        if (item.id.startsWith("bel-rkkd-")) {
+          return false;
+        }
+        const itemSources = (item.sumberDana || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return !itemSources.some((s) => activeSources.includes(s as RkkdSourceKey));
       });
-    }
+
+      const mergedMap = new Map<string, { item: BelanjaApbdesItem; sources: Set<string> }>();
+      let seq = 1;
+      activeSources.forEach((src) => {
+        rkkdBelanja[src].forEach((it) => {
+          const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
+          if (normBidang === "6") return; // 06 Pembiayaan masuk ke tabel Pembiayaan, bukan Belanja 5.x
+
+          const mapped = mapRkkdToApbdesRekening(it);
+          // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang, Sub Bidang, Kegiatan & Rekening yang sama
+          const mergeKey = `${mapped.bidangCode}::${mapped.subBidangCode}::${mapped.kodeRekeningKegiatan}::${mapped.jenisBelanjaKode}::${mapped.kodeRekeningRincian}::${mapped.uraian.toUpperCase()}`;
+          const existing = mergedMap.get(mergeKey);
+          if (existing) {
+            existing.item.anggaran += Math.round(it.anggaran || 0);
+            existing.sources.add(src);
+            existing.item.sumberDana = Array.from(existing.sources).join(", ");
+          } else {
+            const sources = new Set<string>([src]);
+            mergedMap.set(mergeKey, {
+              sources,
+              item: {
+                id: `bel-rkkd-${mapped.bidangCode}-${mapped.subBidangCode}-${seq++}`,
+                bidangCode: mapped.bidangCode,
+                bidangName: it.bidangName || "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+                subBidangCode: mapped.subBidangCode,
+                subBidangName: mapped.subBidangName,
+                kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
+                jenisBelanjaKode: mapped.jenisBelanjaKode,
+                jenisBelanjaName: mapped.jenisBelanjaName,
+                kodeRekeningRincian: mapped.kodeRekeningRincian,
+                uraianSubKegiatan: mapped.uraianSubKegiatan,
+                uraian: mapped.uraian,
+                anggaran: Math.round(it.anggaran || 0),
+                sumberDana: src,
+              },
+            });
+          }
+        });
+      });
+      const syncedItems = Array.from(mergedMap.values()).map((entry) => entry.item);
+
+      return [...kept, ...syncedItems];
+    });
   };
 
   useEffect(() => {
     setMounted(true);
+    installPerencanaanStorageHook();
+    if (getLastPerencanaanSyncStatus().state === "idle") {
+      void syncPerencanaanFromCloud();
+    }
+
     setSavedKodeRekening(getSavedKodeRekeningList());
     setSavedKodeKegiatan(getSavedKodeKegiatanList());
     setSavedSumberDana(getSavedSumberDanaList());
 
-    try {
-      const savedPen = localStorage.getItem("apbdes_pendapatan_list_v1");
-      if (savedPen) setPendapatanList(JSON.parse(savedPen));
+    const readFromLocal = () => {
+      try {
+        const savedPen = localStorage.getItem("apbdes_pendapatan_list_v1");
+        if (savedPen) setPendapatanList(JSON.parse(savedPen));
 
-      const savedBel = localStorage.getItem("apbdes_belanja_list_v1");
-      if (savedBel) setBelanjaList(JSON.parse(savedBel));
+        const savedBel = localStorage.getItem("apbdes_belanja_list_v1");
+        if (savedBel) setBelanjaList(JSON.parse(savedBel));
 
-      const savedPem = localStorage.getItem("apbdes_pembiayaan_list_v1");
-      if (savedPem) setPembiayaanList(JSON.parse(savedPem));
+        const savedPem = localStorage.getItem("apbdes_pembiayaan_list_v1");
+        if (savedPem) setPembiayaanList(JSON.parse(savedPem));
 
-      const savedKop = localStorage.getItem("apbdes_kop_header_v1");
-      if (savedKop) setKopHeaderData(JSON.parse(savedKop));
-    } catch (err) {
-      console.error("Error reading localStorage:", err);
-    }
+        const savedKop = localStorage.getItem("apbdes_kop_header_v1");
+        if (savedKop) setKopHeaderData(JSON.parse(savedKop));
+      } catch (err) {
+        console.error("Error reading localStorage:", err);
+      }
+      syncFromRkkdStore();
+    };
 
-    // Auto-sync real-time from RKKD store
-    syncFromRkkdStore();
+    readFromLocal();
 
     window.addEventListener("rkkd_pagu_updated", syncFromRkkdStore);
-    window.addEventListener("storage", syncFromRkkdStore);
+    window.addEventListener("perencanaan-cloud-synced", readFromLocal);
+    window.addEventListener("storage", readFromLocal);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", syncFromRkkdStore);
-      window.removeEventListener("storage", syncFromRkkdStore);
+      window.removeEventListener("perencanaan-cloud-synced", readFromLocal);
+      window.removeEventListener("storage", readFromLocal);
     };
   }, []);
 
@@ -977,13 +990,11 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       {/* 2. FORM INPUT METADATA KOP & PERATURAN DESA (PERSIS GAMBAR 1) */}
       {/* ------------------------------------------------------------- */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm no-print space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-extrabold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-2">
             <Edit3 size={16} className="text-emerald-600" /> Form Input Header Kop Peraturan Desa & Lampiran
           </h4>
-          <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
-            <CheckCircle2 size={13} /> Terhubung Langsung ke Preview & Hasil Cetak F4
-          </span>
+          <CloudSyncIndicator />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">

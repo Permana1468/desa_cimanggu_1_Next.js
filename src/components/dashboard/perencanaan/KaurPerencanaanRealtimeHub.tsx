@@ -47,6 +47,7 @@ import {
   type InterUserNode,
   type InterUserActivityLog
 } from "@/actions/perencanaanRealtime";
+import { CloudSyncIndicator, usePerencanaanSyncStatus } from "./CloudSyncIndicator";
 
 interface KaurPerencanaanRealtimeHubProps {
   onNavigateTab: (tab: string) => void;
@@ -65,6 +66,7 @@ function formatRupiahShort(amount: number): string {
 
 export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: KaurPerencanaanRealtimeHubProps) {
   const [data, setData] = useState<PerencanaanRealtimeData | null>(null);
+  const { synced: isCloudSynced } = usePerencanaanSyncStatus();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeView, setActiveView] = useState<"ALL" | "CHARTS" | "TRACKING" | "PROJECTS">("ALL");
@@ -214,15 +216,7 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
               </button>
             </div>
 
-            <button 
-              onClick={() => loadData(true)}
-              disabled={refreshing}
-              className="px-4 py-2 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/30 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-              title="Sinkronisasi Data Real-Time Sekarang"
-            >
-              <RefreshCw size={14} className={refreshing ? "animate-spin text-sky-300" : ""} />
-              <span>{refreshing ? "Menyinkronkan..." : "Sinkronkan"}</span>
-            </button>
+            <CloudSyncIndicator />
           </div>
         </div>
       </div>
@@ -542,10 +536,14 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
 
             <div className="flex items-center gap-2 self-start md:self-auto">
               <div className="text-right hidden sm:block">
-                <div className="text-xs font-black text-slate-900">7 Node Aktif Terkoneksi</div>
-                <div className="text-[10px] text-emerald-600 font-bold">Sinkronisasi Instan via BroadcastChannel</div>
+                <div className="text-xs font-black text-slate-900">
+                  {isCloudSynced ? "Tersinkron ke Database" : "Belum Tersinkron"}
+                </div>
+                <div className={`text-[10px] font-bold ${isCloudSynced ? "text-emerald-600" : "text-rose-600"}`}>
+                  {isCloudSynced ? "Pembaruan Lintas Perangkat Aktif" : "Menunggu sinkronisasi selesai"}
+                </div>
               </div>
-              <div className="w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+              <div className={`w-3 h-3 rounded-full ${isCloudSynced ? "bg-emerald-500" : "bg-rose-500 animate-pulse"}`} />
             </div>
           </div>
 

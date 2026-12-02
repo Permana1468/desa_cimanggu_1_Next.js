@@ -29,6 +29,7 @@ import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
 } from "@/lib/perencanaanCloudSync";
+import { usePerencanaanSyncStatus } from "../perencanaan/CloudSyncIndicator";
 import type { RkkdSubFeature } from "../perencanaan/CyberPlanRkkdTab";
 import type { MusrenbangSubFeature } from "../perencanaan/CyberPlanMusrenbangTab";
 
@@ -90,7 +91,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
   // Real-time states
   const [serverLoad, setServerLoad] = useState(24);
-  const [dbSync, setDbSync] = useState(100);
+  const { synced: isCloudSynced } = usePerencanaanSyncStatus();
   const [serapan, setSerapan] = useState(88.2);
   const [sisaAnggaran, setSisaAnggaran] = useState<number>(0);
 
@@ -105,7 +106,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
       if (health?.memory?.osUsagePercent) {
         setServerLoad(Math.min(99, Math.max(12, health.memory.osUsagePercent)));
       }
-      setDbSync(100);
 
       // 2. Live APBDes serapan (terintegrasi real-time dari RKKD & APBDes local state)
       const summary = getRkkdTotalSummary();
@@ -484,12 +484,18 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
             <div className="flex justify-between items-center text-[10px] font-mono font-bold text-slate-500 pt-1">
               <span className="flex items-center gap-1">
-                <ShieldCheck size={12} className="text-sky-500" /> DB SYNC
+                <ShieldCheck size={12} className={isCloudSynced ? "text-emerald-500" : "text-rose-500"} /> DB SYNC
               </span>
-              <span className="text-sky-600 font-black">{dbSync}%</span>
+              <span className={`font-black flex items-center gap-1.5 ${isCloudSynced ? "text-emerald-600" : "text-rose-600"}`}>
+                <span className={`w-2 h-2 rounded-full ${isCloudSynced ? "bg-emerald-500" : "bg-rose-500 animate-pulse"}`} />
+                {isCloudSynced ? "Tersinkron" : "Belum Tersinkron"}
+              </span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-              <div className="bg-sky-600 h-1.5 rounded-full transition-all duration-1000" style={{ width: `${dbSync}%` }} />
+              <div
+                className={`h-1.5 rounded-full transition-all duration-500 ${isCloudSynced ? "bg-emerald-500" : "bg-rose-500"}`}
+                style={{ width: isCloudSynced ? "100%" : "25%" }}
+              />
             </div>
           </div>
         </div>

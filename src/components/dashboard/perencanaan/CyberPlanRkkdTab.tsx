@@ -20,17 +20,15 @@ import {
   Clock, 
   Sparkles,
   Download,
-  AlertCircle,
-  Cloud,
-  RefreshCw
+  AlertCircle
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
   getLastPerencanaanSyncStatus,
-  type CloudSyncStatusDetail,
 } from "@/lib/perencanaanCloudSync";
+import { CloudSyncIndicator } from "./CloudSyncIndicator";
 
 const TabLoader = () => (
   <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
@@ -152,9 +150,6 @@ export function CyberPlanRkkdTab({
 }) {
   const [activeSubTab, setActiveSubTab] = useState<RkkdSubFeature>(defaultTab);
   const [cloudRevision, setCloudRevision] = useState(0);
-  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatusDetail>(() =>
-    getLastPerencanaanSyncStatus()
-  );
 
   useEffect(() => {
     if (defaultTab) {
@@ -164,14 +159,9 @@ export function CyberPlanRkkdTab({
 
   useEffect(() => {
     installPerencanaanStorageHook();
-    const onStatus = (e: Event) => {
-      const detail = (e as CustomEvent<CloudSyncStatusDetail>).detail;
-      if (detail) setCloudStatus(detail);
-    };
     const onSynced = () => {
       setCloudRevision((r) => r + 1);
     };
-    window.addEventListener("perencanaan-cloud-status", onStatus);
     window.addEventListener("perencanaan-cloud-synced", onSynced);
 
     if (getLastPerencanaanSyncStatus().state === "idle") {
@@ -179,7 +169,6 @@ export function CyberPlanRkkdTab({
     }
 
     return () => {
-      window.removeEventListener("perencanaan-cloud-status", onStatus);
       window.removeEventListener("perencanaan-cloud-synced", onSynced);
     };
   }, []);
@@ -350,30 +339,7 @@ export function CyberPlanRkkdTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`px-3.5 py-2 rounded-xl border font-bold text-xs flex items-center gap-1.5 ${
-                cloudStatus.state === "error"
-                  ? "bg-amber-50 border-amber-200 text-amber-700"
-                  : cloudStatus.state === "syncing"
-                  ? "bg-sky-50 border-sky-200 text-sky-700"
-                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
-              }`}
-            >
-              {cloudStatus.state === "syncing" ? (
-                <RefreshCw size={14} className="animate-spin" />
-              ) : cloudStatus.state === "error" ? (
-                <Cloud size={14} />
-              ) : (
-                <CheckCircle2 size={15} />
-              )}
-              <span>
-                {cloudStatus.state === "syncing"
-                  ? "Menyinkronkan ke Database..."
-                  : cloudStatus.state === "error"
-                  ? "Mode Offline (Menunggu Koneksi DB)"
-                  : "Tersinkron Otomatis ke Supabase"}
-              </span>
-            </span>
+            <CloudSyncIndicator />
           </div>
         </div>
       </div>

@@ -580,11 +580,11 @@ export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw);
     return {
-      ADD: Array.isArray(parsed.ADD) && parsed.ADD.length > 0 ? normalizeBelanjaItems("ADD", parsed.ADD) : defaults.ADD,
-      DDS: Array.isArray(parsed.DDS) && parsed.DDS.length > 0 ? normalizeBelanjaItems("DDS", parsed.DDS) : defaults.DDS,
-      PBH: Array.isArray(parsed.PBH) && parsed.PBH.length > 0 ? normalizeBelanjaItems("PBH", parsed.PBH) : defaults.PBH,
-      PBK: Array.isArray(parsed.PBK) && parsed.PBK.length > 0 ? normalizeBelanjaItems("PBK", parsed.PBK) : defaults.PBK,
-      PBP: Array.isArray(parsed.PBP) && parsed.PBP.length > 0 ? normalizeBelanjaItems("PBP", parsed.PBP) : defaults.PBP,
+      ADD: Array.isArray(parsed.ADD) ? normalizeBelanjaItems("ADD", parsed.ADD) : defaults.ADD,
+      DDS: Array.isArray(parsed.DDS) ? normalizeBelanjaItems("DDS", parsed.DDS) : defaults.DDS,
+      PBH: Array.isArray(parsed.PBH) ? normalizeBelanjaItems("PBH", parsed.PBH) : defaults.PBH,
+      PBK: Array.isArray(parsed.PBK) ? normalizeBelanjaItems("PBK", parsed.PBK) : defaults.PBK,
+      PBP: Array.isArray(parsed.PBP) ? normalizeBelanjaItems("PBP", parsed.PBP) : defaults.PBP,
     };
   } catch {
     return defaults;
@@ -656,9 +656,9 @@ export function loadRkkdSectionItems<T>(storageKey: string, fallback: T[]): T[] 
   if (typeof window === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(storageKey);
-    if (!raw) return fallback;
+    if (raw === null) return fallback;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+    return Array.isArray(parsed) ? parsed : fallback;
   } catch {
     return fallback;
   }

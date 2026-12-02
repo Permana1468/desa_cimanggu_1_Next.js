@@ -25,6 +25,7 @@ import {
   type PerencanaanAnnualArchive,
 } from "@/lib/perencanaanArchiveStore";
 import type { RkkdSourceKey } from "@/lib/rkkdStore";
+import { CloudSyncIndicator } from "./CloudSyncIndicator";
 
 const SOURCE_LABELS: Record<RkkdSourceKey, string> = {
   ADD: "ADD (Alokasi Dana Desa)",
@@ -53,9 +54,11 @@ export function RekapanTahunanTab({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     refreshState();
     window.addEventListener("rkkd_pagu_updated", refreshState);
+    window.addEventListener("perencanaan-cloud-synced", refreshState);
     window.addEventListener("storage", refreshState);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", refreshState);
+      window.removeEventListener("perencanaan-cloud-synced", refreshState);
       window.removeEventListener("storage", refreshState);
     };
   }, [refreshState]);
@@ -140,6 +143,7 @@ export function RekapanTahunanTab({ onBack }: { onBack?: () => void }) {
               </p>
             </div>
           </div>
+          <CloudSyncIndicator className="self-start sm:self-center shrink-0" />
         </div>
       </div>
 

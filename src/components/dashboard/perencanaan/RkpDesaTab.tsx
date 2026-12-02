@@ -24,6 +24,7 @@ import {
   type PolaPelaksanaan,
 } from "@/lib/rkkdStore";
 import { SafePrintPortal } from "./SafePrintPortal";
+import { CloudSyncIndicator } from "./CloudSyncIndicator";
 
 const RkpUmumTab = dynamic(() => import("./RkpUmumTab").then((m) => m.RkpUmumTab), {
   loading: () => (
@@ -121,9 +122,11 @@ export function RkpDesaTab() {
     loadFromStore();
     const onSync = () => loadFromStore();
     window.addEventListener("rkkd_pagu_updated", onSync);
+    window.addEventListener("perencanaan-cloud-synced", onSync);
     window.addEventListener("storage", onSync);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", onSync);
+      window.removeEventListener("perencanaan-cloud-synced", onSync);
       window.removeEventListener("storage", onSync);
     };
   }, [loadFromStore]);
@@ -453,9 +456,9 @@ export function RkpDesaTab() {
             <Table size={14} /> Format 2: RKP Umum + SDGs (14 Kolom)
           </button>
         </div>
-        <span className="text-[11px] font-bold text-emerald-700 px-3">
-          Tersinkron Otomatis dengan 5 Sumber RKKD
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <CloudSyncIndicator />
+        </div>
       </div>
 
       {rkpFormat === "umum" ? (

@@ -33,14 +33,18 @@ const RAW_SECTION_KEYS = [
   "rkkd_items_add_v1",
   "rkkd_items_dd_v1",
   "rkkd_items_bhprd_v1",
+  "rkkd_items_bhprd_v2",
   "rkkd_items_bankeu_v1",
   "rkkd_items_banprov_v1",
+  "rkp_desa_extra_items_v1",
+  "rkp_desa_overrides_v1",
+  "rkp_desa_header_v1",
+  "rkp_umum_overrides_v1",
+  "rkp_umum_meta_v1",
   "apbdes_pendapatan_list_v1",
   "apbdes_belanja_list_v1",
   "apbdes_pembiayaan_list_v1",
   "apbdes_kop_header_v1",
-  "rkp_umum_overrides_v1",
-  "rkp_umum_meta_v1",
 ];
 
 export function computeLiveWorkspaceSummary() {

@@ -1,6 +1,6 @@
 /**
- * Sinkronisasi Real-Time Modul Perencanaan (RKKD, RKP, APBDes, Rekapan Tahunan)
- * antara browser (localStorage cache) dan PostgreSQL (Supabase) via Prisma SystemSetting.
+ * Sinkronisasi Real-Time Modul Perencanaan (RKKD, RKP, APBDes, RAB, Rekapan Tahunan)
+ * antara browser cache dan database PostgreSQL server.
  */
 
 export const PERENCANAAN_SYNC_KEYS = [
@@ -22,6 +22,11 @@ export const PERENCANAAN_SYNC_KEYS = [
   "apbdes_pembiayaan_list_v1",
   "apbdes_kop_header_v1",
   "perencanaan_annual_archives_v1",
+  "cyberplan_ahsp_list_v2",
+  "cyberplan_progress_projects_v1",
+  "ssh_sk_meta_config",
+  "musrenbang_undangan_list_v1",
+  "musrenbang_kadus_proposals_v1",
 ] as const;
 
 export type PerencanaanSyncKey = (typeof PERENCANAAN_SYNC_KEYS)[number];
@@ -31,16 +36,30 @@ export type CloudSyncState = "idle" | "syncing" | "synced" | "error";
 
 export interface CloudSyncStatusDetail {
   state: CloudSyncState;
+  hasPending: boolean;
   updatedAt: string | null;
   error?: string;
+}
+
+export function isPerencanaanSynced(detail: CloudSyncStatusDetail): boolean {
+  return detail.state === "synced" && !detail.hasPending;
 }
 
 let isApplyingCloudSync = false;
 let hookInstalled = false;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let inFlightPush: Promise<CloudSyncStatusDetail> | null = null;
-let inFlightPull: Promise<{ changed: boolean; seededFromLocal: boolean; updatedAt: string | null }> | null = null;
-let lastStatus: CloudSyncStatusDetail = { state: "idle", updatedAt: null };
+let inFlightPull: Promise<{
+  changed: boolean;
+  seededFromLocal: boolean;
+  updatedAt: string | null;
+}> | null = null;
+let localMutationEpoch = 0;
+let lastStatus: CloudSyncStatusDetail = {
+  state: "idle",
+  hasPending: false,
+  updatedAt: null,
+};
 
 function emitSyncStatus(detail: CloudSyncStatusDetail) {
   lastStatus = detail;
@@ -70,8 +89,8 @@ export function collectLocalPerencanaanPayload(): Record<string, string> {
 }
 
 /**
- * Menerapkan data dari Supabase ke localStorage tanpa memicu echo push balik.
- * Mengembalikan true jika ada nilai yang berubah di localStorage.
+ * Menerapkan data dari server database ke localStorage tanpa memicu echo push balik.
+ * Mengembalikan true jika ada nilai yang berubah.
  */
 export function applyCloudDataToLocalStorage(data: Record<string, string | null>): boolean {
   if (typeof window === "undefined") return false;
@@ -93,18 +112,19 @@ export function applyCloudDataToLocalStorage(data: Record<string, string | null>
   }
 
   if (changed) {
-    window.dispatchEvent(new Event("rkkd-pagu-updated"));
-    window.dispatchEvent(new Event("rkkd-belanja-updated"));
+    // Gunakan event underscore agar cocok dengan semua komponen RKKD/RKP/APBDes
+    window.dispatchEvent(new Event("rkkd_pagu_updated"));
     window.dispatchEvent(new Event("perencanaan-cloud-synced"));
   }
   return changed;
 }
 
 export async function pushPerencanaanToCloud(
-  mode: "merge" | "replace" = "merge"
+  mode: "merge" | "replace" = "merge",
+  keepalive = false
 ): Promise<CloudSyncStatusDetail> {
   if (typeof window === "undefined") {
-    return { state: "idle", updatedAt: null };
+    return { state: "idle", hasPending: false, updatedAt: null };
   }
   if (inFlightPush) return inFlightPush;
 
@@ -113,7 +133,8 @@ export async function pushPerencanaanToCloud(
     return lastStatus;
   }
 
-  emitSyncStatus({ state: "syncing", updatedAt: lastStatus.updatedAt });
+  const pushEpoch = localMutationEpoch;
+  emitSyncStatus({ state: "syncing", hasPending: true, updatedAt: lastStatus.updatedAt });
 
   inFlightPush = (async () => {
     try {
@@ -121,11 +142,13 @@ export async function pushPerencanaanToCloud(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ data, mode }),
+        keepalive,
       });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         const detail: CloudSyncStatusDetail = {
           state: "error",
+          hasPending: true,
           updatedAt: lastStatus.updatedAt,
           error: errJson?.error || `HTTP ${res.status}`,
         };
@@ -133,8 +156,10 @@ export async function pushPerencanaanToCloud(
         return detail;
       }
       const json = await res.json();
+      const stillDirty = localMutationEpoch !== pushEpoch || debounceTimer !== null;
       const detail: CloudSyncStatusDetail = {
-        state: "synced",
+        state: stillDirty ? "syncing" : "synced",
+        hasPending: stillDirty,
         updatedAt: json?.updatedAt || new Date().toISOString(),
       };
       emitSyncStatus(detail);
@@ -142,8 +167,9 @@ export async function pushPerencanaanToCloud(
     } catch (err: any) {
       const detail: CloudSyncStatusDetail = {
         state: "error",
+        hasPending: true,
         updatedAt: lastStatus.updatedAt,
-        error: err?.message || "Network error",
+        error: err?.message || "Koneksi terputus",
       };
       emitSyncStatus(detail);
       return detail;
@@ -155,8 +181,14 @@ export async function pushPerencanaanToCloud(
   return inFlightPush;
 }
 
-export function schedulePerencanaanCloudPush(delayMs = 800) {
+export function schedulePerencanaanCloudPush(delayMs = 700) {
   if (typeof window === "undefined" || isApplyingCloudSync) return;
+  localMutationEpoch += 1;
+  emitSyncStatus({
+    state: "syncing",
+    hasPending: true,
+    updatedAt: lastStatus.updatedAt,
+  });
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     debounceTimer = null;
@@ -165,9 +197,9 @@ export function schedulePerencanaanCloudPush(delayMs = 800) {
 }
 
 /**
- * Mengambil snapshot terbaru dari Supabase.
- * Jika Supabase belum memiliki record sama sekali namun browser lokal sudah punya data,
- * otomatis mengunggah data lokal ke Supabase sebagai seed awal.
+ * Mengambil snapshot terbaru dari database server.
+ * Jika database belum memiliki record sama sekali namun browser lokal sudah punya data,
+ * otomatis mengunggah data lokal ke database sebagai seed awal.
  */
 export async function syncPerencanaanFromCloud(): Promise<{
   changed: boolean;
@@ -182,7 +214,7 @@ export async function syncPerencanaanFromCloud(): Promise<{
   }
   if (inFlightPull) return inFlightPull;
 
-  emitSyncStatus({ state: "syncing", updatedAt: lastStatus.updatedAt });
+  const pullStartEpoch = localMutationEpoch;
 
   inFlightPull = (async () => {
     try {
@@ -190,6 +222,7 @@ export async function syncPerencanaanFromCloud(): Promise<{
       if (!res.ok) {
         emitSyncStatus({
           state: "error",
+          hasPending: true,
           updatedAt: lastStatus.updatedAt,
           error: `HTTP ${res.status}`,
         });
@@ -197,6 +230,12 @@ export async function syncPerencanaanFromCloud(): Promise<{
       }
 
       const json = await res.json();
+
+      // Jangan timpa perubahan lokal yang terjadi saat request pull sedang berjalan
+      if (debounceTimer || inFlightPush || localMutationEpoch !== pullStartEpoch) {
+        return { changed: false, seededFromLocal: false, updatedAt: lastStatus.updatedAt };
+      }
+
       const exists = Boolean(json?.exists);
       const cloudData = (json?.data && typeof json.data === "object" ? json.data : {}) as Record<
         string,
@@ -209,19 +248,20 @@ export async function syncPerencanaanFromCloud(): Promise<{
           const pushed = await pushPerencanaanToCloud("replace");
           return { changed: false, seededFromLocal: true, updatedAt: pushed.updatedAt };
         }
-        emitSyncStatus({ state: "synced", updatedAt: json?.updatedAt || null });
+        emitSyncStatus({ state: "synced", hasPending: false, updatedAt: json?.updatedAt || null });
         return { changed: false, seededFromLocal: false, updatedAt: json?.updatedAt || null };
       }
 
       const changed = applyCloudDataToLocalStorage(cloudData);
       const updatedAt = json?.updatedAt || null;
-      emitSyncStatus({ state: "synced", updatedAt });
+      emitSyncStatus({ state: "synced", hasPending: false, updatedAt });
       return { changed, seededFromLocal: false, updatedAt };
     } catch (err: any) {
       emitSyncStatus({
         state: "error",
+        hasPending: true,
         updatedAt: lastStatus.updatedAt,
-        error: err?.message || "Network error",
+        error: err?.message || "Koneksi terputus",
       });
       return { changed: false, seededFromLocal: false, updatedAt: null };
     } finally {
@@ -233,9 +273,8 @@ export async function syncPerencanaanFromCloud(): Promise<{
 }
 
 /**
- * Memasang hook ringan pada Storage.prototype.setItem (idempoten) sehingga
- * setiap perubahan pada key PERENCANAAN_SYNC_KEYS di RKKD/RKP/APBDes otomatis
- * ter-push ke PostgreSQL (Supabase) tanpa perlu mengubah seluruh komponen.
+ * Memasang hook pada Storage.prototype.setItem, cross-tab storage listener, serta
+ * flush otomatis saat tab ditutup/refresh agar tidak ada perubahan yang hilang.
  */
 export function installPerencanaanStorageHook() {
   if (typeof window === "undefined" || hookInstalled) return;
@@ -243,10 +282,39 @@ export function installPerencanaanStorageHook() {
 
   const originalSetItem = window.Storage.prototype.setItem;
   window.Storage.prototype.setItem = function (key: string, value: string) {
+    const prev = this === window.localStorage ? window.localStorage.getItem(key) : null;
     originalSetItem.call(this, key, value);
-    if (this === window.localStorage && !isApplyingCloudSync && SYNC_KEYS_SET.has(key)) {
-      schedulePerencanaanCloudPush(800);
+    if (
+      this === window.localStorage &&
+      !isApplyingCloudSync &&
+      SYNC_KEYS_SET.has(key) &&
+      prev !== value
+    ) {
+      schedulePerencanaanCloudPush(700);
     }
   };
-}
 
+  // Sinkronisasi instan antar-tab di origin yang sama
+  window.addEventListener("storage", (e) => {
+    if (e.key && SYNC_KEYS_SET.has(e.key)) {
+      window.dispatchEvent(new Event("rkkd_pagu_updated"));
+      window.dispatchEvent(new Event("perencanaan-cloud-synced"));
+    }
+  });
+
+  // Flush pending changes jika pengguna langsung tutup/refresh tab sebelum 700ms
+  const flushPending = () => {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      void pushPerencanaanToCloud("merge", true);
+    }
+  };
+
+  window.addEventListener("pagehide", flushPending);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flushPending();
+    }
+  });
+}
