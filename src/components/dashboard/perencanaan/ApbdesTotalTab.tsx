@@ -19,7 +19,13 @@ import {
   Eye,
   Table,
   Settings,
-  RefreshCw
+  RefreshCw,
+  BarChart3,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
+  ZoomIn,
+  ZoomOut
 } from "lucide-react";
 import { 
   getSavedKodeRekeningList, 
@@ -37,6 +43,7 @@ import {
 } from "@/lib/perencanaanCloudSync";
 import { CloudSyncIndicator } from "./CloudSyncIndicator";
 import { SafePrintPortal } from "./SafePrintPortal";
+import { ApbdesInfografisView } from "./ApbdesInfografisView";
 
 export interface PendapatanApbdes {
   id: string;
@@ -228,8 +235,11 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilterCategory, setActiveFilterCategory] = useState<string>("ALL");
 
-  // View Mode Switcher
-  const [viewMode, setViewMode] = useState<"table" | "preview">("table");
+  // View Mode Switcher (Default: Infografis untuk acuan presentasi)
+  const [viewMode, setViewMode] = useState<"infografis" | "table" | "preview">("infografis");
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState(100);
+  const [showKopForm, setShowKopForm] = useState(false);
 
   // Modal State for Add Belanja
   const [isAddBelanjaModalOpen, setIsAddBelanjaModalOpen] = useState(false);
@@ -587,7 +597,15 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     }
   };
 
-  // Direct Print Handler
+  useEffect(() => {
+    if (!isPreviewFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPreviewFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPreviewFullscreen]);
+
   const handleDirectPrint = () => {
     window.print();
   };
@@ -1000,122 +1018,153 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       </div>
 
       {/* ------------------------------------------------------------- */}
-      {/* 2. FORM INPUT METADATA KOP & PERATURAN DESA (PERSIS GAMBAR 1) */}
+      {/* 2. TOOLBAR UTAMA & PEMILIH TAMPILAN (INFOGRAFIS / TABEL / PREVIEW) */}
       {/* ------------------------------------------------------------- */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm no-print space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-extrabold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-2">
-            <Edit3 size={16} className="text-emerald-600" /> Form Input Header Kop Peraturan Desa & Lampiran
-          </h4>
-          <CloudSyncIndicator />
-        </div>
+      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/70 shadow-sm no-print space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
+                <FileSpreadsheet className="text-emerald-600" size={20} /> Konsolidasi APBDes TA {kopHeaderData.tahunAnggaran}
+              </h3>
+              <CloudSyncIndicator />
+            </div>
+            <p className="text-slate-500 text-xs mt-0.5 font-medium">
+              Desa {kopHeaderData.namaDesa} • Perdes No. {kopHeaderData.nomorPerdes} Tahun {kopHeaderData.tahunPerdes}
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Nomor Peraturan Desa</label>
-            <input
-              type="text"
-              value={kopHeaderData.nomorPerdes}
-              onChange={(e) => setKopHeaderData({ ...kopHeaderData, nomorPerdes: e.target.value })}
-              placeholder="Contoh: 6"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Tahun Perdes</label>
-            <input
-              type="text"
-              value={kopHeaderData.tahunPerdes}
-              onChange={(e) => setKopHeaderData({ ...kopHeaderData, tahunPerdes: e.target.value })}
-              placeholder="Contoh: 2025"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Tahun Anggaran APBDes</label>
-            <input
-              type="text"
-              value={kopHeaderData.tahunAnggaran}
-              onChange={(e) => setKopHeaderData({ ...kopHeaderData, tahunAnggaran: e.target.value })}
-              placeholder="Contoh: 2026"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Nama Desa</label>
-            <input
-              type="text"
-              value={kopHeaderData.namaDesa}
-              onChange={(e) => setKopHeaderData({ ...kopHeaderData, namaDesa: e.target.value })}
-              placeholder="Contoh: CIMANGGU I"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* View Switcher Pills */}
+            <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setViewMode("infografis")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === "infografis"
+                    ? "bg-slate-900 text-white shadow-sm font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <BarChart3 size={15} /> Infografis
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === "table"
+                    ? "bg-white text-slate-900 shadow-sm font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Table size={15} /> Tabel Data
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("preview")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  viewMode === "preview"
+                    ? "bg-emerald-600 text-white shadow-sm font-extrabold"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Eye size={15} /> Preview Dokumen
+              </button>
+            </div>
 
-      {/* ------------------------------------------------------------- */}
-      {/* 3. ACTION TOOLBAR WITH VIEW SWITCHER                           */}
-      {/* ------------------------------------------------------------- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-[2.5rem] border border-slate-200/60 shadow-sm no-print">
-        <div>
-          <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
-            <FileSpreadsheet className="text-emerald-600" size={20} /> Konsolidasi Laporan APBDes Tahun {kopHeaderData.tahunAnggaran}
-          </h3>
-          <p className="text-slate-500 text-xs mt-0.5 font-medium">
-            Tabel Manajemen Data APBDes Desa {kopHeaderData.namaDesa} (Format Lampiran 1 Peraturan Desa).
-          </p>
-        </div>
+            {viewMode === "preview" && (
+              <button
+                type="button"
+                onClick={() => setIsPreviewFullscreen(true)}
+                className="px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                title="Buka Preview Dokumen Layar Penuh"
+              >
+                <Maximize2 size={14} /> Full Screen
+              </button>
+            )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* View Switcher Pills */}
-          <div className="flex items-center bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
             <button
-              onClick={() => setViewMode("table")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-                viewMode === "table"
-                  ? "bg-white text-slate-900 shadow-sm font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              type="button"
+              onClick={() => setShowKopForm((prev) => !prev)}
+              className="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <Table size={15} /> Tabel Inputan Data APBDes
+              <Edit3 size={14} className="text-emerald-600" />
+              <span>Kop Perdes</span>
+              <ChevronDown size={14} className={`transition-transform ${showKopForm ? "rotate-180" : ""}`} />
             </button>
+
             <button
-              onClick={() => setViewMode("preview")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
-                viewMode === "preview"
-                  ? "bg-emerald-600 text-white shadow-sm font-extrabold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
+              type="button"
+              onClick={() => setIsAddBelanjaModalOpen(true)}
+              className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
             >
-              <Eye size={15} /> Preview Dokumen SiskeuDes (F4)
+              <Plus size={15} /> Tambah Belanja
+            </button>
+
+            <button
+              type="button"
+              onClick={handleVerifyCppEngine}
+              disabled={verifyingCpp}
+              className="px-3.5 py-2 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              <Calculator size={14} /> {verifyingCpp ? "Menghitung..." : "Verifikasi"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDirectPrint}
+              className="px-4 py-2 rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+            >
+              <Printer size={15} /> Cetak
             </button>
           </div>
-
-          <button
-            onClick={() => setIsAddBelanjaModalOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
-          >
-            <Plus size={16} /> Tambah Item Belanja
-          </button>
-
-          {/* Verifikasi C++ Native Engine Button */}
-          <button
-            onClick={handleVerifyCppEngine}
-            disabled={verifyingCpp}
-            className="px-4 py-2.5 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-extrabold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-50"
-          >
-            <Calculator size={15} /> {verifyingCpp ? "Menghitung..." : "Verifikasi C++ Engine"}
-          </button>
-
-          {/* Direct Print Button */}
-          <button
-            onClick={handleDirectPrint}
-            className="px-5 py-2.5 rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-extrabold flex items-center gap-2 transition-all shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer"
-          >
-            <Printer size={16} /> Cetak
-          </button>
         </div>
+
+        {/* Collapsible Form Input Kop Peraturan Desa */}
+        {showKopForm && (
+          <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs animate-in fade-in duration-150">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Nomor Peraturan Desa</label>
+              <input
+                type="text"
+                value={kopHeaderData.nomorPerdes}
+                onChange={(e) => setKopHeaderData({ ...kopHeaderData, nomorPerdes: e.target.value })}
+                placeholder="Contoh: 6"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Tahun Perdes</label>
+              <input
+                type="text"
+                value={kopHeaderData.tahunPerdes}
+                onChange={(e) => setKopHeaderData({ ...kopHeaderData, tahunPerdes: e.target.value })}
+                placeholder="Contoh: 2025"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Tahun Anggaran APBDes</label>
+              <input
+                type="text"
+                value={kopHeaderData.tahunAnggaran}
+                onChange={(e) => setKopHeaderData({ ...kopHeaderData, tahunAnggaran: e.target.value })}
+                placeholder="Contoh: 2026"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Nama Desa</label>
+              <input
+                type="text"
+                value={kopHeaderData.namaDesa}
+                onChange={(e) => setKopHeaderData({ ...kopHeaderData, namaDesa: e.target.value })}
+                placeholder="Contoh: CIMANGGU I"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {cppAuditResult && (
@@ -1138,9 +1187,25 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 4. INTERACTIVE VIEW CONTENT (TABLE vs PREVIEW)               */}
+      {/* 4. INTERACTIVE VIEW CONTENT (INFOGRAFIS / TABLE / PREVIEW)    */}
       {/* ------------------------------------------------------------- */}
-      {viewMode === "table" ? (
+      {viewMode === "infografis" ? (
+        <ApbdesInfografisView
+          pendapatanList={pendapatanList}
+          belanjaList={belanjaList}
+          pembiayaanList={pembiayaanList}
+          totalPendapatan={totalAnggaranPendapatan}
+          totalBelanja={totalAnggaranBelanja}
+          surplusDefisit={surplusDefisitAnggaran}
+          silpaBerjalan={silpaTahunBerjalan}
+          kopHeaderData={kopHeaderData}
+          onOpenTable={() => setViewMode("table")}
+          onOpenFullscreenPreview={() => {
+            setViewMode("preview");
+            setIsPreviewFullscreen(true);
+          }}
+        />
+      ) : viewMode === "table" ? (
         <div className="bg-white rounded-[2.5rem] border border-slate-200/80 shadow-sm overflow-hidden no-print">
           {/* Table Filters & Search */}
           <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-50/50">
@@ -1322,22 +1387,136 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           </div>
         </div>
       ) : (
-        /* INLINE DOCUMENT PREVIEW LIKE RKKD SECTION (PERSIS GAMBAR 1) */
-        <div className="bg-slate-200/80 p-4 md:p-8 rounded-[2.5rem] border border-slate-300 shadow-inner flex justify-center no-print overflow-x-auto">
-          <div className="bg-white text-black p-[10mm] rounded-sm shadow-2xl border border-slate-300 w-[215.9mm] min-h-[330mm] font-serif text-[8pt] leading-snug shrink-0 box-border my-2">
-            {/* HEADER RESMI LAMPIRAN PERDES (PERSIS GAMBAR 1) */}
-            {renderOfficialSiskeudesHeader()}
+        /* INLINE DOCUMENT PREVIEW + FULLSCREEN TRIGGER */
+        <div className="bg-slate-200/80 p-4 md:p-6 rounded-[2.5rem] border border-slate-300 shadow-inner no-print space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white/90 px-4 py-2.5 rounded-2xl border border-slate-200">
+            <span className="text-xs font-black text-slate-800 flex items-center gap-2">
+              <Eye size={15} className="text-emerald-600" /> Preview Dokumen Resmi APBDes (Kertas F4 Portrait)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.max(60, z - 10))}
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                title="Perkecil"
+              >
+                <ZoomOut size={14} />
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-700 min-w-[44px] text-center">
+                {previewZoom}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.min(140, z + 10))}
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                title="Perbesar"
+              >
+                <ZoomIn size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPreviewFullscreen(true)}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Maximize2 size={14} /> Full Screen
+              </button>
+              <button
+                type="button"
+                onClick={handleDirectPrint}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer size={14} /> Cetak
+              </button>
+            </div>
+          </div>
 
-            {/* TABLE RESMI SISKEUDES PER FORMAT LAMPIRAN 1 (5 KOLOM, TANPA REALISASI) */}
-            {renderOfficialSiskeudesDocumentTable()}
+          <div className="flex justify-center overflow-x-auto py-2">
+            <div
+              className="bg-white text-black p-[10mm] rounded-sm shadow-2xl border border-slate-300 w-[215.9mm] min-h-[330mm] font-serif text-[8pt] leading-snug shrink-0 box-border origin-top transition-transform"
+              style={{ transform: `scale(${previewZoom / 100})` }}
+            >
+              {renderOfficialSiskeudesHeader()}
+              {renderOfficialSiskeudesDocumentTable()}
+              <div className="mt-8 flex justify-end text-center font-bold text-[9pt]">
+                <div className="w-64 space-y-1 font-serif">
+                  <div>{kopHeaderData.kabupaten.toUpperCase()}, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
+                  <div>KEPALA DESA {kopHeaderData.namaDesa.toUpperCase()}</div>
+                  <div className="h-16"></div>
+                  <div className="underline uppercase font-extrabold">{kopHeaderData.namaKepalaDesa.toUpperCase()}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-            {/* SIGNATURE BLOCK */}
-            <div className="mt-8 flex justify-end text-center font-bold text-[9pt]">
-              <div className="w-64 space-y-1 font-serif">
-                <div>{kopHeaderData.kabupaten.toUpperCase()}, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
-                <div>KEPALA DESA {kopHeaderData.namaDesa.toUpperCase()}</div>
-                <div className="h-16"></div>
-                <div className="underline uppercase font-extrabold">{kopHeaderData.namaKepalaDesa.toUpperCase()}</div>
+      {/* FULLSCREEN PREVIEW MODAL OVERLAY */}
+      {isPreviewFullscreen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col no-print">
+          <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-white">
+            <div className="flex items-center gap-3">
+              <Eye size={18} className="text-emerald-400" />
+              <div>
+                <h4 className="text-sm font-black tracking-tight">
+                  Preview Layar Penuh — APBDes TA {kopHeaderData.tahunAnggaran} ({kopHeaderData.namaDesa})
+                </h4>
+                <p className="text-[10px] text-slate-400">
+                  Tekan ESC atau klik Tutup Full Screen untuk kembali
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.max(60, z - 10))}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                title="Perkecil"
+              >
+                <ZoomOut size={15} />
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-200 min-w-[46px] text-center">
+                {previewZoom}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.min(150, z + 10))}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                title="Perbesar"
+              >
+                <ZoomIn size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={handleDirectPrint}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer size={15} /> Cetak
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPreviewFullscreen(false)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <Minimize2 size={15} /> Tutup Full Screen
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+            <div
+              className="bg-white text-black p-[10mm] rounded-sm shadow-2xl border border-slate-400 w-[215.9mm] min-h-[330mm] font-serif text-[8pt] leading-snug shrink-0 box-border origin-top transition-transform"
+              style={{ transform: `scale(${previewZoom / 100})` }}
+            >
+              {renderOfficialSiskeudesHeader()}
+              {renderOfficialSiskeudesDocumentTable()}
+              <div className="mt-8 flex justify-end text-center font-bold text-[9pt]">
+                <div className="w-64 space-y-1 font-serif">
+                  <div>{kopHeaderData.kabupaten.toUpperCase()}, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
+                  <div>KEPALA DESA {kopHeaderData.namaDesa.toUpperCase()}</div>
+                  <div className="h-16"></div>
+                  <div className="underline uppercase font-extrabold">{kopHeaderData.namaKepalaDesa.toUpperCase()}</div>
+                </div>
               </div>
             </div>
           </div>
