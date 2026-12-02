@@ -20,9 +20,18 @@ import {
   Clock, 
   Sparkles,
   Download,
-  AlertCircle
+  AlertCircle,
+  Cloud,
+  RefreshCw
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import {
+  installPerencanaanStorageHook,
+  syncPerencanaanFromCloud,
+  pushPerencanaanToCloud,
+  getLastPerencanaanSyncStatus,
+  type CloudSyncStatusDetail,
+} from "@/lib/perencanaanCloudSync";
 
 const TabLoader = () => (
   <div className="py-16 text-center text-xs font-bold text-slate-400 animate-pulse">
@@ -143,12 +152,38 @@ export function CyberPlanRkkdTab({
   onBack?: () => void 
 }) {
   const [activeSubTab, setActiveSubTab] = useState<RkkdSubFeature>(defaultTab);
+  const [cloudRevision, setCloudRevision] = useState(0);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatusDetail>(() =>
+    getLastPerencanaanSyncStatus()
+  );
 
   useEffect(() => {
     if (defaultTab) {
       setActiveSubTab(defaultTab);
     }
   }, [defaultTab]);
+
+  useEffect(() => {
+    installPerencanaanStorageHook();
+    const onStatus = (e: Event) => {
+      const detail = (e as CustomEvent<CloudSyncStatusDetail>).detail;
+      if (detail) setCloudStatus(detail);
+    };
+    const onSynced = () => {
+      setCloudRevision((r) => r + 1);
+    };
+    window.addEventListener("perencanaan-cloud-status", onStatus);
+    window.addEventListener("perencanaan-cloud-synced", onSynced);
+
+    if (getLastPerencanaanSyncStatus().state === "idle") {
+      void syncPerencanaanFromCloud();
+    }
+
+    return () => {
+      window.removeEventListener("perencanaan-cloud-status", onStatus);
+      window.removeEventListener("perencanaan-cloud-synced", onSynced);
+    };
+  }, []);
   const [activities, setActivities] = useState<RkkdActivityItem[]>(initialActivities);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -315,30 +350,58 @@ export function CyberPlanRkkdTab({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center gap-1.5">
               <CheckCircle2 size={15} />
               <span>Sinkronisasi Real-Time Aktif</span>
             </span>
+            <button
+              type="button"
+              onClick={() => void pushPerencanaanToCloud("replace")}
+              disabled={cloudStatus.state === "syncing"}
+              title="Kirim seluruh data RKKD/RKP/APBDes dari browser ini ke PostgreSQL (Supabase)"
+              className={`px-3.5 py-2 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 ${
+                cloudStatus.state === "error"
+                  ? "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100"
+                  : cloudStatus.state === "syncing"
+                  ? "bg-blue-50 border-blue-200 text-blue-700"
+                  : "bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100"
+              }`}
+            >
+              {cloudStatus.state === "syncing" ? (
+                <RefreshCw size={14} className="animate-spin" />
+              ) : (
+                <Cloud size={14} />
+              )}
+              <span>
+                {cloudStatus.state === "syncing"
+                  ? "Menyimpan ke Supabase..."
+                  : cloudStatus.state === "error"
+                  ? "Gagal Sync (Klik Ulang)"
+                  : cloudStatus.state === "synced"
+                  ? "Tersinkron Supabase • Sync Ulang"
+                  : "Sync ke Supabase"}
+              </span>
+            </button>
           </div>
         </div>
       </div>
 
       {/* CONTENT BASED ON SUB-TAB: RKP DESA / APBDES VS RKKD SPECIFIC TABS */}
       {activeSubTab === "rkp-desa" ? (
-        <RkpDesaTab />
+        <RkpDesaTab key={`rkp-desa-${cloudRevision}`} />
       ) : activeSubTab === "apbdes" ? (
-        <ApbdesTotalTab rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
+        <ApbdesTotalTab key={`apbdes-${cloudRevision}`} rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
       ) : activeSubTab === "rkkd-add" ? (
-        <RkkdAddSection />
+        <RkkdAddSection key={`rkkd-add-${cloudRevision}`} />
       ) : activeSubTab === "rkkd-dd" ? (
-        <RkkdDdSection />
+        <RkkdDdSection key={`rkkd-dd-${cloudRevision}`} />
       ) : activeSubTab === "rkkd-bhprd" ? (
-        <RkkdBhprdSection />
+        <RkkdBhprdSection key={`rkkd-bhprd-${cloudRevision}`} />
       ) : activeSubTab === "rkkd-bankeu" ? (
-        <RkkdBankeuSection />
+        <RkkdBankeuSection key={`rkkd-bankeu-${cloudRevision}`} />
       ) : (
-        <RkkdBanprovSection />
+        <RkkdBanprovSection key={`rkkd-banprov-${cloudRevision}`} />
       )}
     </div>
   );

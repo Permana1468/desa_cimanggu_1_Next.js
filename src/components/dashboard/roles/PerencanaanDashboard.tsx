@@ -25,6 +25,10 @@ import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getRealtimeSystemHealth } from "@/actions/systemMonitor";
 import { getRkkdTotalSummary } from "@/lib/rkkdStore";
+import {
+  installPerencanaanStorageHook,
+  syncPerencanaanFromCloud,
+} from "@/lib/perencanaanCloudSync";
 import type { RkkdSubFeature } from "../perencanaan/CyberPlanRkkdTab";
 import type { MusrenbangSubFeature } from "../perencanaan/CyberPlanMusrenbangTab";
 
@@ -53,10 +57,21 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   const router = useRouter();
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(tabParam || "main");
+  const [cloudRevision, setCloudRevision] = useState(0);
 
   useEffect(() => {
     setActiveTab(tabParam || "main");
   }, [tabParam]);
+
+  useEffect(() => {
+    installPerencanaanStorageHook();
+    const onCloudSynced = () => setCloudRevision((r) => r + 1);
+    window.addEventListener("perencanaan-cloud-synced", onCloudSynced);
+    void syncPerencanaanFromCloud();
+    return () => {
+      window.removeEventListener("perencanaan-cloud-synced", onCloudSynced);
+    };
+  }, []);
 
   // Real-time states
   const [serverLoad, setServerLoad] = useState(24);
@@ -246,6 +261,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   if (tabParam === "rekapan-tahunan" || activeTab === "rekapan-tahunan") {
     return (
       <RekapanTahunanTab
+        key={`rekapan-tahunan-${cloudRevision}`}
         onBack={() => {
           setActiveTab("main");
           router.push("/dashboard?tab=overview", { scroll: false });
