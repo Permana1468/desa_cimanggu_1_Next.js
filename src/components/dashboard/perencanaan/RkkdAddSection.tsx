@@ -409,26 +409,37 @@ export function RkkdAddSection() {
 
             return (
               <React.Fragment key={cat}>
-                <tr className="bg-emerald-50 font-bold border-b border-black">
-                  <td className="border border-black p-1 text-center font-bold">{firstItem.bidangNo}</td>
-                  <td className="border border-black p-1 text-[8.5pt] uppercase font-bold">{firstItem.bidangName}</td>
-                  <td className="border border-black p-1 text-[8.5pt] font-semibold">{firstItem.subBidangName}</td>
-                  <td className="border border-black p-1 font-extrabold text-slate-900" colSpan={5}>
+                <tr className="bg-emerald-50 font-bold border-b border-black align-top">
+                  <td className="border border-black p-1 text-center font-black">
+                    {parseInt(firstItem.bidangNo || "1", 10) || 1}.
+                  </td>
+                  <td className="border border-black p-1 text-[8.5pt] uppercase font-bold text-left">
+                    {parseInt(firstItem.bidangNo || "1", 10) || 1}. {firstItem.bidangName.replace(/^BIDANG\s+/i, "")}
+                  </td>
+                  <td className="border border-black p-1 text-[8.5pt] font-semibold text-left">{firstItem.subBidangName}</td>
+                  <td className="border border-black p-1 font-extrabold text-slate-900 text-left" colSpan={5}>
                     {cat}
                   </td>
                   <td className="border border-black p-1 text-right font-mono font-bold">{formatRupiah(catTotal)}</td>
                 </tr>
 
-                {catItems.map((item) => {
+                {catItems.map((item, itemIdx) => {
                   const itemTotal = item.volCount * item.volMultiplier * item.satuanBiaya;
                   const tahap = itemTotal / 2;
+                  const bNum = parseInt(item.bidangNo || firstItem.bidangNo || "1", 10) || 1;
 
                   return (
-                    <tr key={item.id} className="border-b border-black h-[28px]">
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1 pl-4 font-medium">{item.namaKegiatan}</td>
+                    <tr key={item.id} className="border-b border-black h-[28px] align-top">
+                      <td className="border border-black p-1 text-center text-[8.5pt] font-semibold">
+                        {bNum}.{itemIdx + 1}
+                      </td>
+                      <td className="border border-black p-1 text-left text-[8pt] text-slate-700">
+                        {item.subBidangName}
+                      </td>
+                      <td className="border border-black p-1 text-center font-mono text-[8pt] font-bold">
+                        {item.kodeRekeningBelanja || "-"}
+                      </td>
+                      <td className="border border-black p-1 pl-3 font-medium">{item.namaKegiatan}</td>
                       <td className="border border-black p-1 text-center font-mono">
                         {item.volCount > 1 ? `${item.volCount} x ` : ""}{item.volMultiplier}
                       </td>

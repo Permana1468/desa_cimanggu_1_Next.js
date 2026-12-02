@@ -365,15 +365,52 @@ export function RkkdDdSection() {
           </tr>
         </thead>
         <tbody>
-          {items.map((item, idx) => (
-            <tr key={item.id} className="border-b border-black h-[24px]">
-              <td className="border border-black p-1 text-center font-bold">{idx + 1}</td>
-              <td className="border border-black p-1 pl-2 font-medium">{item.prasarana}</td>
-              <td className="border border-black p-1 text-center font-mono">{item.vol}</td>
-              <td className="border border-black p-1 text-center">{item.lokasi}</td>
-              <td className="border border-black p-1 text-right font-mono font-bold pr-2">{formatRupiah(item.anggaran)}</td>
-            </tr>
-          ))}
+          {(() => {
+            const enriched = items.map((item) => {
+              const auto = classifyRkkdToSiskeudes(item.prasarana, "DDS");
+              return {
+                ...item,
+                bidangNo: String(item.bidangNo || auto.bidangNo).padStart(2, "0"),
+                bidangName: item.bidangName || auto.bidangName,
+                subBidangName: item.subBidangName || auto.subBidangName,
+                kodeRekeningBelanja: item.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+              };
+            });
+            const bidangOrder = Array.from(new Set(enriched.map((i) => i.bidangNo))).sort();
+            return bidangOrder.map((bNo) => {
+              const bNum = parseInt(bNo, 10) || 2;
+              const grpItems = enriched.filter((i) => i.bidangNo === bNo);
+              const grpTotal = grpItems.reduce((a, b) => a + (b.anggaran || 0), 0);
+              const bName = grpItems[0]?.bidangName || `BIDANG ${bNum}`;
+              return (
+                <React.Fragment key={bNo}>
+                  <tr className="bg-emerald-50 font-extrabold border-b border-black">
+                    <td className="border border-black p-1 text-center font-black">{bNum}.</td>
+                    <td className="border border-black p-1 pl-2 uppercase text-left" colSpan={3}>
+                      {bNum}. {bName.replace(/^BIDANG\s+/i, "")}
+                    </td>
+                    <td className="border border-black p-1 text-right font-mono font-bold pr-2">
+                      {formatRupiah(grpTotal)}
+                    </td>
+                  </tr>
+                  {grpItems.map((item, idx) => (
+                    <tr key={item.id} className="border-b border-black h-[24px]">
+                      <td className="border border-black p-1 text-center font-bold">{bNum}.{idx + 1}</td>
+                      <td className="border border-black p-1 pl-2 font-medium">
+                        {item.prasarana}
+                        <span className="ml-1.5 text-[7.5pt] font-mono text-slate-600">
+                          [{item.kodeRekeningBelanja}]
+                        </span>
+                      </td>
+                      <td className="border border-black p-1 text-center font-mono">{item.vol}</td>
+                      <td className="border border-black p-1 text-center">{item.lokasi}</td>
+                      <td className="border border-black p-1 text-right font-mono font-bold pr-2">{formatRupiah(item.anggaran)}</td>
+                    </tr>
+                  ))}
+                </React.Fragment>
+              );
+            });
+          })()}
 
           <tr className="bg-emerald-600 text-white font-black text-[10.5pt] border-b border-black">
             <td className="border border-black p-2 text-center uppercase" colSpan={4}>
