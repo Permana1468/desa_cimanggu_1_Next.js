@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { VisualStats } from "@/components/master/VisualStatsWrapper";
 import { SystemHealthCacheManager } from "@/components/master/SystemHealthCacheManager";
+import { CloudQuotaCharts } from "@/components/master/CloudQuotaCharts";
 import { RefreshNodeButton } from "@/components/master/RefreshNodeButton";
 import { Suspense } from "react";
 
@@ -85,6 +86,9 @@ async function StatsContent({
 
             {/* CACHE GARBAGE COLLECTOR & REALTIME SYSTEM RESOURCE MANAGER */}
             <SystemHealthCacheManager initialData={systemHealth} />
+
+            {/* SUPABASE & VERCEL QUOTA / CAPACITY CHARTS */}
+            <CloudQuotaCharts />
 
             {/* ADVANCED CHARTS SECTION */}
             <VisualStats 

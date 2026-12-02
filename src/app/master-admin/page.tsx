@@ -5,6 +5,7 @@ import { MasterExecutiveDashboard } from "@/components/master/MasterExecutiveDas
 import { MasterInfrastructureStatus } from "@/components/master/MasterInfrastructureStatus";
 import { OverviewCharts } from "@/components/master/OverviewChartsWrapper";
 import { SystemHealthCacheManager } from "@/components/master/SystemHealthCacheManager";
+import { CloudQuotaCharts } from "@/components/master/CloudQuotaCharts";
 import { getMaintenanceSettings } from "@/lib/maintenanceService";
 
 export default async function MasterDashboardPage({ 
@@ -84,6 +85,9 @@ export default async function MasterDashboardPage({
 
       {/* 3. ANALYTICS CHARTS SECTION */}
       <OverviewCharts tenantId={tenantId} />
+
+      {/* 4. SUPABASE & VERCEL QUOTA / CAPACITY MONITOR */}
+      <CloudQuotaCharts />
     </div>
   );
 }

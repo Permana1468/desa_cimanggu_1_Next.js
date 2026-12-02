@@ -450,60 +450,60 @@ export function ServerCetakUsulanUhc({ data, onBack, isBundle }: { data: any; on
           {/* Hasil Verifikasi Section */}
           <div className="break-inside-avoid">
             <table className="w-full border-collapse border border-black mb-1 table-fixed">
-            <tbody>
-              <tr>
-                <td className="border border-black p-1 font-bold text-[10px]" style={{ width: "33%" }}>HASIL VERIFIKASI</td>
-                <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "SANGAT MISKIN"} /></td>
-                <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>SANGAT MISKIN</td>
-                <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "MISKIN"} /></td>
-                <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>MISKIN</td>
-                <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "RENTAN MISKIN"} /></td>
-                <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>RENTAN MISKIN</td>
-                <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "TIDAK MISKIN"} /></td>
-                <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>TIDAK MISKIN</td>
-              </tr>
-              <tr>
-                <td className="border border-black p-2 h-[50px] align-top text-[11px]" colSpan={9}>
-                  {data.keterangan || ""}
-                </td>
-              </tr>
-              <tr>
-                <td className="border border-black p-2 h-[40px] align-top text-[11px]" colSpan={9}>
-                  {data.rujukan ? (
-                    data.rujukan.startsWith("CUSTOM|") ? (
-                      <>
-                        <span className="font-bold uppercase">RUJUKAN : {data.rujukan.split("|")[1]}</span>
-                        <br />
-                        <span className="font-normal">{data.rujukan.split("|")[2]}</span>
-                      </>
+              <tbody>
+                <tr>
+                  <td className="border border-black p-1 font-bold text-[10px]" style={{ width: "33%" }}>HASIL VERIFIKASI</td>
+                  <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "SANGAT MISKIN"} /></td>
+                  <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>SANGAT MISKIN</td>
+                  <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "MISKIN"} /></td>
+                  <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>MISKIN</td>
+                  <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "RENTAN MISKIN"} /></td>
+                  <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>RENTAN MISKIN</td>
+                  <td className="border border-black p-1 text-center" style={{ width: "4%" }}><CheckMark condition={data.hasilVerifikasi === "TIDAK MISKIN"} /></td>
+                  <td className="border border-black p-1 text-[10px]" style={{ width: "12.75%" }}>TIDAK MISKIN</td>
+                </tr>
+                <tr>
+                  <td className="border border-black p-2 h-[50px] align-top text-[11px]" colSpan={9}>
+                    {data.keterangan || ""}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="border border-black p-2 h-[40px] align-top text-[11px]" colSpan={9}>
+                    {data.rujukan ? (
+                      data.rujukan.startsWith("CUSTOM|") ? (
+                        <>
+                          <span className="font-bold uppercase">RUJUKAN : {data.rujukan.split("|")[1]}</span>
+                          <br />
+                          <span className="font-normal">{data.rujukan.split("|")[2]}</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-bold uppercase">RUJUKAN : {data.rujukan}</span>
+                          {RUJUKAN_HOSPITALS[data.rujukan] && (
+                            <>
+                              <br />
+                              <span className="font-normal">{RUJUKAN_HOSPITALS[data.rujukan]}</span>
+                            </>
+                          )}
+                        </>
+                      )
                     ) : (
-                      <>
-                        <span className="font-bold uppercase">RUJUKAN : {data.rujukan}</span>
-                        {RUJUKAN_HOSPITALS[data.rujukan] && (
-                          <>
-                            <br />
-                            <span className="font-normal">{RUJUKAN_HOSPITALS[data.rujukan]}</span>
-                          </>
-                        )}
-                      </>
-                    )
-                  ) : (
-                    <span className="font-bold">RUJUKAN : -</span>
-                  )}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                      <span className="font-bold">RUJUKAN : -</span>
+                    )}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
 
-          {/* Signature */}
-          <div className="mt-8 flex justify-end">
-            <div className="text-center w-[200px]">
-              <p className="text-[12px] mb-1">Cimanggu I, {new Date(data.createdAt).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-              <p className="font-bold text-[12px] mb-[60px]">KASI KESEJAHTERAAN</p>
-              <p className="font-bold text-[12px] underline">( ABDUL AZIZ )</p>
+            {/* Signature */}
+            <div className="mt-8 flex justify-end">
+              <div className="text-center w-[200px]">
+                <p className="text-[12px] mb-1">Cimanggu I, {new Date(data.createdAt).toLocaleDateString("id-ID", { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p className="font-bold text-[12px] mb-[60px]">KASI KESEJAHTERAAN</p>
+                <p className="font-bold text-[12px] underline">( ABDUL AZIZ )</p>
+              </div>
             </div>
           </div>
-        </div>
         </div>
 
         {/* Halaman Lampiran Foto */}
@@ -515,9 +515,9 @@ export function ServerCetakUsulanUhc({ data, onBack, isBundle }: { data: any; on
                 FOTO TAMPAK DEPAN DAN KOORDINAT TEMPAT TINGGAL
               </div>
               <div className="flex-1 p-2 flex items-center justify-center bg-slate-50/50">
-              {data.fotoDepan ? <img src={data.fotoDepan} className="w-full h-full object-contain object-center" alt="Tampak Depan" /> : <div className="text-slate-400">Tidak ada foto</div>}
+                {data.fotoDepan ? <img src={data.fotoDepan} className="w-full h-full object-contain object-center" alt="Tampak Depan" /> : <div className="text-slate-400">Tidak ada foto</div>}
+              </div>
             </div>
-          </div>
           </div>
         )}
 

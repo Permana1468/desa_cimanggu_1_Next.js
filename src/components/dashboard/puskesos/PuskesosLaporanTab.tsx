@@ -2,17 +2,17 @@
 
 import { useState, useEffect } from "react";
 import { getPuskesosLaporanRekap } from "@/actions/puskesos";
-import { 
-  FileText, 
-  Printer, 
-  Download, 
-  Calendar, 
-  Search, 
-  CheckCircle2, 
-  Clock, 
-  HeartHandshake, 
-  ShieldCheck, 
-  Users, 
+import {
+  FileText,
+  Printer,
+  Download,
+  Calendar,
+  Search,
+  CheckCircle2,
+  Clock,
+  HeartHandshake,
+  ShieldCheck,
+  Users,
   RefreshCw,
   Building,
   UserCheck
@@ -125,6 +125,7 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
             onClick={handlePrint}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition-all"
           >
+            <Printer size={16} /> Cetak Laporan / LPJ Resmi
             <Printer size={16} /> Cetak
           </button>
         </div>
@@ -159,11 +160,10 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
             <button
               key={t.id}
               onClick={() => setSubTab(t.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                subTab === t.id
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${subTab === t.id
                   ? "bg-slate-900 text-white shadow-sm"
                   : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
+                }`}
             >
               {t.label}
             </button>
@@ -244,8 +244,8 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
                     </tr>
                   ) : (
                     data.pengaduan
-                      .filter((p: any) => 
-                        !search || 
+                      .filter((p: any) =>
+                        !search ||
                         p.warga?.namaLengkap?.toLowerCase().includes(search.toLowerCase()) ||
                         p.deskripsi?.toLowerCase().includes(search.toLowerCase())
                       )
@@ -262,10 +262,9 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
                           <td className="p-2 border border-slate-200 font-semibold text-slate-700">{p.jenisPengaduan}</td>
                           <td className="p-2 border border-slate-200 text-slate-600 max-w-xs">{p.deskripsi}</td>
                           <td className="p-2 border border-slate-200 text-center font-bold">
-                            <span className={`px-2 py-0.5 rounded text-[10px] uppercase ${
-                              p.status === "SELESAI" ? "bg-emerald-100 text-emerald-800" :
-                              p.status === "DIPROSES" ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] uppercase ${p.status === "SELESAI" ? "bg-emerald-100 text-emerald-800" :
+                                p.status === "DIPROSES" ? "bg-blue-100 text-blue-800" : "bg-amber-100 text-amber-800"
+                              }`}>
                               {p.status}
                             </span>
                           </td>
@@ -305,8 +304,8 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
                     </tr>
                   ) : (
                     data.rujukan
-                      .filter((r: any) => 
-                        !search || 
+                      .filter((r: any) =>
+                        !search ||
                         r.warga?.namaLengkap?.toLowerCase().includes(search.toLowerCase()) ||
                         r.instansiTujuan?.toLowerCase().includes(search.toLowerCase())
                       )
@@ -361,8 +360,8 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
                     </tr>
                   ) : (
                     data.uhc
-                      .filter((u: any) => 
-                        !search || 
+                      .filter((u: any) =>
+                        !search ||
                         u.namaPasien?.toLowerCase().includes(search.toLowerCase()) ||
                         u.nik?.includes(search)
                       )
@@ -375,9 +374,8 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
                           <td className="p-2 border border-slate-200 text-slate-700">{u.namaPemohon}</td>
                           <td className="p-2 border border-slate-200 text-slate-600">{u.alamatPasien}</td>
                           <td className="p-2 border border-slate-200 text-center font-bold">
-                            <span className={`px-2 py-0.5 rounded text-[10px] uppercase ${
-                              u.hasilVerifikasi === "LAYAK" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] uppercase ${u.hasilVerifikasi === "LAYAK" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                              }`}>
                               {u.hasilVerifikasi || "DIPROSES"}
                             </span>
                           </td>

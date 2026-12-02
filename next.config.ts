@@ -61,6 +61,14 @@ const nextConfig: NextConfig = {
   reactCompiler: false, // Turned off for dev speed (AST parsing is heavy)
   compress: true, // Enable gzip/brotli compression
   productionBrowserSourceMaps: false, // Disable sourcemaps in production for smaller builds
+  outputFileTracingExcludes: {
+    '*': [
+      '.next/cache/**',
+      '.next/dev/**',
+      '.git/**',
+      'public/uploads/**',
+    ],
+  },
   typescript: {
     // Memungkinkan fast-build mode via `npm run build:fast` saat ingin kompilasi instan
     ignoreBuildErrors: process.env.NEXT_IGNORE_TYPECHECK === "1",

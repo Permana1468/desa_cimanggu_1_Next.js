@@ -20,11 +20,13 @@ export function MasterInfrastructureStatus() {
     }
   );
 
-  const ramUsagePercent = health?.memory?.osUsagePercent || 25;
+  const ramUsagePercent = health?.memory?.osUsagePercent ?? 0;
   const heapUsagePercent = health?.memory 
     ? Math.round((health.memory.heapUsedMb / Math.max(1, health.memory.heapTotalMb)) * 100) 
-    : 30;
-  const isHealthy = (health?.loadLevel || "HEALTHY") === "HEALTHY";
+    : 0;
+  const loadLevel = health?.loadLevel || "HEALTHY";
+  const isHealthy = loadLevel === "HEALTHY";
+  const isCritical = loadLevel === "CRITICAL";
 
   return (
     <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-7 border border-slate-100 shadow-sm flex flex-col justify-between space-y-6">
@@ -43,10 +45,12 @@ export function MasterInfrastructureStatus() {
                 <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold ${
                   isHealthy 
                     ? "bg-emerald-50 border-emerald-100 text-emerald-700" 
+                    : isCritical
+                    ? "bg-rose-50 border-rose-100 text-rose-700"
                     : "bg-amber-50 border-amber-100 text-amber-700"
                 }`}>
-                    <span className={`w-2 h-2 rounded-full ${isHealthy ? "bg-emerald-500 animate-ping" : "bg-amber-500"}`} />
-                    <span>{isHealthy ? "Sehat" : "Waspada"}</span>
+                    <span className={`w-2 h-2 rounded-full ${isHealthy ? "bg-emerald-500 animate-ping" : isCritical ? "bg-rose-500 animate-pulse" : "bg-amber-500"}`} />
+                    <span>{isHealthy ? "Sehat" : isCritical ? "Kritis" : "Waspada"}</span>
                 </div>
             </div>
             

@@ -46,7 +46,13 @@ export interface SystemHealthData {
  * Utility to calculate directory size recursively
  */
 function getDirectorySize(dirPath: string): number {
-  if (process.env.NEXT_PHASE === 'phase-production-build' || typeof window !== 'undefined') return 0;
+  if (
+    process.env.NEXT_PHASE === 'phase-production-build' ||
+    process.env.VERCEL === '1' ||
+    typeof window !== 'undefined'
+  ) {
+    return 0;
+  }
   if (!fs.existsSync(dirPath)) return 0;
   let total = 0;
   try {
@@ -135,10 +141,10 @@ export async function getRealtimeSystemHealth(): Promise<SystemHealthData> {
   let loadLevel: "HEALTHY" | "WARNING" | "CRITICAL" = "HEALTHY";
   let warningMessage = undefined;
 
-  const isMemoryCritical = osUsagePercent >= 90 || (memUsage.heapUsed / (1024 * 1024)) > 2048;
-  const isMemoryWarning = osUsagePercent >= 75 || (memUsage.heapUsed / (1024 * 1024)) > 1200;
-  const isCacheCritical = totalGarbageMb > 500;
-  const isCacheWarning = totalGarbageMb > 150;
+  const isMemoryCritical = osUsagePercent >= 95 || (memUsage.heapUsed / (1024 * 1024)) > 2048;
+  const isMemoryWarning = osUsagePercent >= 82 || (memUsage.heapUsed / (1024 * 1024)) > 1200;
+  const isCacheCritical = totalGarbageMb > 1000;
+  const isCacheWarning = totalGarbageMb > 300;
 
   if (isMemoryCritical || isCacheCritical) {
     loadLevel = "CRITICAL";

@@ -1,19 +1,19 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { 
-  Users, 
-  Search, 
-  Plus, 
-  Printer, 
-  ChevronLeft, 
-  ChevronRight, 
-  Edit3, 
-  Trash2, 
-  X, 
-  Lock, 
-  Unlock, 
-  FileText, 
+import {
+  Users,
+  Search,
+  Plus,
+  Printer,
+  ChevronLeft,
+  ChevronRight,
+  Edit3,
+  Trash2,
+  X,
+  Lock,
+  Unlock,
+  FileText,
   Calendar,
   Building2,
   Eye,
@@ -64,7 +64,7 @@ function generateWorkerSignatureSvg(name: string, dayIndex: number = 0): string 
   const parts = name.trim().split(" ");
   const first = parts[0] || "A";
   const last = parts[parts.length - 1] || "";
-  
+
   const rand = (min: number, max: number, offset: number = 0) => {
     const x = Math.sin(seed + offset * 11) * 10000;
     return min + (x - Math.floor(x)) * (max - min);
@@ -192,7 +192,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
   }, []);
 
   const filteredData = useMemo(() => {
-    return data.filter(item => 
+    return data.filter(item =>
       item.kegiatan.toLowerCase().includes(search.toLowerCase()) ||
       item.lokasiKegiatan.toLowerCase().includes(search.toLowerCase())
     );
@@ -654,16 +654,16 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
             <td style="text-align: center;">${w.kategori === 'Tk' ? '√' : ''}</td>
             <td style="text-align: center;">${w.kategori === 'Pk' ? '√' : ''}</td>
             ${dateColumns.map((_, dayIdx) => {
-              const sigImg = w.signatureUrl || (typeof window !== 'undefined' ? localStorage.getItem(`lpj_worker_sig_${w.nama}`) : '') || generateWorkerSignatureSvg(w.nama, dayIdx);
-              return `
+      const sigImg = w.signatureUrl || (typeof window !== 'undefined' ? localStorage.getItem(`lpj_worker_sig_${w.nama}`) : '') || generateWorkerSignatureSvg(w.nama, dayIdx);
+      return `
                 <td style="text-align: center; height: 26px;">
                   ${(w.isHadir && w.isHadir[dayIdx] !== false)
-                    ? `<img src="${sigImg}" style="max-height: 20px; max-width: 55px; vertical-align: middle;" alt="TTD ${w.nama}" />`
-                    : ''
-                  }
+          ? `<img src="${sigImg}" style="max-height: 20px; max-width: 55px; vertical-align: middle;" alt="TTD ${w.nama}" />`
+          : ''
+        }
                 </td>
               `;
-            }).join('')}
+    }).join('')}
           </tr>
         `).join('')}
       </tbody>
@@ -723,7 +723,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button 
+          <button
             onClick={handleOpenAdd}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition-colors shadow-lg shadow-rose-600/20"
           >
@@ -814,6 +814,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all"
                       >
                         <Printer size={14} />
+                        <span>Cetak Absensi (F4)</span>
                         <span>Cetak</span>
                       </button>
                     </td>
@@ -828,16 +829,16 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                           <Eye size={14} />
                           <span>Detail & TTD</span>
                         </button>
-                        <button 
+                        <button
                           onClick={() => handleOpenEdit(item)}
-                          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" 
+                          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                           title="Edit"
                         >
                           <Edit3 size={16} />
                         </button>
-                        <button 
+                        <button
                           onClick={() => handleDelete(item.id)}
-                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" 
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           title="Hapus"
                         >
                           <Trash2 size={16} />
@@ -857,8 +858,8 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
             {totalItems === 0
               ? "Tidak ada data hadir pekerja."
               : itemsPerPage === "ALL"
-              ? `Menampilkan seluruh ${totalItems} data.`
-              : `Menampilkan ${(currentPage - 1) * (itemsPerPage as number) + 1} - ${Math.min(currentPage * (itemsPerPage as number), totalItems)} dari ${totalItems} data.`}
+                ? `Menampilkan seluruh ${totalItems} data.`
+                : `Menampilkan ${(currentPage - 1) * (itemsPerPage as number) + 1} - ${Math.min(currentPage * (itemsPerPage as number), totalItems)} dari ${totalItems} data.`}
           </div>
 
           {itemsPerPage !== "ALL" && totalPages > 1 && (
@@ -876,11 +877,10 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   key={pg}
                   type="button"
                   onClick={() => setCurrentPage(pg)}
-                  className={`w-8 h-8 rounded-lg font-bold text-xs transition-colors ${
-                    currentPage === pg
+                  className={`w-8 h-8 rounded-lg font-bold text-xs transition-colors ${currentPage === pg
                       ? "bg-rose-600 text-white shadow-md shadow-rose-600/20"
                       : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   {pg}
                 </button>
@@ -916,7 +916,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   </p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowDetailModal(false)}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
               >
@@ -940,17 +940,15 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                     <div
                       key={idx}
                       onClick={() => setSelectedWorkerIndex(idx)}
-                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                        isSelected 
-                          ? "bg-indigo-50/70 border-indigo-500 shadow-md ring-2 ring-indigo-500/20" 
+                      className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${isSelected
+                          ? "bg-indigo-50/70 border-indigo-500 shadow-md ring-2 ring-indigo-500/20"
                           : "bg-white border-slate-200 hover:border-indigo-300 hover:bg-slate-50/50"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs ${
-                          w.kategori === 'Md' ? 'bg-amber-100 text-amber-800' :
-                          w.kategori === 'Tk' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'
-                        }`}>
+                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center font-bold text-xs ${w.kategori === 'Md' ? 'bg-amber-100 text-amber-800' :
+                            w.kategori === 'Tk' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-700'
+                          }`}>
                           {idx + 1}
                         </span>
                         <div>
@@ -968,10 +966,10 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
 
                       {/* TTD Preview Badge */}
                       <div className="flex items-center gap-2">
-                        <img 
-                          src={sigPreview} 
-                          alt="TTD" 
-                          className="h-7 w-auto bg-white p-1 rounded-lg border border-slate-200 shadow-xs" 
+                        <img
+                          src={sigPreview}
+                          alt="TTD"
+                          className="h-7 w-auto bg-white p-1 rounded-lg border border-slate-200 shadow-xs"
                         />
                         {isSelected && (
                           <CheckCircle2 size={16} className="text-indigo-600" />
@@ -1068,9 +1066,9 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                     <div className="pt-2">
                       <span className="text-[11px] font-bold text-slate-500 block mb-1">Pratinjau TTD Aktif Pada Tabel:</span>
                       <div className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-center">
-                        <img 
-                          src={detailRecord.workers[selectedWorkerIndex].signatureUrl || (typeof window !== 'undefined' ? localStorage.getItem(`lpj_worker_sig_${detailRecord.workers[selectedWorkerIndex].nama}`) : '') || generateWorkerSignatureSvg(detailRecord.workers[selectedWorkerIndex].nama, 0)} 
-                          alt="Pratinjau TTD" 
+                        <img
+                          src={detailRecord.workers[selectedWorkerIndex].signatureUrl || (typeof window !== 'undefined' ? localStorage.getItem(`lpj_worker_sig_${detailRecord.workers[selectedWorkerIndex].nama}`) : '') || generateWorkerSignatureSvg(detailRecord.workers[selectedWorkerIndex].nama, 0)}
+                          alt="Pratinjau TTD"
                           className="h-10 w-auto"
                         />
                       </div>
@@ -1093,6 +1091,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20"
               >
                 <Printer size={15} />
+                <span>Cetak Absensi Ber-TTD (F4)</span>
                 <span>Cetak</span>
               </button>
 
@@ -1124,7 +1123,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   <p className="text-xs text-slate-500">Kelola rincian absensi harian dan penandatanganan dokumen resmi LPJ</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowModal(false)}
                 className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
               >
@@ -1152,7 +1151,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Nama Desa</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.desa}
                       disabled={isHeaderLocked}
@@ -1163,7 +1162,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Kecamatan</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.kecamatan}
                       disabled={isHeaderLocked}
@@ -1174,7 +1173,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Provinsi</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.provinsi}
                       disabled={isHeaderLocked}
@@ -1190,7 +1189,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">2. Nama Kegiatan Pembangunan</label>
-                  <input 
+                  <input
                     type="text"
                     value={formData.kegiatan}
                     onChange={(e) => setFormData({ ...formData, kegiatan: e.target.value })}
@@ -1202,7 +1201,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">3. Lokasi Kegiatan</label>
-                  <input 
+                  <input
                     type="text"
                     value={formData.lokasiKegiatan}
                     onChange={(e) => setFormData({ ...formData, lokasiKegiatan: e.target.value })}
@@ -1223,7 +1222,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Masa Kerja (Jumlah Hari)</label>
-                    <input 
+                    <input
                       type="number"
                       min={1}
                       max={20}
@@ -1236,7 +1235,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Tanggal Dokumen TTD (Hitung Mundur)</label>
-                    <input 
+                    <input
                       type="date"
                       value={formData.tanggalTTD}
                       onChange={(e) => setFormData({ ...formData, tanggalTTD: e.target.value })}
@@ -1269,7 +1268,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                   {formData.workers.map((w, idx) => (
                     <div key={idx} className="flex items-center gap-2 bg-white p-3 rounded-xl border border-rose-100 shadow-sm">
                       <span className="font-bold text-slate-400 w-6 text-center">{idx + 1}.</span>
-                      
+
                       {/* Nama */}
                       <div className="flex-1">
                         <input
@@ -1340,7 +1339,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Kepala Desa</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.kepalaDesa}
                       disabled={isSignaturesLocked}
@@ -1352,7 +1351,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
 
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Kaur Keuangan Desa</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.kaurKeuangan}
                       disabled={isSignaturesLocked}
@@ -1364,7 +1363,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
 
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Sekretaris Desa</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.sekretarisDesa}
                       disabled={isSignaturesLocked}
@@ -1376,7 +1375,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
 
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">Ketua TPK</label>
-                    <input 
+                    <input
                       type="text"
                       value={formData.ketuaTpk}
                       disabled={isSignaturesLocked}
