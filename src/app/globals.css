@@ -23,6 +23,18 @@
   --color-text-faint: var(--text-quaternary);
 }
 
+/* Prevent double-tap zoom & 300ms touch latency on mobile controls */
+@layer base {
+  button,
+  a,
+  [role="button"],
+  select,
+  input[type="checkbox"],
+  input[type="radio"] {
+    touch-action: manipulation;
+  }
+}
+
 /* Prevent browser autofill dark/black background */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

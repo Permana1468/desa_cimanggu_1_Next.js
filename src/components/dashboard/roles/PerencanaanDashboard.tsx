@@ -25,6 +25,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getRealtimeSystemHealth } from "@/actions/systemMonitor";
 import { getRkkdTotalSummary } from "@/lib/rkkdStore";
+import { fastNavigateUrl } from "@/lib/fastTabNav";
 import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
@@ -197,15 +198,17 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
 
   const musrenbangTabs = ["undangan-musrenbang", "musling-rw", "musling-kadus", "finance", "musrenbang"];
+  const goOverview = () => {
+    setActiveTab("main");
+    fastNavigateUrl("/dashboard?tab=overview", router);
+  };
+
   if (tabParam && musrenbangTabs.includes(tabParam)) {
     const defaultSubTab: MusrenbangSubFeature = (tabParam === "finance" || tabParam === "musrenbang" ? "undangan-musrenbang" : tabParam) as MusrenbangSubFeature;
     return (
       <CyberPlanMusrenbangTab 
         defaultTab={defaultSubTab}
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }} 
+        onBack={goOverview} 
       />
     );
   }
@@ -216,48 +219,33 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     return (
       <CyberPlanRkkdTab 
         defaultTab={defaultSubTab}
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }} 
+        onBack={goOverview} 
       />
     );
   }
 
   if (tabParam === "rab" || activeTab === "rab") {
-    return <CyberPlanRabTab onBack={() => {
-      setActiveTab("main");
-      router.push("/dashboard?tab=overview", { scroll: false });
-    }} />;
+    return <CyberPlanRabTab onBack={goOverview} />;
   }
 
   if (tabParam === "tos" || activeTab === "tos" || tabParam === "takeoff" || activeTab === "takeoff") {
     return (
       <CyberPlanTakeOffTab 
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }}
+        onBack={goOverview}
         onNavigateToRab={() => {
           setActiveTab("rab");
-          router.push("/dashboard?tab=rab", { scroll: false });
+          fastNavigateUrl("/dashboard?tab=rab", router);
         }} 
       />
     );
   }
 
   if (tabParam === "harga-satuan" || activeTab === "harga-satuan") {
-    return <CyberPlanHargaSatuanTab onBack={() => {
-      setActiveTab("main");
-      router.push("/dashboard?tab=overview", { scroll: false });
-    }} />;
+    return <CyberPlanHargaSatuanTab onBack={goOverview} />;
   }
 
   if (tabParam === "ahsp" || activeTab === "ahsp") {
-    return <CyberPlanAhspTab onBack={() => {
-      setActiveTab("main");
-      router.push("/dashboard?tab=overview", { scroll: false });
-    }} />;
+    return <CyberPlanAhspTab onBack={goOverview} />;
   }
 
   if (tabParam === "scurve" || tabParam === "progress" || activeTab === "scurve" || activeTab === "progress") {
@@ -265,10 +253,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
       <CyberPlanProgressTab 
         defaultMode={tabParam === "scurve" ? "scurve" : "progress"}
         isHackerTheme={isHackerTheme}
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }} 
+        onBack={goOverview} 
       />
     );
   }
@@ -277,10 +262,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     return (
       <RekapanTahunanTab
         key={`rekapan-tahunan-${cloudRevision}`}
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }}
+        onBack={goOverview}
       />
     );
   }
@@ -289,10 +271,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     return (
       <KaurStudioFotoTab 
         isHackerTheme={isHackerTheme}
-        onBack={() => {
-          setActiveTab("main");
-          router.push("/dashboard?tab=overview", { scroll: false });
-        }} 
+        onBack={goOverview} 
       />
     );
   }
@@ -508,7 +487,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
         <KaurPerencanaanRealtimeHub 
           onNavigateTab={(tab) => {
             setActiveTab(tab);
-            router.push(`/dashboard?tab=${tab}`, { scroll: false });
+            fastNavigateUrl(`/dashboard?tab=${tab}`, router);
           }}
           isHackerTheme={isHackerTheme}
         />
@@ -519,7 +498,7 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
       {/* ------------------------------------------------------------- */}
       <div className="w-full">
         <ApbdesInfografisBoard 
-          onNavigateToApbdes={() => router.push("/dashboard?tab=apbdes")}
+          onNavigateToApbdes={() => fastNavigateUrl("/dashboard?tab=apbdes", router)}
           isHackerTheme={isHackerTheme}
         />
       </div>

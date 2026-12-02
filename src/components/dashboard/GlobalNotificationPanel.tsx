@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNotifications, getNotificationIcon, NotificationItem } from "@/hooks/useNotifications";
+import { fastNavigateUrl } from "@/lib/fastTabNav";
 import { formatRelativeTime } from "@/lib/utils";
 
 interface GlobalNotificationPanelProps {
@@ -46,7 +47,7 @@ export function GlobalNotificationPanel({
     markAsRead(notif.id);
     if (notif.actionUrl) {
       onClose();
-      router.push(notif.actionUrl);
+      fastNavigateUrl(notif.actionUrl, router);
     }
   };
 
@@ -59,7 +60,7 @@ export function GlobalNotificationPanel({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[998]"
+            className="fixed inset-0 bg-slate-950/55 z-[998]"
             onClick={onClose}
           />
 

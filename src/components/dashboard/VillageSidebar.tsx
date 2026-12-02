@@ -1,10 +1,38 @@
 "use client";
 
 import NextLink from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, MouseEvent } from "react";
 
-function Link(props: ComponentProps<typeof NextLink>) {
-  return <NextLink {...props} />;
+function Link({ prefetch = false, onClick, href, ...props }: ComponentProps<typeof NextLink>) {
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (onClick) onClick(e);
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey ||
+      typeof href !== "string" ||
+      typeof window === "undefined"
+    ) {
+      return;
+    }
+    try {
+      const targetUrl = new URL(href, window.location.origin);
+      if (
+        targetUrl.origin === window.location.origin &&
+        targetUrl.pathname === window.location.pathname
+      ) {
+        e.preventDefault();
+        window.history.pushState(null, "", targetUrl.pathname + targetUrl.search + targetUrl.hash);
+      }
+    } catch {
+      // Fallback to NextLink default behavior
+    }
+  };
+
+  return <NextLink prefetch={prefetch} href={href} onClick={handleClick} {...props} />;
 }
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -389,22 +417,17 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
   return (
     <>
       {/* MOBILE BACKDROP */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] lg:hidden"
-            onClick={() => setIsOpen(false)}
-          />
-        )}
-      </AnimatePresence>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-900/55 z-[60] lg:hidden transition-opacity duration-150"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
 
       {/* SIDEBAR CONTAINER (Signature Curved Lekukan on Desktop - Harmonized Across Roles) */}
       <aside 
-        className={`transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col z-[70] shrink-0 overflow-hidden
-          fixed inset-y-0 left-0 h-full w-72 ${isOpen ? 'translate-x-0 shadow-[10px_0_40px_rgba(0,0,0,0.15)]' : '-translate-x-full'}
+        className={`transition-transform duration-200 ease-out flex flex-col z-[70] shrink-0 overflow-hidden will-change-transform
+          fixed inset-y-0 left-0 h-full w-72 ${isOpen ? 'translate-x-0 shadow-[10px_0_30px_rgba(0,0,0,0.18)]' : '-translate-x-full pointer-events-none lg:pointer-events-auto'}
           lg:relative lg:translate-x-0 lg:h-full ${isCollapsed && !isOpen ? 'lg:w-20' : 'lg:w-72'}
           ${isHackerTheme 
             ? 'bg-transparent border-cyan-500/30 text-cyan-50 shadow-[0_0_30px_rgba(6,182,212,0.1)] border-r' 
@@ -2302,9 +2325,9 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
 
       {/* MOBILE BOTTOM NAVIGATION DOCK (CURVED DESIGN WITH DYNAMIC MODALS - FULL WIDTH) */}
       <div id="mobile-bottom-dock-navigation" className="lg:hidden fixed bottom-0 left-0 right-0 z-50 w-full h-[75px] select-none print:hidden no-print mobile-bottom-dock">
-          {/* SVG Background with Notch */}
+          {/* SVG Background with Notch (optimized for mobile GPU without continuous backdrop blur) */}
           <div className="absolute inset-0 z-0 pointer-events-none">
-              <svg className="w-full h-full text-white/95 dark:text-slate-900/95 backdrop-blur-xl fill-current filter drop-shadow-[0_-15px_30px_rgba(0,0,0,0.12)]" viewBox="0 0 400 80" preserveAspectRatio="none">
+              <svg className="w-full h-full text-white dark:text-slate-900 fill-current drop-shadow-[0_-4px_12px_rgba(0,0,0,0.08)]" viewBox="0 0 400 80" preserveAspectRatio="none">
                   <path d="M 0 10 L 165 10 C 180 10, 182 48, 200 48 C 218 48, 220 10, 235 10 L 400 10 L 400 80 L 0 80 Z" />
               </svg>
           </div>
@@ -2319,7 +2342,7 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                           animate={{ opacity: 1 }}
                           exit={{ opacity: 0 }}
                           onClick={() => setShowPlusMenu(false)}
-                          className="fixed inset-0 -z-10 bg-slate-950/20 backdrop-blur-[2px]"
+                          className="fixed inset-0 -z-10 bg-slate-950/30"
                       />
                       <motion.div
                           initial={{ opacity: 0, y: 15, scale: 0.95, x: "-50%" }}

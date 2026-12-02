@@ -3,6 +3,7 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, useMemo } from "react";
 import { installModuleStorageHook, syncModulesFromCloud } from "@/lib/moduleCloudSync";
+import { fastNavigateUrl } from "@/lib/fastTabNav";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   HeartHandshake, 
@@ -215,7 +216,7 @@ function KesejahteraanDashboardContent({ session, stats }: { session: any, stats
   }, [activeTab]);
 
   const handleTabChange = (tabName: string) => {
-    router.push(`/dashboard?tab=${tabName}`);
+    fastNavigateUrl(`/dashboard?tab=${tabName}`, router);
   };
 
   const renderActiveTab = () => {
