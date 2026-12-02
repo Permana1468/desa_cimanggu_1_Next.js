@@ -61,51 +61,55 @@ export interface RkkdAddItem {
 }
 
 const defaultAddList: RkkdAddItem[] = [
-  // A. Penghasilan Tetap
-  { id: "add-1", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "1. Kepala Desa", volCount: 1, volMultiplier: 12, satuanBiaya: 4750000, sumberDana: "ADD" },
-  { id: "add-2", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "2. Sekretaris Desa", volCount: 1, volMultiplier: 12, satuanBiaya: 3750000, sumberDana: "ADD" },
-  { id: "add-3", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "3. Kasi Pelayanan", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
-  { id: "add-4", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "4. Kasi Pemerintahan", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
-  { id: "add-5", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "5. Kasi Kesejahteraan", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
-  { id: "add-6", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "6. Kaur Perencanaan", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
-  { id: "add-7", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "7. Kaur Keuangan", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
-  { id: "add-8", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "8. Kaur TU & Umum", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
-  { id: "add-9", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "9. Kepala Dusun I", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
-  { id: "add-10", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "10. Kepala Dusun II", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
-  { id: "add-11", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "11. Kepala Dusun III", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
-  { id: "add-12", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "A. Penghasilan Tetap Kepala Desa dan Perangkat Desa", namaKegiatan: "12. Kepala Dusun IV", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
+  // A. Penghasilan Tetap Kepala Desa dan Perangkat Desa
+  { id: "add-1", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.01", kodeRekeningBelanja: "5.1.1.01.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KEPALA DESA", volCount: 1, volMultiplier: 12, satuanBiaya: 4750000, sumberDana: "ADD" },
+  { id: "add-2", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "SEKRETARIS DESA", volCount: 1, volMultiplier: 12, satuanBiaya: 3750000, sumberDana: "ADD" },
+  { id: "add-3", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KASI PELAYANAN", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
+  { id: "add-4", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KASI PEMERINTAHAN", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
+  { id: "add-5", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KASI KESEJAHTERAAN", volCount: 1, volMultiplier: 12, satuanBiaya: 3000000, sumberDana: "ADD" },
+  { id: "add-6", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KAUR PERENCANAAN", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
+  { id: "add-7", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KAUR KEUANGAN", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
+  { id: "add-8", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KAUR TU & UMUM", volCount: 1, volMultiplier: 12, satuanBiaya: 2850000, sumberDana: "ADD" },
+  { id: "add-9", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KEPALA DUSUN I", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
+  { id: "add-10", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KEPALA DUSUN II", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
+  { id: "add-11", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KEPALA DUSUN III", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
+  { id: "add-12", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.1.02.", kategoriGroup: "A. PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA - PENGHASILAN TETAP KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "KEPALA DUSUN IV", volCount: 1, volMultiplier: 12, satuanBiaya: 2025000, sumberDana: "ADD" },
 
-  // B. Operasional Pemdes
-  { id: "add-13", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "B. Penyediaan Operasional Pemerintah Desa", namaKegiatan: "1. Operasional Pemdes", volCount: 1, volMultiplier: 12, satuanBiaya: 500000, sumberDana: "ADD" },
+  // B. Penyediaan Operasional Pemerintah Desa
+  { id: "add-13", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.04", kodeRekeningBelanja: "5.2.1.01.", kategoriGroup: "B. PENYEDIAAN OPERASIONAL PEMERINTAH DESA", namaKegiatan: "OPERASIONAL PEMDES", volCount: 1, volMultiplier: 1, satuanBiaya: 500000, sumberDana: "ADD" },
+
+  // B. Penyediaan Jaminan Sosial Bagi Kepala Desa dan Perangkat Desa (2026)
+  { id: "add-24", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.03", kodeRekeningBelanja: "5.1.3.01.", kategoriGroup: "B. PENYEDIAAN JAMINAN SOSIAL BAGI KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "JAMINAN KES. KEPALA DESA", volCount: 1, volMultiplier: 12, satuanBiaya: 206472, sumberDana: "ADD" },
+  { id: "add-25", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.03", kodeRekeningBelanja: "5.1.3.02.", kategoriGroup: "B. PENYEDIAAN JAMINAN SOSIAL BAGI KEPALA DESA DAN PERANGKAT DESA", namaKegiatan: "JAMINAN KES. PERANGKAT", volCount: 1, volMultiplier: 12, satuanBiaya: 2271192, sumberDana: "ADD" },
 
   // C. Penyediaan Tunjangan BPD
-  { id: "add-14", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "C. Penyediaan Tunjangan BPD", namaKegiatan: "1. Ketua BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 1050000, sumberDana: "ADD" },
-  { id: "add-15", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "C. Penyediaan Tunjangan BPD", namaKegiatan: "2. Wakil Ketua BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 950000, sumberDana: "ADD" },
-  { id: "add-16", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "C. Penyediaan Tunjangan BPD", namaKegiatan: "3. Sekretaris BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 900000, sumberDana: "ADD" },
-  { id: "add-17", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "C. Penyediaan Tunjangan BPD", namaKegiatan: "4. Anggota BPD", volCount: 6, volMultiplier: 12, satuanBiaya: 800000, sumberDana: "ADD" },
+  { id: "add-14", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", kategoriGroup: "C. PENYEDIAAN TUNJANGAN BPD", namaKegiatan: "KETUA BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 1050000, sumberDana: "ADD" },
+  { id: "add-15", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", kategoriGroup: "C. PENYEDIAAN TUNJANGAN BPD", namaKegiatan: "WAKIL KETUA BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 950000, sumberDana: "ADD" },
+  { id: "add-16", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", kategoriGroup: "C. PENYEDIAAN TUNJANGAN BPD", namaKegiatan: "SEKRETARIS BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 900000, sumberDana: "ADD" },
+  { id: "add-17", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", kategoriGroup: "C. PENYEDIAAN TUNJANGAN BPD", namaKegiatan: "ANGGOTA BPD", volCount: 6, volMultiplier: 12, satuanBiaya: 800000, sumberDana: "ADD" },
 
-  // D. Operasional BPD
-  { id: "add-18", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "D. Penyediaan Operasional BPD", namaKegiatan: "1. Operasional BPD", volCount: 1, volMultiplier: 12, satuanBiaya: 1500000, sumberDana: "ADD" },
+  // D. Penyediaan Operasional BPD
+  { id: "add-18", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.06", kodeRekeningBelanja: "5.2.1.04.", kategoriGroup: "D. PENYEDIAAN OPERASIONAL BPD", namaKegiatan: "OPERASIONAL BPD", volCount: 1, volMultiplier: 1, satuanBiaya: 1500000, sumberDana: "ADD" },
 
-  // E. Insentif RT/RW
-  { id: "add-19", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "E. Penyediaan Insentif RT RW", namaKegiatan: "1. RT", volCount: 32, volMultiplier: 12, satuanBiaya: 600000, sumberDana: "ADD" },
-  { id: "add-20", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kategoriGroup: "E. Penyediaan Insentif RT RW", namaKegiatan: "2. RW", volCount: 9, volMultiplier: 12, satuanBiaya: 600000, sumberDana: "ADD" },
+  // E. Penyediaan Insentif RT RW
+  { id: "add-19", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.07", kodeRekeningBelanja: "5.2.5.07.", kategoriGroup: "E. PENYEDIAAN INSENTIF RT RW", namaKegiatan: "RT", volCount: 32, volMultiplier: 12, satuanBiaya: 600000, sumberDana: "ADD" },
+  { id: "add-20", bidangNo: "1", bidangName: "PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "PENYELENGGARAAN BELANJA SILTAP, TUNJANGAN DAN OPERASIONAL PEMERINTAHAN DESA", kodeKegiatan: "01.01.07", kodeRekeningBelanja: "5.2.5.07.", kategoriGroup: "E. PENYEDIAAN INSENTIF RT RW", namaKegiatan: "RW", volCount: 9, volMultiplier: 12, satuanBiaya: 600000, sumberDana: "ADD" },
 
-  // F. Insentif Posyandu
-  { id: "add-21", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "KESEHATAN", kategoriGroup: "F. Insentif Posyandu (ADD Khusus)", namaKegiatan: "1. Operasional Posyandu", volCount: 7, volMultiplier: 1, satuanBiaya: 3000000, sumberDana: "ADD" },
+  // F. Insentif Posyandu (ADD Khusus)
+  { id: "add-21", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.02", subBidangName: "KESEHATAN", kodeKegiatan: "02.02.01", kodeRekeningBelanja: "5.2.1.06.", kategoriGroup: "F. INSENTIF POSYANDU (ADD KHUSUS)", namaKegiatan: "OPERASIONAL POSYANDU", volCount: 7, volMultiplier: 1, satuanBiaya: 3000000, sumberDana: "ADD" },
 
   // H. Insentif Guru Ngaji
-  { id: "add-22", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "KEBUDAYAAN DAN KEAGAMAAN", kategoriGroup: "H. Insentif Guru Ngaji", namaKegiatan: "1. Insentif Guru Ngaji", volCount: 25, volMultiplier: 12, satuanBiaya: 200000, sumberDana: "ADD" },
+  { id: "add-22", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "03.02", subBidangName: "KEBUDAYAAN DAN KEAGAMAAN", kodeKegiatan: "03.02.01", kodeRekeningBelanja: "5.2.5.06.", kategoriGroup: "H. INSENTIF GURU NGAJI", namaKegiatan: "INSENTIF GURU NGAJI", volCount: 25, volMultiplier: 12, satuanBiaya: 200000, sumberDana: "ADD" },
 
-  // G. Insentif Linmas
-  { id: "add-23", bidangNo: "3", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT", kategoriGroup: "G. Insentif Linmas Desa", namaKegiatan: "1. Insentif Linmas Desa", volCount: 10, volMultiplier: 12, satuanBiaya: 300000, sumberDana: "ADD" }
+  // G. Insentif Linmas Desa
+  { id: "add-23", bidangNo: "3", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.01", subBidangName: "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT", kodeKegiatan: "03.01.01", kodeRekeningBelanja: "5.2.5.06.", kategoriGroup: "G. INTENSIF LINMAS DESA", namaKegiatan: "INTENSIF LINMAS DESA", volCount: 10, volMultiplier: 12, satuanBiaya: 300000, sumberDana: "ADD" }
 ];
 
 export function RkkdAddSection() {
   const [items, setItems] = useState<RkkdAddItem[]>(defaultAddList);
-  const [paguAdd, setPaguAdd] = useState<number>(916400000);
+  const [paguAdd, setPaguAdd] = useState<number>(946131968);
   const [isEditingPagu, setIsEditingPagu] = useState(false);
-  const [paguInputVal, setPaguInputVal] = useState<number>(916400000);
+  const [paguInputVal, setPaguInputVal] = useState<number>(946131968);
   
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
@@ -134,7 +138,19 @@ export function RkkdAddSection() {
   useEffect(() => {
     skipPersistRef.current = true;
     setMounted(true);
-    setItems(loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList));
+    let loaded = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+    // Jika masih menggunakan seed lama (berawalan "1. Kepala Desa" & belum ada item BPJS add-24/add-25), muat data 2026 terbaru
+    if (
+      loaded.length > 0 &&
+      loaded[0]?.id === "add-1" &&
+      loaded[0]?.namaKegiatan === "1. Kepala Desa" &&
+      !loaded.some((it) => it.id === "add-24")
+    ) {
+      loaded = defaultAddList;
+      saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+      updateRkkdPagu("ADD", 946131968);
+    }
+    setItems(loaded);
     const initial = getRkkdPagus().ADD;
     setPaguAdd(initial);
     setPaguInputVal(initial);

@@ -40,7 +40,7 @@ export interface RkkdSyncedBelanjaItem {
 export type RkkdBelanjaStoreData = Record<RkkdSourceKey, RkkdSyncedBelanjaItem[]>;
 
 export const DEFAULT_RKKD_PAGU: RkkdPaguData = {
-  ADD: 916400000,
+  ADD: 946131968,
   DDS: 1530900000,
   PBH: 445623299,
   PBK: 1500000000,
