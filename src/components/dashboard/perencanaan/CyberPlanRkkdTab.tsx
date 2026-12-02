@@ -346,19 +346,19 @@ export function CyberPlanRkkdTab({
 
       {/* CONTENT BASED ON SUB-TAB: RKP DESA / APBDES VS RKKD SPECIFIC TABS */}
       {activeSubTab === "rkp-desa" ? (
-        <RkpDesaTab key={`rkp-desa-${cloudRevision}`} />
+        <RkpDesaTab />
       ) : activeSubTab === "apbdes" ? (
-        <ApbdesTotalTab key={`apbdes-${cloudRevision}`} rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
+        <ApbdesTotalTab rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
       ) : activeSubTab === "rkkd-add" ? (
-        <RkkdAddSection key={`rkkd-add-${cloudRevision}`} />
+        <RkkdAddSection />
       ) : activeSubTab === "rkkd-dd" ? (
-        <RkkdDdSection key={`rkkd-dd-${cloudRevision}`} />
+        <RkkdDdSection />
       ) : activeSubTab === "rkkd-bhprd" ? (
-        <RkkdBhprdSection key={`rkkd-bhprd-${cloudRevision}`} />
+        <RkkdBhprdSection />
       ) : activeSubTab === "rkkd-bankeu" ? (
-        <RkkdBankeuSection key={`rkkd-bankeu-${cloudRevision}`} />
+        <RkkdBankeuSection />
       ) : (
-        <RkkdBanprovSection key={`rkkd-banprov-${cloudRevision}`} />
+        <RkkdBanprovSection />
       )}
     </div>
   );

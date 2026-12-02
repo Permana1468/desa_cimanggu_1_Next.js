@@ -103,32 +103,36 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
       if (savedPenStr) {
         const penItems: any[] = JSON.parse(savedPenStr);
         let padSum = 0, ddsSum = 0, pbhSum = 0, addSum = 0, pbpSum = 0, pbkSum = 0;
-        
+
         penItems.forEach(p => {
-          const s = (p.sumberDana || "").toUpperCase();
+          const tokens = (p.sumberDana || "")
+            .toUpperCase()
+            .split(/[,/+\s]+/)
+            .filter(Boolean);
+          const kode = String(p.kode || "");
           const pagu = Number(p.paguAnggaran) || 0;
-          if (s.includes("PAD")) padSum += pagu;
-          else if (s.includes("DDS") || s.includes("DD")) ddsSum += pagu;
-          else if (s.includes("PBH") || s.includes("BHPRD")) pbhSum += pagu;
-          else if (s.includes("ADD")) addSum += pagu;
-          else if (s.includes("PBP") || s.includes("BANPROV")) pbpSum += pagu;
-          else if (s.includes("PBK") || s.includes("BANKEU") || s.includes("BANKAB")) pbkSum += pagu;
+          if (tokens.includes("PAD") || kode.startsWith("4.1.")) padSum += pagu;
+          else if (tokens.includes("ADD") || kode.startsWith("4.2.3.")) addSum += pagu;
+          else if (tokens.includes("DDS") || tokens.includes("DD") || kode.startsWith("4.2.1.")) ddsSum += pagu;
+          else if (tokens.includes("PBH") || tokens.includes("BHPRD") || kode.startsWith("4.2.2.")) pbhSum += pagu;
+          else if (tokens.includes("PBP") || tokens.includes("BANPROV") || kode.startsWith("4.2.4.")) pbpSum += pagu;
+          else if (tokens.includes("PBK") || tokens.includes("BANKEU") || tokens.includes("BANKAB") || kode.startsWith("4.2.5.")) pbkSum += pagu;
         });
 
         updatedPendapatan = {
           pad: padSum || 1000000,
-          dds: rkkdPagus.DDS || ddsSum || 1530723000,
-          bhprd: rkkdPagus.PBH || pbhSum || 445623299,
-          add: rkkdPagus.ADD || addSum || 916400000,
-          banprov: rkkdPagus.PBP || pbpSum || 130000000,
-          bankab: rkkdPagus.PBK || pbkSum || 1500000000
+          dds: Number.isFinite(rkkdPagus.DDS) ? rkkdPagus.DDS : (ddsSum || 1530723000),
+          bhprd: Number.isFinite(rkkdPagus.PBH) ? rkkdPagus.PBH : (pbhSum || 445623299),
+          add: Number.isFinite(rkkdPagus.ADD) ? rkkdPagus.ADD : (addSum || 916400000),
+          banprov: Number.isFinite(rkkdPagus.PBP) ? rkkdPagus.PBP : (pbpSum || 130000000),
+          bankab: Number.isFinite(rkkdPagus.PBK) ? rkkdPagus.PBK : (pbkSum || 1500000000)
         };
       } else {
-        updatedPendapatan.add = rkkdPagus.ADD || 916400000;
-        updatedPendapatan.dds = rkkdPagus.DDS || 1530723000;
-        updatedPendapatan.bhprd = rkkdPagus.PBH || 445623299;
-        updatedPendapatan.banprov = rkkdPagus.PBP || 130000000;
-        updatedPendapatan.bankab = rkkdPagus.PBK || 1500000000;
+        updatedPendapatan.add = rkkdPagus.ADD ?? 916400000;
+        updatedPendapatan.dds = rkkdPagus.DDS ?? 1530723000;
+        updatedPendapatan.bhprd = rkkdPagus.PBH ?? 445623299;
+        updatedPendapatan.banprov = rkkdPagus.PBP ?? 130000000;
+        updatedPendapatan.bankab = rkkdPagus.PBK ?? 1500000000;
       }
 
       const savedBelStr = localStorage.getItem("apbdes_belanja_list_v1");
@@ -146,17 +150,35 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
         });
 
         updatedBelanja = {
-          bidang1: b1 || 1522247183,
-          bidang2: b2 || 1922158000,
-          bidang3: b3 || 273755000,
-          bidang4: b4 || 46375000,
-          bidang5: b5 || 226800000
+          bidang1: b1,
+          bidang2: b2,
+          bidang3: b3,
+          bidang4: b4,
+          bidang5: b5
         };
+      }
+
+      const savedPemStr = localStorage.getItem("apbdes_pembiayaan_list_v1");
+      let nextPembiayaan = updatedPembiayaan;
+      if (savedPemStr) {
+        const pemItems: any[] = JSON.parse(savedPemStr);
+        if (Array.isArray(pemItems) && pemItems.length > 0) {
+          const silpa = pemItems
+            .filter(p => p.type === "PENERIMAAN")
+            .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
+          const penyertaan = pemItems
+            .filter(p => p.type === "PENGELUARAN" && String(p.kode || "").startsWith("6.2.2"))
+            .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
+          const lainnya = pemItems
+            .filter(p => p.type === "PENGELUARAN" && !String(p.kode || "").startsWith("6.2.2"))
+            .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
+          nextPembiayaan = { silpaSebelumnya: silpa, penyertaanModal: penyertaan, pengeluaranLainnya: lainnya };
+        }
       }
 
       setPendapatanData(updatedPendapatan);
       setBelanjaData(updatedBelanja);
-      setPembiayaanData(updatedPembiayaan);
+      setPembiayaanData(nextPembiayaan);
     } catch (err) {
       console.error("Error syncing Executive Board:", err);
     }
@@ -278,7 +300,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
           <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] font-bold text-slate-400 relative z-10">
             <span>5 Bidang Utama</span>
             <span className="text-rose-400 font-mono text-[10px] font-black">
-              {((totalBelanja / totalPendapatan) * 100).toFixed(1)}% Alokasi
+              {totalPendapatan > 0 ? ((totalBelanja / totalPendapatan) * 100).toFixed(1) : "0.0"}% Alokasi
             </span>
           </div>
         </div>
@@ -352,7 +374,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                 { key: "PBP", name: "Bantuan Keuangan Provinsi (PBP)", val: pendapatanData.banprov, color: "bg-indigo-600", textCol: "text-indigo-700" },
                 { key: "PAD", name: "Pendapatan Asli Desa (PAD)", val: pendapatanData.pad, color: "bg-slate-700", textCol: "text-slate-800" }
               ].map(item => {
-                const pct = ((item.val / totalPendapatan) * 100).toFixed(1);
+                const pct = totalPendapatan > 0 ? ((item.val / totalPendapatan) * 100).toFixed(1) : "0.0";
                 return (
                   <div key={item.key} className="space-y-1 bg-slate-50/80 p-3 rounded-2xl border border-slate-100 hover:border-slate-300 transition-all hover:bg-white group">
                     <div className="flex justify-between items-center text-xs">
@@ -400,7 +422,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     <Building2 size={18} />
                   </span>
                   <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full font-mono">
-                    {((belanjaData.bidang1 / totalBelanja) * 100).toFixed(1)}% Share
+                    {totalBelanja > 0 ? ((belanjaData.bidang1 / totalBelanja) * 100).toFixed(1) : "0.0"}% Share
                   </span>
                 </div>
                 <div className="mt-3">
@@ -420,7 +442,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     <Hammer size={18} />
                   </span>
                   <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full font-mono">
-                    {((belanjaData.bidang2 / totalBelanja) * 100).toFixed(1)}% Share
+                    {totalBelanja > 0 ? ((belanjaData.bidang2 / totalBelanja) * 100).toFixed(1) : "0.0"}% Share
                   </span>
                 </div>
                 <div className="mt-3">
@@ -440,7 +462,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     <Users2 size={18} />
                   </span>
                   <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full font-mono">
-                    {((belanjaData.bidang3 / totalBelanja) * 100).toFixed(1)}% Share
+                    {totalBelanja > 0 ? ((belanjaData.bidang3 / totalBelanja) * 100).toFixed(1) : "0.0"}% Share
                   </span>
                 </div>
                 <div className="mt-3">
@@ -460,7 +482,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     <AlertTriangle size={18} />
                   </span>
                   <span className="text-[10px] font-black bg-slate-900/15 px-2 py-0.5 rounded-full font-mono">
-                    {((belanjaData.bidang5 / totalBelanja) * 100).toFixed(1)}% Share
+                    {totalBelanja > 0 ? ((belanjaData.bidang5 / totalBelanja) * 100).toFixed(1) : "0.0"}% Share
                   </span>
                 </div>
                 <div className="mt-3">
@@ -491,7 +513,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     Rp {belanjaData.bidang4.toLocaleString("id-ID")}
                   </p>
                   <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full font-mono">
-                    {((belanjaData.bidang4 / totalBelanja) * 100).toFixed(1)}% Share
+                    {totalBelanja > 0 ? ((belanjaData.bidang4 / totalBelanja) * 100).toFixed(1) : "0.0"}% Share
                   </span>
                 </div>
               </div>

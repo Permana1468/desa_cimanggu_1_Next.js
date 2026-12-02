@@ -10,6 +10,7 @@ export const PERENCANAAN_SYNC_KEYS = [
   "rkkd_items_dd_v1",
   "rkkd_items_bhprd_v1",
   "rkkd_items_bhprd_v2",
+  "rkkd_bhprd_clear_legacy_rek_v1",
   "rkkd_items_bankeu_v1",
   "rkkd_items_banprov_v1",
   "rkp_desa_extra_items_v1",
@@ -23,10 +24,17 @@ export const PERENCANAAN_SYNC_KEYS = [
   "apbdes_kop_header_v1",
   "perencanaan_annual_archives_v1",
   "cyberplan_ahsp_list_v2",
+  "cyberplan_rab_list_v1",
   "cyberplan_progress_projects_v1",
   "ssh_sk_meta_config",
   "musrenbang_undangan_list_v1",
   "musrenbang_kadus_proposals_v1",
+  "tos_dpt_sync_data",
+  "desa_cimanggu_kode_rekening_list_v1",
+  "desa_cimanggu_kode_kegiatan_list_v1",
+  "desa_cimanggu_sumber_dana_list_v1",
+  "desa_cimanggu_korolari_list_v1",
+  "desa_cimanggu_rekening_apbdes_list_v1",
 ] as const;
 
 export type PerencanaanSyncKey = (typeof PERENCANAAN_SYNC_KEYS)[number];
@@ -130,7 +138,13 @@ export async function pushPerencanaanToCloud(
 
   const data = collectLocalPerencanaanPayload();
   if (Object.keys(data).length === 0) {
-    return lastStatus;
+    const cleanStatus: CloudSyncStatusDetail = {
+      state: "synced",
+      hasPending: false,
+      updatedAt: lastStatus.updatedAt,
+    };
+    emitSyncStatus(cleanStatus);
+    return cleanStatus;
   }
 
   const pushEpoch = localMutationEpoch;
@@ -289,6 +303,20 @@ export function installPerencanaanStorageHook() {
       !isApplyingCloudSync &&
       SYNC_KEYS_SET.has(key) &&
       prev !== value
+    ) {
+      schedulePerencanaanCloudPush(700);
+    }
+  };
+
+  const originalRemoveItem = window.Storage.prototype.removeItem;
+  window.Storage.prototype.removeItem = function (key: string) {
+    const existed = this === window.localStorage ? window.localStorage.getItem(key) !== null : false;
+    originalRemoveItem.call(this, key);
+    if (
+      this === window.localStorage &&
+      !isApplyingCloudSync &&
+      SYNC_KEYS_SET.has(key) &&
+      existed
     ) {
       schedulePerencanaanCloudPush(700);
     }

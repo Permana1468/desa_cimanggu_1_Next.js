@@ -4,7 +4,16 @@ import React, { useState } from "react";
 import { UserCircle, Phone, Image as ImageIcon, CheckCircle, Search, ShieldCheck, Lock, Check, Cloud, Mail, Key, FolderArchive, Save, Link as LinkIcon, BookOpen } from "lucide-react";
 import { updateProfile, linkResidentData, changePassword } from "@/actions/settings";
 import Image from "next/image";
-import KodeRekeningSettingsTab from "./KodeRekeningSettingsTab";
+import dynamic from "next/dynamic";
+
+const KodeRekeningSettingsTab = dynamic(() => import("./KodeRekeningSettingsTab"), {
+  ssr: false,
+  loading: () => (
+    <div className="p-8 text-center text-xs font-bold text-slate-400 animate-pulse">
+      Memuat Master Parameter Kode Rekening...
+    </div>
+  ),
+});
 
 export default function SettingsClient({ user }: { user: any }) {
     const role = user?.role;

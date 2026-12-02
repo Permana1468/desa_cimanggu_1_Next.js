@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
   Printer,
@@ -104,13 +104,24 @@ export function RkpDesaTab() {
     setRkkdItems(combined);
   }, []);
 
-  useEffect(() => {
-    setMounted(true);
+  const skipPersistRef = useRef(true);
+
+  const loadLocalRkpConfig = useCallback(() => {
     try {
       const savedExtra = localStorage.getItem("rkp_desa_extra_items_v1");
-      if (savedExtra) setExtraItems(JSON.parse(savedExtra));
+      if (savedExtra) {
+        const parsed = JSON.parse(savedExtra);
+        if (Array.isArray(parsed)) {
+          setExtraItems((prev) => (JSON.stringify(prev) === savedExtra ? prev : parsed));
+        }
+      }
       const savedOverrides = localStorage.getItem("rkp_desa_overrides_v1");
-      if (savedOverrides) setOverrides(JSON.parse(savedOverrides));
+      if (savedOverrides) {
+        const parsedOv = JSON.parse(savedOverrides);
+        if (parsedOv && typeof parsedOv === "object") {
+          setOverrides((prev) => (JSON.stringify(prev) === savedOverrides ? prev : parsedOv));
+        }
+      }
       const savedMeta = localStorage.getItem("rkp_desa_header_v1");
       if (savedMeta) {
         const m = JSON.parse(savedMeta);
@@ -118,25 +129,49 @@ export function RkpDesaTab() {
         if (m.namaKades) setNamaKades(m.namaKades);
       }
     } catch {}
+  }, []);
 
+  useEffect(() => {
+    skipPersistRef.current = true;
+    setMounted(true);
+    loadLocalRkpConfig();
     loadFromStore();
-    const onSync = () => loadFromStore();
-    window.addEventListener("rkkd_pagu_updated", onSync);
-    window.addEventListener("perencanaan-cloud-synced", onSync);
-    window.addEventListener("storage", onSync);
-    return () => {
-      window.removeEventListener("rkkd_pagu_updated", onSync);
-      window.removeEventListener("perencanaan-cloud-synced", onSync);
-      window.removeEventListener("storage", onSync);
+
+    const onPaguSync = () => loadFromStore();
+    const onCloudSync = () => {
+      skipPersistRef.current = true;
+      loadLocalRkpConfig();
+      loadFromStore();
     };
-  }, [loadFromStore]);
+    window.addEventListener("rkkd_pagu_updated", onPaguSync);
+    window.addEventListener("perencanaan-cloud-synced", onCloudSync);
+    window.addEventListener("storage", onCloudSync);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", onPaguSync);
+      window.removeEventListener("perencanaan-cloud-synced", onCloudSync);
+      window.removeEventListener("storage", onCloudSync);
+    };
+  }, [loadFromStore, loadLocalRkpConfig]);
 
   useEffect(() => {
     if (!mounted) return;
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return;
+    }
     try {
-      localStorage.setItem("rkp_desa_extra_items_v1", JSON.stringify(extraItems));
-      localStorage.setItem("rkp_desa_overrides_v1", JSON.stringify(overrides));
-      localStorage.setItem("rkp_desa_header_v1", JSON.stringify({ tahun, namaKades }));
+      const nextExtra = JSON.stringify(extraItems);
+      if (localStorage.getItem("rkp_desa_extra_items_v1") !== nextExtra) {
+        localStorage.setItem("rkp_desa_extra_items_v1", nextExtra);
+      }
+      const nextOv = JSON.stringify(overrides);
+      if (localStorage.getItem("rkp_desa_overrides_v1") !== nextOv) {
+        localStorage.setItem("rkp_desa_overrides_v1", nextOv);
+      }
+      const nextHdr = JSON.stringify({ tahun, namaKades });
+      if (localStorage.getItem("rkp_desa_header_v1") !== nextHdr) {
+        localStorage.setItem("rkp_desa_header_v1", nextHdr);
+      }
     } catch {}
   }, [extraItems, overrides, tahun, namaKades, mounted]);
 

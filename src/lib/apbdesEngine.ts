@@ -71,6 +71,7 @@ export function calculateApbdesFallback(input: ApbdesCalcInput): ApbdesCalcResul
 
   const overBudgetSources: { sumber: string; pagu: number; belanja: number }[] = [];
   for (const [sumber, belanja] of Object.entries(belBySource)) {
+    if (sumber.includes(",")) continue;
     const pagu = penBySource[sumber] || 0;
     if (pagu > 0 && belanja > pagu) {
       overBudgetSources.push({ sumber, pagu, belanja });

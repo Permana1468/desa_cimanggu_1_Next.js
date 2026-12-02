@@ -22,9 +22,9 @@ const WRITE_ROLES = new Set([
 ]);
 
 function canWritePerencanaan(role: string) {
-  const upper = role.toUpperCase();
+  const upper = role.trim().toUpperCase();
+  if (!upper) return false;
   return (
-    !upper ||
     WRITE_ROLES.has(upper) ||
     upper.startsWith("KAUR") ||
     upper.startsWith("ADMIN") ||
@@ -103,9 +103,13 @@ export async function POST(req: NextRequest) {
     const recordId = getWorkspaceRecordId(tenantId);
 
     const sanitizedIncoming: Record<string, string> = {};
+    const deletedKeys = new Set<string>();
     for (const [k, v] of Object.entries(incoming)) {
-      if (ALLOWED_KEYS.has(k) && typeof v === "string") {
+      if (!ALLOWED_KEYS.has(k)) continue;
+      if (typeof v === "string") {
         sanitizedIncoming[k] = v;
+      } else if (v === null) {
+        deletedKeys.add(k);
       }
     }
 
@@ -121,6 +125,9 @@ export async function POST(req: NextRequest) {
           ? (existingObj.data as Record<string, string>)
           : {};
       nextData = { ...existingData, ...sanitizedIncoming };
+      for (const delKey of deletedKeys) {
+        delete nextData[delKey];
+      }
     }
 
     const payload = {

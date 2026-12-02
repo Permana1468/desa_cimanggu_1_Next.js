@@ -61,15 +61,23 @@ export interface TechnologyNode {
   connectedTo: string[]; // ID simpul lain yang terhubung
 }
 
-// In-Memory Security State with JSON fallback persistence
-const DATA_DIR = path.join(process.cwd(), "services", "sentry_cyber", "data");
+// In-Memory Security State with JSON fallback persistence (Vercel-safe /tmp fallback)
+const DATA_DIR =
+  process.env.VERCEL === "1"
+    ? path.join("/tmp", "sentry_cyber_data")
+    : path.join(process.cwd(), "services", "sentry_cyber", "data");
 const INCIDENTS_FILE = path.join(DATA_DIR, "incidents.json");
 const BLACKLIST_FILE = path.join(DATA_DIR, "blacklist.json");
 const USER_WARNINGS_FILE = path.join(DATA_DIR, "active_warnings.json");
 
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+function ensureDataDir(): boolean {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -525,7 +533,9 @@ export function consumeUserWarning(userId: string): string | null {
       if (warnings[userId]) {
         const msg = warnings[userId].message;
         delete warnings[userId];
-        fs.writeFileSync(USER_WARNINGS_FILE, JSON.stringify(warnings, null, 2), "utf-8");
+        try {
+          fs.writeFileSync(USER_WARNINGS_FILE, JSON.stringify(warnings, null, 2), "utf-8");
+        } catch {}
         return msg;
       }
     }

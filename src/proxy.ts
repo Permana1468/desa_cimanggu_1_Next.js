@@ -23,7 +23,7 @@ const CORE_ADMIN_ROLES = [
   "POSYANDU",
   "PUSKESOS",
 ];
-const INSTITUTIONAL_ROLES = ["PKK", "LPM", "BPD", "KARANG_TARUNA", "PETUGAS_SENSUS", "TP_PKK"];
+const INSTITUTIONAL_ROLES = ["PKK", "LPM", "BPD", "KARANG_TARUNA", "PETUGAS_SENSUS", "TP_PKK", "BUMDES", "PEMILIK_TOKO_UMKM"];
 const MASTER_ROLES = ["ADMIN_MASTER", "MASTER_ADMIN"];
 const RESIDENT_ROLES = ["WARGA"];
 
@@ -123,7 +123,6 @@ export async function proxy(req: NextRequest) {
       pathname === "/" || 
       pathname.startsWith("/api/auth") || 
       pathname.startsWith("/api/webauthn") ||
-      pathname.startsWith("/api/ai/studio-foto") ||
       pathname.startsWith("/studio-foto") ||
       (pathname === "/api/village-profile" && req.method === "GET")
     ) {
@@ -142,6 +141,18 @@ export async function proxy(req: NextRequest) {
       return new NextResponse(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
     }
     return NextResponse.redirect(new URL("/login", req.url));
+  }
+
+  // API Role Guard
+  if (pathname.startsWith("/api/master") && !MASTER_ROLES.includes(role)) {
+    return new NextResponse(JSON.stringify({ error: "Forbidden" }), { status: 403 });
+  }
+  if (
+    pathname.startsWith("/api/perencanaan") &&
+    !CORE_ADMIN_ROLES.includes(role) &&
+    !MASTER_ROLES.includes(role)
+  ) {
+    return new NextResponse(JSON.stringify({ error: "Forbidden" }), { status: 403 });
   }
 
   // 1. Core Dashboard & GIS/Sensus Guard
@@ -186,8 +197,14 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  // First Login Check
-  if ((token as CustomJWT)?.isFirstLogin && !pathname.includes("/setup-account") && !pathname.startsWith("/api")) {
+  // First Login Check (hindari infinite redirect loop untuk Master Admin & Warga)
+  if (
+    (token as CustomJWT)?.isFirstLogin &&
+    !MASTER_ROLES.includes(role) &&
+    !RESIDENT_ROLES.includes(role) &&
+    !pathname.includes("/setup-account") &&
+    !pathname.startsWith("/api")
+  ) {
     const setupPath = INSTITUTIONAL_ROLES.includes(role) ? "/kelembagaan/setup-account" : "/dashboard/setup-account";
     return NextResponse.redirect(new URL(setupPath, req.url));
   }

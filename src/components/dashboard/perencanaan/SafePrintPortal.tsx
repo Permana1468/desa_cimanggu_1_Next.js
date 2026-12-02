@@ -7,12 +7,14 @@ interface SafePrintPortalProps {
   children: React.ReactNode;
   portalId?: string;
   enablePageFrame?: boolean;
+  lazyOnPrintOnly?: boolean;
 }
 
 export function SafePrintPortal({
   children,
   portalId = "siskeudes-print-mount-root",
   enablePageFrame = false,
+  lazyOnPrintOnly = false,
 }: SafePrintPortalProps) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const [readyToRender, setReadyToRender] = useState(false);
@@ -45,10 +47,12 @@ export function SafePrintPortal({
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof win.requestIdleCallback === "function") {
-      idleHandle = win.requestIdleCallback(() => setReadyToRender(true), { timeout: 250 });
-    } else {
-      timerHandle = setTimeout(() => setReadyToRender(true), 80);
+    if (!lazyOnPrintOnly) {
+      if (typeof win.requestIdleCallback === "function") {
+        idleHandle = win.requestIdleCallback(() => setReadyToRender(true), { timeout: 250 });
+      } else {
+        timerHandle = setTimeout(() => setReadyToRender(true), 80);
+      }
     }
 
     return () => {
@@ -63,7 +67,7 @@ export function SafePrintPortal({
         el.remove();
       }
     };
-  }, [portalId]);
+  }, [portalId, lazyOnPrintOnly]);
 
   if (!container || !readyToRender) return null;
 

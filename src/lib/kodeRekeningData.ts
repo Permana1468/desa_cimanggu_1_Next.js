@@ -92,10 +92,10 @@ export const INITIAL_KOROLARI_LIST: KorolariItem[] = [
   { id: "kor-9", kodeBelanjaModal: "5.3.2.03", namaBelanjaModal: "Belanja Modal Peralatan Komputer", kodeDebet: "1.3.2.07", namaDebet: "Komputer", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-10", kodeBelanjaModal: "5.3.2.04", namaBelanjaModal: "Belanja Modal Peralatan Mebelair dan Aksesoris Ruangan", kodeDebet: "1.3.2.05", namaDebet: "Alat Kantor dan Rumah Tangga", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-11", kodeBelanjaModal: "5.3.2.05", namaBelanjaModal: "Belanja Modal Peralatan Dapur", kodeDebet: "1.3.2.05", namaDebet: "Alat Kantor dan Rumah Tangga", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-12", kodeBelanjaModal: "5.3.2.06", namaBelanjaModal: "Belanja Modal Peralatan Alat Ukur", kodeDebet: "1.3.2.03", namaDebet: "Alat Bengkel dan Alat Ukur", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-13", kodeBelanjaModal: "5.3.2.07", namaBelanjaModal: "Belanja Modal Peralatan Rambu-rambu/Patok Tanah", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-14", kodeBelanjaModal: "5.3.2.08", namaBelanjaModal: "Belanja Modal Peralatan Khusus Kesehatan", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-15", kodeBelanjaModal: "5.3.2.09", namaBelanjaModal: "Belanja Modal Peralatan Khusus Pertanian/Peternakan/Perikanan", kodeDebet: "1.3.2.04", namaDebet: "Alat Pertanian dan Perikanan", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-12", kodeBelanjaModal: "5.3.2.06", namaBelanjaModal: "Belanja Modal Peralatan Alat Ukur / Alat Kesehatan (Timbangan Bayi, Stunting, Tensimeter)", kodeDebet: "1.3.2.03", namaDebet: "Alat Bengkel dan Alat Ukur / Kesehatan", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-13", kodeBelanjaModal: "5.3.2.07", namaBelanjaModal: "Belanja Modal Peralatan Pertanian / Peternakan / Perikanan (Traktor, Mesin Penggiling, Pompa Air)", kodeDebet: "1.3.2.04", namaDebet: "Alat Pertanian dan Perikanan", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-14", kodeBelanjaModal: "5.3.2.08", namaBelanjaModal: "Belanja Modal Peralatan Komunikasi dan Navigasi (HT, Repeater, Router / Jaringan Internet)", kodeDebet: "1.3.2.06", namaDebet: "Alat Studio, Komunikasi dan Pemancar", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-15", kodeBelanjaModal: "5.3.2.09", namaBelanjaModal: "Belanja Modal Peralatan Olahraga dan Kesenian (Alat Musik Tradisional, Tiang/Gawang Olahraga)", kodeDebet: "1.3.5.02", namaDebet: "Barang Bercorak Seni, Kebudayaan dan Olahraga", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-16", kodeBelanjaModal: "5.3.2.10", namaBelanjaModal: "Belanja Modal Mesin", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-17", kodeBelanjaModal: "5.3.2.11", namaBelanjaModal: "Belanja Modal Pengadaan Alat-alat Berat", kodeDebet: "1.3.2.01", namaDebet: "Alat Besar", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-18", kodeBelanjaModal: "5.3.2.99", namaBelanjaModal: "Belanja Modal Peralatan, Mesin dan Alat Berat Lainnya", kodeDebet: "1.3.2.01", namaDebet: "Alat Besar", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
@@ -130,12 +130,14 @@ export const INITIAL_KOROLARI_LIST: KorolariItem[] = [
   { id: "kor-47", kodeBelanjaModal: "5.3.8.03", namaBelanjaModal: "Belanja Modal Jaringan/Instalasi - Bahan Baku/Material", kodeDebet: "1.3.4.16", namaDebet: "Instalasi Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-48", kodeBelanjaModal: "5.3.8.04", namaBelanjaModal: "Belanja Modal Jaringan/Instalasi - Sewa Peralatan", kodeDebet: "1.3.4.16", namaDebet: "Instalasi Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-49", kodeBelanjaModal: "5.3.8.05", namaBelanjaModal: "Belanja Modal Jaringan/Instalasi - Administrasi Kegiatan", kodeDebet: "1.3.4.16", namaDebet: "Instalasi Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-50", kodeBelanjaModal: "5.3.9.01", namaBelanjaModal: "Belanja Khusus Pendidikan dan Perpustakaan", kodeDebet: "1.3.5.01", namaDebet: "Bahan Perpustakaan", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-51", kodeBelanjaModal: "5.3.9.02", namaBelanjaModal: "Belanja Khusus Olahraga", kodeDebet: "1.3.5.02", namaDebet: "Barang Bercorak Seni, Kebudayaan dan Olahraga", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-52", kodeBelanjaModal: "5.3.9.03", namaBelanjaModal: "Belanja Modal Khusus Kesenian/Kebudayaan/Keagamaan", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-53", kodeBelanjaModal: "5.3.9.04", namaBelanjaModal: "Belanja Modal Tumbuhan/Tanaman", kodeDebet: "1.3.5.05", namaDebet: "Tanaman", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-54", kodeBelanjaModal: "5.3.9.05", namaBelanjaModal: "Belanja Modal Hewan", kodeDebet: "1.3.5.03", namaDebet: "Hewan dan Ternak", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
-  { id: "kor-55", kodeBelanjaModal: "5.3.9.99", namaBelanjaModal: "Belanja Modal Lainnya", kodeDebet: "1.5.5.03", namaDebet: "Aset Lain-lain Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-50", kodeBelanjaModal: "5.3.9.01", namaBelanjaModal: "Belanja Modal Honor TPK Lainnya", kodeDebet: "1.3.5.01", namaDebet: "Aset Tetap Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-51", kodeBelanjaModal: "5.3.9.02", namaBelanjaModal: "Belanja Modal Upah Tenaga Kerja Lainnya", kodeDebet: "1.3.5.02", namaDebet: "Barang Bercorak Seni, Kebudayaan dan Olahraga", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-52", kodeBelanjaModal: "5.3.9.03", namaBelanjaModal: "Belanja Modal Bahan Baku / Material Lainnya", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-53", kodeBelanjaModal: "5.3.9.04", namaBelanjaModal: "Belanja Modal Sewa Peralatan Lainnya", kodeDebet: "1.3.2.11", namaDebet: "Peralatan dan Mesin Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-54", kodeBelanjaModal: "5.3.9.05", namaBelanjaModal: "Belanja Modal Pengadaan Buku Perpustakaan / Koleksi Barang Bercorak Kesenian", kodeDebet: "1.3.5.01", namaDebet: "Bahan Perpustakaan & Kesenian", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-54b", kodeBelanjaModal: "5.3.9.06", namaBelanjaModal: "Belanja Modal Pengadaan Hewan / Tanaman untuk Aset Desa", kodeDebet: "1.3.5.03", namaDebet: "Hewan dan Ternak / Tanaman", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-54c", kodeBelanjaModal: "5.3.9.90", namaBelanjaModal: "Belanja Modal Lainnya", kodeDebet: "1.5.5.03", namaDebet: "Aset Lain-lain Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
+  { id: "kor-55", kodeBelanjaModal: "5.3.9.99", namaBelanjaModal: "Belanja Modal Lainnya (Kode Alternatif Siskeudes)", kodeDebet: "1.5.5.03", namaDebet: "Aset Lain-lain Lainnya", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-56", kodeBelanjaModal: "6.2.1.01", namaBelanjaModal: "Pembentukan Dana Cadangan", kodeDebet: "1.4.1.01", namaDebet: "Dana Cadangan", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" },
   { id: "kor-57", kodeBelanjaModal: "6.2.2.01", namaBelanjaModal: "Penyertaan Modal Desa", kodeDebet: "1.2.1.01", namaDebet: "Penyertaan Modal Pemerintah Desa", kodeKredit: "3.1.1.01", namaKredit: "Ekuitas" }
 ];
@@ -167,12 +169,26 @@ export const INITIAL_REKENING_APBDES_LIST: RekeningApbdesItem[] = [
   { id: "rek-1.3.1.01", kode: "1.3.1.01.", uraian: "Tanah Kas Desa", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.2.01", kode: "1.3.2.01.", uraian: "Alat Besar", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.2.02", kode: "1.3.2.02.", uraian: "Alat Angkutan", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.2.03", kode: "1.3.2.03.", uraian: "Alat Bengkel dan Alat Ukur", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.2.04", kode: "1.3.2.04.", uraian: "Alat Pertanian dan Perikanan", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.2.05", kode: "1.3.2.05.", uraian: "Alat Kantor dan Rumah Tangga", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.2.06", kode: "1.3.2.06.", uraian: "Alat Studio, Komunikasi dan Pemancar", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.2.07", kode: "1.3.2.07.", uraian: "Komputer", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.2.11", kode: "1.3.2.11.", uraian: "Peralatan dan Mesin Lainnya", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.3.01", kode: "1.3.3.01.", uraian: "Bangunan Gedung Kantor", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.3.25", kode: "1.3.3.25.", uraian: "Bangunan Gedung Tempat Kerja Lainnya", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.4.01", kode: "1.3.4.01.", uraian: "Jalan", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.4.02", kode: "1.3.4.02.", uraian: "Jembatan", kategoriAkun: "1. ASET", level: 4 },
   { id: "rek-1.3.4.03", kode: "1.3.4.03.", uraian: "Bangunan Air Irigasi", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.4.16", kode: "1.3.4.16.", uraian: "Instalasi Lainnya", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.5.01", kode: "1.3.5.01.", uraian: "Bahan Perpustakaan", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.5.02", kode: "1.3.5.02.", uraian: "Barang Bercorak Seni, Kebudayaan dan Olahraga", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.5.03", kode: "1.3.5.03.", uraian: "Hewan dan Ternak", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.3.5.05", kode: "1.3.5.05.", uraian: "Tanaman", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.4", kode: "1.4.", uraian: "Dana Cadangan", kategoriAkun: "1. ASET", level: 2 },
+  { id: "rek-1.4.1.01", kode: "1.4.1.01.", uraian: "Dana Cadangan", kategoriAkun: "1. ASET", level: 4 },
+  { id: "rek-1.5", kode: "1.5.", uraian: "Aset Lainnya", kategoriAkun: "1. ASET", level: 2 },
+  { id: "rek-1.5.5.03", kode: "1.5.5.03.", uraian: "Aset Lain-lain Lainnya", kategoriAkun: "1. ASET", level: 4 },
 
   // --- 2. KEWAJIBAN ---
   { id: "rek-2", kode: "2.", uraian: "KEWAJIBAN", kategoriAkun: "2. KEWAJIBAN", level: 1 },
@@ -201,6 +217,9 @@ export const INITIAL_REKENING_APBDES_LIST: RekeningApbdesItem[] = [
   { id: "rek-4.2.4.01", kode: "4.2.4.01.", uraian: "Bantuan Keuangan dari APBD Provinsi (PBP)", kategoriAkun: "4. PENDAPATAN", level: 4 },
   { id: "rek-4.2.5.01", kode: "4.2.5.01.", uraian: "Bantuan Keuangan dari APBD Kabupaten (PBK)", kategoriAkun: "4. PENDAPATAN", level: 4 },
   { id: "rek-4.2.5.92", kode: "4.2.5.92.", uraian: "Bantuan Keuangan Infrastruktur Desa (SAMISADE)", kategoriAkun: "4. PENDAPATAN", level: 4 },
+  { id: "rek-4.3", kode: "4.3.", uraian: "Pendapatan Lain-Lain", kategoriAkun: "4. PENDAPATAN", level: 2 },
+  { id: "rek-4.3.5.01", kode: "4.3.5.01.", uraian: "Koreksi Kesalahan Belanja Tahun-tahun Sebelumnya", kategoriAkun: "4. PENDAPATAN", level: 4 },
+  { id: "rek-4.3.6.01", kode: "4.3.6.01.", uraian: "Bunga Bank", kategoriAkun: "4. PENDAPATAN", level: 4 },
 
   // --- 5. BELANJA (KAMUS LENGKAP 4-LEVEL PER-ITEM SESUAI MATRIKS SISKEUDES KAB. BOGOR) ---
   { id: "rek-5", kode: "5.", uraian: "BELANJA DESA", kategoriAkun: "5. BELANJA", level: 1 },
@@ -216,6 +235,7 @@ export const INITIAL_REKENING_APBDES_LIST: RekeningApbdesItem[] = [
   { id: "rek-5.1.3", kode: "5.1.3.", uraian: "Jaminan Sosial Kepala Desa dan Perangkat Desa", kategoriAkun: "5. BELANJA", level: 3 },
   { id: "rek-5.1.3.01", kode: "5.1.3.01.", uraian: "Jaminan Kesehatan Kepala Desa dan Perangkat Desa (Iuran BPJS Kesehatan)", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.3.02", kode: "5.1.3.02.", uraian: "Jaminan Ketenagakerjaan Kepala Desa dan Perangkat Desa (JKK, JKM, JHT BPJS TK)", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.3.04", kode: "5.1.3.04.", uraian: "Jaminan Ketenagakerjaan Perangkat Desa (Kode Alternatif Siskeudes)", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.4", kode: "5.1.4.", uraian: "Tunjangan BPD", kategoriAkun: "5. BELANJA", level: 3 },
   { id: "rek-5.1.4.01", kode: "5.1.4.01.", uraian: "Tunjangan Kedudukan BPD (Ketua, Wakil Ketua, Sekretaris, Ketua Bidang, Anggota BPD)", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.4.02", kode: "5.1.4.02.", uraian: "Tunjangan Kinerja / Jaminan Ketenagakerjaan BPD", kategoriAkun: "5. BELANJA", level: 4 },
@@ -2297,14 +2317,26 @@ const LOCAL_STORAGE_KEY_SUMBER_DANA = "desa_cimanggu_sumber_dana_list_v1";
 const LOCAL_STORAGE_KEY_KOROLARI = "desa_cimanggu_korolari_list_v1";
 const LOCAL_STORAGE_KEY_REKENING_APBDES = "desa_cimanggu_rekening_apbdes_list_v1";
 
+// Module-level memoized caches keyed by raw localStorage string (menghindari JSON.parse & localeCompare berulang)
+let outputCache: { raw: string | null; value: KodeRekeningItem[] } | null = null;
+let kegiatanCache: { raw: string | null; value: KodeKegiatanItem[] } | null = null;
+let sumberDanaCache: { raw: string | null; value: SumberDanaItem[] } | null = null;
+let korolariCache: { raw: string | null; value: KorolariItem[] } | null = null;
+let rekeningCache: { raw: string | null; value: RekeningApbdesItem[] } | null = null;
+
 // 1. Kode Output
 export function getSavedKodeRekeningList(): KodeRekeningItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_REKENING_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_OUTPUT);
-    if (!raw) return INITIAL_KODE_REKENING_LIST;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_KODE_REKENING_LIST;
+    if (outputCache && outputCache.raw === raw) return outputCache.value;
+    let value = INITIAL_KODE_REKENING_LIST;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) value = parsed;
+    }
+    outputCache = { raw, value };
+    return value;
   } catch (err) {
     console.error("Failed to parse saved kode output", err);
     return INITIAL_KODE_REKENING_LIST;
@@ -2313,12 +2345,19 @@ export function getSavedKodeRekeningList(): KodeRekeningItem[] {
 
 export function saveKodeRekeningList(items: KodeRekeningItem[]): void {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(LOCAL_STORAGE_KEY_OUTPUT, JSON.stringify(items)); } catch (err) { console.error(err); }
+  try {
+    const raw = JSON.stringify(items);
+    localStorage.setItem(LOCAL_STORAGE_KEY_OUTPUT, raw);
+    outputCache = { raw, value: items };
+  } catch (err) { console.error(err); }
 }
 
 export function resetKodeRekeningListToDefault(): KodeRekeningItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_REKENING_LIST;
-  try { localStorage.removeItem(LOCAL_STORAGE_KEY_OUTPUT); } catch (err) { console.error(err); }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_OUTPUT);
+    outputCache = { raw: null, value: INITIAL_KODE_REKENING_LIST };
+  } catch (err) { console.error(err); }
   return INITIAL_KODE_REKENING_LIST;
 }
 
@@ -2327,9 +2366,16 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_KEGIATAN_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_KEGIATAN);
-    if (!raw) return INITIAL_KODE_KEGIATAN_LIST;
+    if (kegiatanCache && kegiatanCache.raw === raw) return kegiatanCache.value;
+    if (!raw) {
+      kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST };
+      return INITIAL_KODE_KEGIATAN_LIST;
+    }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_KODE_KEGIATAN_LIST;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      kegiatanCache = { raw, value: INITIAL_KODE_KEGIATAN_LIST };
+      return INITIAL_KODE_KEGIATAN_LIST;
+    }
     const defMap = new Map(INITIAL_KODE_KEGIATAN_LIST.map((def) => [def.kodeKegiatan, def]));
     const enriched = parsed.map((item: KodeKegiatanItem) => {
       const def = defMap.get(item.kodeKegiatan);
@@ -2349,9 +2395,11 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
       (def) => !existingCodes.has(def.kodeKegiatan)
     );
     const merged = missingDefaults.length > 0 ? [...enriched, ...missingDefaults] : enriched;
-    return merged.sort((a: KodeKegiatanItem, b: KodeKegiatanItem) =>
+    const sorted = merged.sort((a: KodeKegiatanItem, b: KodeKegiatanItem) =>
       a.kodeKegiatan.localeCompare(b.kodeKegiatan, undefined, { numeric: true })
     );
+    kegiatanCache = { raw, value: sorted };
+    return sorted;
   } catch (err) {
     console.error("Failed to parse saved kode kegiatan", err);
     return INITIAL_KODE_KEGIATAN_LIST;
@@ -2360,12 +2408,19 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
 
 export function saveKodeKegiatanList(items: KodeKegiatanItem[]): void {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(LOCAL_STORAGE_KEY_KEGIATAN, JSON.stringify(items)); } catch (err) { console.error(err); }
+  try {
+    const raw = JSON.stringify(items);
+    localStorage.setItem(LOCAL_STORAGE_KEY_KEGIATAN, raw);
+    kegiatanCache = { raw, value: items };
+  } catch (err) { console.error(err); }
 }
 
 export function resetKodeKegiatanListToDefault(): KodeKegiatanItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_KEGIATAN_LIST;
-  try { localStorage.removeItem(LOCAL_STORAGE_KEY_KEGIATAN); } catch (err) { console.error(err); }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_KEGIATAN);
+    kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST };
+  } catch (err) { console.error(err); }
   return INITIAL_KODE_KEGIATAN_LIST;
 }
 
@@ -2374,9 +2429,14 @@ export function getSavedSumberDanaList(): SumberDanaItem[] {
   if (typeof window === "undefined") return INITIAL_SUMBER_DANA_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_SUMBER_DANA);
-    if (!raw) return INITIAL_SUMBER_DANA_LIST;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_SUMBER_DANA_LIST;
+    if (sumberDanaCache && sumberDanaCache.raw === raw) return sumberDanaCache.value;
+    let value = INITIAL_SUMBER_DANA_LIST;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) value = parsed;
+    }
+    sumberDanaCache = { raw, value };
+    return value;
   } catch (err) {
     console.error("Failed to parse saved sumber dana", err);
     return INITIAL_SUMBER_DANA_LIST;
@@ -2385,12 +2445,19 @@ export function getSavedSumberDanaList(): SumberDanaItem[] {
 
 export function saveSumberDanaList(items: SumberDanaItem[]): void {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(LOCAL_STORAGE_KEY_SUMBER_DANA, JSON.stringify(items)); } catch (err) { console.error(err); }
+  try {
+    const raw = JSON.stringify(items);
+    localStorage.setItem(LOCAL_STORAGE_KEY_SUMBER_DANA, raw);
+    sumberDanaCache = { raw, value: items };
+  } catch (err) { console.error(err); }
 }
 
 export function resetSumberDanaListToDefault(): SumberDanaItem[] {
   if (typeof window === "undefined") return INITIAL_SUMBER_DANA_LIST;
-  try { localStorage.removeItem(LOCAL_STORAGE_KEY_SUMBER_DANA); } catch (err) { console.error(err); }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_SUMBER_DANA);
+    sumberDanaCache = { raw: null, value: INITIAL_SUMBER_DANA_LIST };
+  } catch (err) { console.error(err); }
   return INITIAL_SUMBER_DANA_LIST;
 }
 
@@ -2399,9 +2466,14 @@ export function getSavedKorolariList(): KorolariItem[] {
   if (typeof window === "undefined") return INITIAL_KOROLARI_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_KOROLARI);
-    if (!raw) return INITIAL_KOROLARI_LIST;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_KOROLARI_LIST;
+    if (korolariCache && korolariCache.raw === raw) return korolariCache.value;
+    let value = INITIAL_KOROLARI_LIST;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) value = parsed;
+    }
+    korolariCache = { raw, value };
+    return value;
   } catch (err) {
     console.error("Failed to parse saved korolari", err);
     return INITIAL_KOROLARI_LIST;
@@ -2410,12 +2482,19 @@ export function getSavedKorolariList(): KorolariItem[] {
 
 export function saveKorolariList(items: KorolariItem[]): void {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(LOCAL_STORAGE_KEY_KOROLARI, JSON.stringify(items)); } catch (err) { console.error(err); }
+  try {
+    const raw = JSON.stringify(items);
+    localStorage.setItem(LOCAL_STORAGE_KEY_KOROLARI, raw);
+    korolariCache = { raw, value: items };
+  } catch (err) { console.error(err); }
 }
 
 export function resetKorolariListToDefault(): KorolariItem[] {
   if (typeof window === "undefined") return INITIAL_KOROLARI_LIST;
-  try { localStorage.removeItem(LOCAL_STORAGE_KEY_KOROLARI); } catch (err) { console.error(err); }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_KOROLARI);
+    korolariCache = { raw: null, value: INITIAL_KOROLARI_LIST };
+  } catch (err) { console.error(err); }
   return INITIAL_KOROLARI_LIST;
 }
 
@@ -2424,17 +2503,26 @@ export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
   if (typeof window === "undefined") return INITIAL_REKENING_APBDES_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_REKENING_APBDES);
-    if (!raw) return INITIAL_REKENING_APBDES_LIST;
+    if (rekeningCache && rekeningCache.raw === raw) return rekeningCache.value;
+    if (!raw) {
+      rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST };
+      return INITIAL_REKENING_APBDES_LIST;
+    }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_REKENING_APBDES_LIST;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      rekeningCache = { raw, value: INITIAL_REKENING_APBDES_LIST };
+      return INITIAL_REKENING_APBDES_LIST;
+    }
     const existingCodes = new Set(parsed.map((item: RekeningApbdesItem) => item.kode));
     const missingDefaults = INITIAL_REKENING_APBDES_LIST.filter(
       (def) => !existingCodes.has(def.kode)
     );
     const merged = missingDefaults.length > 0 ? [...parsed, ...missingDefaults] : parsed;
-    return merged.sort((a: RekeningApbdesItem, b: RekeningApbdesItem) =>
+    const sorted = merged.sort((a: RekeningApbdesItem, b: RekeningApbdesItem) =>
       a.kode.localeCompare(b.kode, undefined, { numeric: true })
     );
+    rekeningCache = { raw, value: sorted };
+    return sorted;
   } catch (err) {
     console.error("Failed to parse saved rekening apbdes", err);
     return INITIAL_REKENING_APBDES_LIST;
@@ -2443,11 +2531,18 @@ export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
 
 export function saveRekeningApbdesList(items: RekeningApbdesItem[]): void {
   if (typeof window === "undefined") return;
-  try { localStorage.setItem(LOCAL_STORAGE_KEY_REKENING_APBDES, JSON.stringify(items)); } catch (err) { console.error(err); }
+  try {
+    const raw = JSON.stringify(items);
+    localStorage.setItem(LOCAL_STORAGE_KEY_REKENING_APBDES, raw);
+    rekeningCache = { raw, value: items };
+  } catch (err) { console.error(err); }
 }
 
 export function resetRekeningApbdesListToDefault(): RekeningApbdesItem[] {
   if (typeof window === "undefined") return INITIAL_REKENING_APBDES_LIST;
-  try { localStorage.removeItem(LOCAL_STORAGE_KEY_REKENING_APBDES); } catch (err) { console.error(err); }
+  try {
+    localStorage.removeItem(LOCAL_STORAGE_KEY_REKENING_APBDES);
+    rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST };
+  } catch (err) { console.error(err); }
   return INITIAL_REKENING_APBDES_LIST;
 }

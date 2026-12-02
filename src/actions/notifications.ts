@@ -25,10 +25,10 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     if (!session?.user) return [];
 
     const user = session.user as any;
-    const role = resolveEffectiveRole(user) || "ADMIN_DESA";
+    const role = resolveEffectiveRole(user);
     const tenantId = user.tenantId;
 
-    if (!tenantId) return [];
+    if (!role || !tenantId) return [];
 
     const userUnit = detectUserPosyanduUnit(session.user);
     const notifications: LiveNotification[] = [];
@@ -667,77 +667,73 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     // 5. PERENCANAAN, PEMBANGUNAN & LPM (Musrenbang, AHSP & Proyek Fisik)
     // ==========================================
     if (["KAUR_PERENCANAAN", "KASI_KESEJAHTERAAN", "LPM", "BPD"].includes(role)) {
-      try {
-        const safeTenant = String(tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const reviewRow = await prisma.systemSetting.findUnique({
-          where: { id: `perencanaan_review_${safeTenant}` },
-        });
-        const reviews = ((reviewRow?.settings as any)?.reviews || {}) as RkkdReviewMap;
-        for (const rev of Object.values(reviews)) {
-          if (rev.status === "PERLU_KOREKSI" && !rev.resolvedByPerencanaan) {
-            notifications.push({
-              id: `sekdes-koreksi-${rev.sourceKey}-${rev.itemId}-${rev.reviewedAt}`,
-              type: "pengaduan",
-              title: `Koreksi Sekdes (${getSourceLabel(rev.sourceKey)}): ${rev.itemTitle}`,
-              description: `Catatan ${rev.reviewerName || "Sekdes"}: "${rev.note}"`,
-              time: rev.reviewedAt || new Date().toISOString(),
-              read: false,
-              actionUrl: `/dashboard?tab=${getSourceTabSlug(rev.sourceKey)}`,
-              badgeColor: "text-rose-700 bg-rose-50 border-rose-300",
-              priority: "high",
-            });
-          }
-        }
-      } catch (err) {
-        console.warn("Notification error perencanaan review:", err);
-      }
-
-      try {
-        const musrenbangProposals = await prisma.financeProposal.findMany({
+      const safeTenant = String(tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const [reviewRow, musrenbangProposals, activeProjects] = await Promise.all([
+        prisma.systemSetting.findUnique({ where: { id: `perencanaan_review_${safeTenant}` } }).catch((err) => {
+          console.warn("Notification error perencanaan review:", err);
+          return null;
+        }),
+        prisma.financeProposal.findMany({
           where: { tenantId, category: "PEMBANGUNAN", status: "PENDING" },
           take: 5,
           orderBy: { createdAt: "desc" }
-        });
-
-        for (const m of musrenbangProposals) {
-          notifications.push({
-            id: `plan-musrenbang-${m.id}`,
-            type: "info",
-            title: `Usulan Musrenbang RW ${m.lokasiRw || "-"}: ${m.title}`,
-            description: `Volume ${m.volume || "-"} ${m.satuan || ""} (${m.lokasiDetail || "Lokasi fisik"}) butuh evaluasi AHSP & perangkingan TOPSIS.`,
-            time: new Date(m.createdAt).toISOString(),
-            read: false,
-            actionUrl: "/kelembagaan/musrenbang",
-            badgeColor: "text-blue-600 bg-blue-50 border-blue-200",
-            priority: "high"
-          });
-        }
-      } catch (err) {
-        console.warn("Notification error perencanaan musrenbang:", err);
-      }
-
-      try {
-        const activeProjects = await prisma.infrastrukturProject.findMany({
+        }).catch((err) => {
+          console.warn("Notification error perencanaan musrenbang:", err);
+          return [];
+        }),
+        prisma.infrastrukturProject.findMany({
           where: { tenantId, status: "BERJALAN" },
           take: 3,
           orderBy: { updatedAt: "desc" }
-        });
+        }).catch((err) => {
+          console.warn("Notification error infrastruktur project:", err);
+          return [];
+        }),
+      ]);
 
-        for (const proj of activeProjects) {
+      const reviews = ((reviewRow?.settings as any)?.reviews || {}) as RkkdReviewMap;
+      for (const rev of Object.values(reviews)) {
+        if (rev.status === "PERLU_KOREKSI" && !rev.resolvedByPerencanaan) {
           notifications.push({
-            id: `plan-project-${proj.id}`,
-            type: "info",
-            title: `Pembangunan Aktif: ${proj.namaProyek}`,
-            description: `Progres fisik proyek di ${proj.lokasi || "Desa Cimanggu I"}. Siapkan dokumen BAST & rekapitulasi pekerja.`,
-            time: new Date(proj.updatedAt).toISOString(),
+            id: `sekdes-koreksi-${rev.sourceKey}-${rev.itemId}-${rev.reviewedAt}`,
+            type: "pengaduan",
+            title: `Koreksi Sekdes (${getSourceLabel(rev.sourceKey)}): ${rev.itemTitle}`,
+            description: `Catatan ${rev.reviewerName || "Sekdes"}: "${rev.note}"`,
+            time: rev.reviewedAt || new Date().toISOString(),
             read: false,
-            actionUrl: "/dashboard/laporan/bast-pekerjaan",
-            badgeColor: "text-indigo-600 bg-indigo-50 border-indigo-200",
-            priority: "medium"
+            actionUrl: `/dashboard?tab=${getSourceTabSlug(rev.sourceKey)}`,
+            badgeColor: "text-rose-700 bg-rose-50 border-rose-300",
+            priority: "high",
           });
         }
-      } catch (err) {
-        console.warn("Notification error infrastruktur project:", err);
+      }
+
+      for (const m of musrenbangProposals) {
+        notifications.push({
+          id: `plan-musrenbang-${m.id}`,
+          type: "info",
+          title: `Usulan Musrenbang RW ${m.lokasiRw || "-"}: ${m.title}`,
+          description: `Volume ${m.volume || "-"} ${m.satuan || ""} (${m.lokasiDetail || "Lokasi fisik"}) butuh evaluasi AHSP & perangkingan TOPSIS.`,
+          time: new Date(m.createdAt).toISOString(),
+          read: false,
+          actionUrl: "/kelembagaan/musrenbang",
+          badgeColor: "text-blue-600 bg-blue-50 border-blue-200",
+          priority: "high"
+        });
+      }
+
+      for (const proj of activeProjects) {
+        notifications.push({
+          id: `plan-project-${proj.id}`,
+          type: "info",
+          title: `Pembangunan Aktif: ${proj.namaProyek}`,
+          description: `Progres fisik proyek di ${proj.lokasi || "Desa Cimanggu I"}. Siapkan dokumen BAST & rekapitulasi pekerja.`,
+          time: new Date(proj.updatedAt).toISOString(),
+          read: false,
+          actionUrl: "/dashboard/laporan/bast-pekerjaan",
+          badgeColor: "text-indigo-600 bg-indigo-50 border-indigo-200",
+          priority: "medium"
+        });
       }
     }
 
@@ -800,7 +796,7 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     if (["BUMDES", "OPERATOR_DESA", "ADMIN_DESA"].includes(role)) {
       try {
         const pendingOrders = await prisma.umkmOrder.findMany({
-          where: { status: "PENDING" },
+          where: { status: "PENDING", store: { tenantId } },
           take: 3,
           orderBy: { createdAt: "desc" },
           include: { items: true, buyer: { select: { fullName: true } } }
@@ -829,52 +825,51 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     // 8. PELAYANAN & PEMERINTAHAN UMUM / EKSEKUTIF
     // ==========================================
     if (["ADMIN_DESA", "KADES", "SEKDES", "ADMIN_MASTER", "KASI_PELAYANAN", "KAUR_TU", "OPERATOR_DESA", "PERANGKAT_DESA"].includes(role)) {
-      try {
-        const pendingSurat = await prisma.surat.findMany({
+      const [pendingSurat, pendingComplaints] = await Promise.all([
+        prisma.surat.findMany({
           where: { tenantId, status: "TERTUNDA" },
           take: 5,
           orderBy: { createdAt: "desc" }
-        });
-
-        for (const s of pendingSurat) {
-          notifications.push({
-            id: `surat-${s.id}`,
-            type: "surat",
-            title: "Permohonan Surat Perlu Verifikasi",
-            description: `Permohonan ${s.jenisSurat || s.nomorSurat || "Surat"} menunggu proses persetujuan dan tanda tangan.`,
-            time: new Date(s.createdAt).toISOString(),
-            read: false,
-            actionUrl: "/dashboard/surat",
-            badgeColor: "text-amber-600 bg-amber-50 border-amber-200",
-            priority: "high"
-          });
-        }
-      } catch (err) {
-        console.warn("Notification error surat query:", err);
-      }
-
-      try {
-        const pendingComplaints = await prisma.rtComplaint.findMany({
+        }).catch((err) => {
+          console.warn("Notification error surat query:", err);
+          return [];
+        }),
+        prisma.rtComplaint.findMany({
           where: { tenantId, status: "PENDING" },
           take: 3,
           orderBy: { createdAt: "desc" }
-        });
+        }).catch((err) => {
+          console.warn("Notification error complaint query:", err);
+          return [];
+        }),
+      ]);
 
-        for (const c of pendingComplaints) {
-          notifications.push({
-            id: `complaint-${c.id}`,
-            type: "pengaduan",
-            title: "Pengaduan Warga Desa",
-            description: `Aduan RT ${c.rt || "-"}/RW ${c.rw || "-"}: "${c.title}" menunggu tindak lanjut desa.`,
-            time: new Date(c.createdAt).toISOString(),
-            read: false,
-            actionUrl: "/dashboard?tab=complaints",
-            badgeColor: "text-rose-600 bg-rose-50 border-rose-200",
-            priority: "medium"
-          });
-        }
-      } catch (err) {
-        console.warn("Notification error complaint query:", err);
+      for (const s of pendingSurat) {
+        notifications.push({
+          id: `surat-${s.id}`,
+          type: "surat",
+          title: "Permohonan Surat Perlu Verifikasi",
+          description: `Permohonan ${s.jenisSurat || s.nomorSurat || "Surat"} menunggu proses persetujuan dan tanda tangan.`,
+          time: new Date(s.createdAt).toISOString(),
+          read: false,
+          actionUrl: "/dashboard/surat",
+          badgeColor: "text-amber-600 bg-amber-50 border-amber-200",
+          priority: "high"
+        });
+      }
+
+      for (const c of pendingComplaints) {
+        notifications.push({
+          id: `complaint-${c.id}`,
+          type: "pengaduan",
+          title: "Pengaduan Warga Desa",
+          description: `Aduan RT ${c.rt || "-"}/RW ${c.rw || "-"}: "${c.title}" menunggu tindak lanjut desa.`,
+          time: new Date(c.createdAt).toISOString(),
+          read: false,
+          actionUrl: "/dashboard?tab=complaints",
+          badgeColor: "text-rose-600 bg-rose-50 border-rose-200",
+          priority: "medium"
+        });
       }
     }
 

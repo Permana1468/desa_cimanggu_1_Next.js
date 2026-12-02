@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import {
   usePerencanaanReviews,
@@ -97,48 +97,74 @@ export function RkkdBanprovSection() {
   const [newLokasi, setNewLokasi] = useState("Cimanggu I");
   const [newAnggaran, setNewAnggaran] = useState<number>(0);
 
+  const skipPersistRef = useRef(true);
+
   useEffect(() => {
+    skipPersistRef.current = true;
     setMounted(true);
     setItems(loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList));
     const initial = getRkkdPagus().PBP;
     setPaguBanprov(initial);
     setPaguInputVal(initial);
 
-    const handleSync = () => {
+    const handlePaguSync = () => {
       const current = getRkkdPagus().PBP;
-      setPaguBanprov(current);
+      setPaguBanprov((prev) => {
+        if (prev === current) return prev;
+        skipPersistRef.current = true;
+        return current;
+      });
     };
-    window.addEventListener("rkkd_pagu_updated", handleSync);
-    return () => window.removeEventListener("rkkd_pagu_updated", handleSync);
+    const handleCloudSync = () => {
+      skipPersistRef.current = true;
+      const syncedItems = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+      const syncedPagu = getRkkdPagus().PBP;
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      setPaguBanprov((prev) => (prev === syncedPagu ? prev : syncedPagu));
+      setPaguInputVal(syncedPagu);
+    };
+    window.addEventListener("rkkd_pagu_updated", handlePaguSync);
+    window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
+    window.addEventListener("storage", handleCloudSync);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
+      window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
+      window.removeEventListener("storage", handleCloudSync);
+    };
   }, []);
 
   useEffect(() => {
-    if (mounted) {
-      updateRkkdPagu("PBP", paguBanprov);
-      saveRkkdSectionItems("rkkd_items_banprov_v1", items);
-      updateRkkdBelanja(
-        "PBP",
-        items.map((it) => {
-          const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBP");
-          return {
-            id: it.id,
-            bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
-            bidangName: it.bidangName || autoCls.bidangName,
-            subBidangCode: it.subBidangCode || autoCls.subBidangCode,
-            subBidangName: it.subBidangName || autoCls.subBidangName,
-            kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
-            namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
-            kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
-            uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
-            kegiatan: it.prasarana,
-            lokasi: it.lokasi || "Desa Cimanggu I",
-            volume: it.vol || "1 Paket",
-            anggaran: Math.round(it.anggaran || 0),
-            sumberDana: "PBP",
-          };
-        })
-      );
+    if (!mounted) return;
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return;
     }
+    if (getRkkdPagus().PBP !== paguBanprov) {
+      updateRkkdPagu("PBP", paguBanprov);
+    }
+    saveRkkdSectionItems("rkkd_items_banprov_v1", items);
+    updateRkkdBelanja(
+      "PBP",
+      items.map((it) => {
+        const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBP");
+        return {
+          id: it.id,
+          bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
+          bidangName: it.bidangName || autoCls.bidangName,
+          subBidangCode: it.subBidangCode || autoCls.subBidangCode,
+          subBidangName: it.subBidangName || autoCls.subBidangName,
+          kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
+          kegiatan: it.prasarana,
+          lokasi: it.lokasi || "Desa Cimanggu I",
+          volume: it.vol || "1 Paket",
+          anggaran: Math.round(it.anggaran || 0),
+          sumberDana: "PBP",
+        };
+      })
+    );
   }, [paguBanprov, items, mounted]);
 
   const handleSavePagu = () => {

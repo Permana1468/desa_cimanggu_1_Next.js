@@ -45,6 +45,11 @@ const RAW_SECTION_KEYS = [
   "apbdes_belanja_list_v1",
   "apbdes_pembiayaan_list_v1",
   "apbdes_kop_header_v1",
+  "cyberplan_ahsp_list_v2",
+  "cyberplan_progress_projects_v1",
+  "ssh_sk_meta_config",
+  "musrenbang_undangan_list_v1",
+  "musrenbang_kadus_proposals_v1",
 ];
 
 export function computeLiveWorkspaceSummary() {
@@ -180,6 +185,8 @@ export function restoreAnnualArchiveToWorkspace(archive: PerencanaanAnnualArchiv
     try {
       if (val !== null && val !== undefined) {
         localStorage.setItem(key, val);
+      } else {
+        localStorage.removeItem(key);
       }
     } catch {}
   }

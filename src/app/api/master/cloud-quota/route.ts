@@ -35,16 +35,19 @@ interface DailyAuditRow {
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    const role = (session?.user as { role?: string } | undefined)?.role;
-    if (!session?.user || role !== "ADMIN_MASTER") {
+    if (!session?.user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const role = String((session.user as { role?: string } | undefined)?.role || "").toUpperCase();
+    if (role !== "ADMIN_MASTER" && role !== "MASTER_ADMIN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const [dbSizeRows, tableRows, connRows, settingCount, audit7dRows, auditTotalCount] =
       await Promise.all([
         prisma.$queryRaw<DbSizeRow[]>`
           SELECT pg_database_size(current_database())::bigint AS db_bytes
-        `,
+        `.catch(() => [] as DbSizeRow[]),
         prisma.$queryRaw<TableStatRow[]>`
           SELECT
             relname AS table_name,
@@ -55,7 +58,7 @@ export async function GET() {
           FROM pg_stat_user_tables
           ORDER BY pg_total_relation_size(relid) DESC
           LIMIT 10
-        `,
+        `.catch(() => [] as TableStatRow[]),
         prisma.$queryRaw<ConnRow[]>`
           SELECT
             COUNT(*) FILTER (WHERE state = 'active')::int AS active_connections,
@@ -64,8 +67,8 @@ export async function GET() {
             (SELECT setting::int FROM pg_settings WHERE name = 'max_connections') AS max_connections
           FROM pg_stat_activity
           WHERE datname = current_database()
-        `,
-        prisma.systemSetting.count(),
+        `.catch(() => [] as ConnRow[]),
+        prisma.systemSetting.count().catch(() => 0),
         prisma.$queryRaw<DailyAuditRow[]>`
           SELECT
             TO_CHAR(DATE_TRUNC('day', "createdAt"), 'DD Mon') AS day,

@@ -7,6 +7,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
+import { cookies } from "next/headers";
 
 const expectedOrigin = process.env.NEXTAUTH_URL || "http://localhost:3000";
 const rpID = new URL(expectedOrigin).hostname;
@@ -28,9 +29,26 @@ const providers: any[] = [
       let user;
 
       // === WEBAUTHN FLOW ===
-      if (credentials?.webauthn && credentials?.webauthnChallenge) {
-        const response = JSON.parse(credentials.webauthn);
-        const { id } = response;
+      if (credentials?.webauthn) {
+        let response: any;
+        try {
+          response = JSON.parse(credentials.webauthn);
+        } catch {
+          throw new Error("Payload biometrik tidak valid.");
+        }
+        const { id } = response || {};
+        if (!id || typeof id !== "string") {
+          throw new Error("ID kredensial biometrik tidak valid.");
+        }
+
+        const cookieStore = await cookies();
+        const cookieChallenge = cookieStore.get("webauthn_challenge")?.value;
+        if (
+          !cookieChallenge ||
+          (credentials.webauthnChallenge && credentials.webauthnChallenge !== cookieChallenge)
+        ) {
+          throw new Error("Tantangan biometrik tidak valid atau kedaluwarsa.");
+        }
 
         // Find the credential
         const authenticator = await prisma.webAuthnCredential.findUnique({
@@ -46,7 +64,7 @@ const providers: any[] = [
         try {
           verification = await verifyAuthenticationResponse({
             response,
-            expectedChallenge: credentials.webauthnChallenge,
+            expectedChallenge: cookieChallenge,
             expectedOrigin,
             expectedRPID: rpID,
             authenticator: {
@@ -63,6 +81,10 @@ const providers: any[] = [
         if (!verification.verified) {
           throw new Error("Autentikasi biometrik tidak valid.");
         }
+
+        try {
+          cookieStore.delete("webauthn_challenge");
+        } catch {}
 
         // Update counter
         await prisma.webAuthnCredential.update({
@@ -88,21 +110,6 @@ const providers: any[] = [
           tenant: true
         }
       });
-
-      if (!user && credentials.identifier === "sensus@cimanggu1.desa.id" && credentials.password === "SensusDesa123!") {
-        const hash = await bcrypt.hash("SensusDesa123!", 10);
-        const systemTenant = await prisma.tenant.findFirst();
-        user = await prisma.user.create({
-          data: {
-            email: "sensus@cimanggu1.desa.id",
-            fullName: "Anggota Surveyor",
-            passwordHash: hash,
-            role: "PETUGAS_SENSUS",
-            tenantId: systemTenant?.id || "default"
-          },
-          include: { tenant: true }
-        });
-      }
 
       if (!user || !user.passwordHash) {
         // Log failed attempt - User not found

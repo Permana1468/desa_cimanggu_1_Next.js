@@ -134,7 +134,10 @@ export function CyberPlanProgressTab({ onBack, defaultMode = "progress", isHacke
   useEffect(() => {
     if (!progressMounted) return;
     try {
-      localStorage.setItem("cyberplan_progress_projects_v1", JSON.stringify(projects));
+      const nextJson = JSON.stringify(projects);
+      if (localStorage.getItem("cyberplan_progress_projects_v1") !== nextJson) {
+        localStorage.setItem("cyberplan_progress_projects_v1", nextJson);
+      }
     } catch {}
   }, [projects, progressMounted]);
 
@@ -144,7 +147,7 @@ export function CyberPlanProgressTab({ onBack, defaultMode = "progress", isHacke
   });
 
   const totalAnggaran = projects.reduce((acc, curr) => acc + curr.anggaran, 0);
-  const avgProgress = Math.round(projects.reduce((acc, curr) => acc + curr.realisasiFisik, 0) / projects.length);
+  const avgProgress = projects.length > 0 ? Math.round(projects.reduce((acc, curr) => acc + curr.realisasiFisik, 0) / projects.length) : 0;
 
   return (
     <div className="space-y-6 font-sans relative pb-16 animate-in fade-in duration-300">

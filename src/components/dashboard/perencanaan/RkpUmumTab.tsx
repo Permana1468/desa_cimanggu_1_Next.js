@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Printer,
   RefreshCw,
@@ -114,36 +114,67 @@ export function RkpUmumTab() {
     } catch {}
   }, []);
 
-  useEffect(() => {
-    setMounted(true);
+  const skipOvPersistRef = useRef(true);
+  const skipMetaPersistRef = useRef(true);
+
+  const loadLocalMeta = useCallback(() => {
     try {
       const rawMeta = localStorage.getItem("rkp_umum_meta_v1");
       if (rawMeta) {
-        setMeta({ ...DEFAULT_META, ...JSON.parse(rawMeta) });
+        const nextMeta = { ...DEFAULT_META, ...JSON.parse(rawMeta) };
+        setMeta((prev) => (JSON.stringify(prev) === JSON.stringify(nextMeta) ? prev : nextMeta));
       }
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    skipOvPersistRef.current = true;
+    skipMetaPersistRef.current = true;
+    setMounted(true);
+    loadLocalMeta();
     loadFromStore();
 
-    const onSync = () => loadFromStore();
+    const onSync = () => {
+      skipOvPersistRef.current = true;
+      skipMetaPersistRef.current = true;
+      loadLocalMeta();
+      loadFromStore();
+    };
     window.addEventListener("rkkd_pagu_updated", onSync);
+    window.addEventListener("perencanaan-cloud-synced", onSync);
     window.addEventListener("storage", onSync);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", onSync);
+      window.removeEventListener("perencanaan-cloud-synced", onSync);
       window.removeEventListener("storage", onSync);
     };
-  }, [loadFromStore]);
+  }, [loadFromStore, loadLocalMeta]);
 
   useEffect(() => {
     if (!mounted) return;
+    if (skipOvPersistRef.current) {
+      skipOvPersistRef.current = false;
+      return;
+    }
     try {
-      localStorage.setItem("rkp_umum_overrides_v1", JSON.stringify(overrides));
+      const nextOv = JSON.stringify(overrides);
+      if (localStorage.getItem("rkp_umum_overrides_v1") !== nextOv) {
+        localStorage.setItem("rkp_umum_overrides_v1", nextOv);
+      }
     } catch {}
   }, [overrides, mounted]);
 
   useEffect(() => {
     if (!mounted) return;
+    if (skipMetaPersistRef.current) {
+      skipMetaPersistRef.current = false;
+      return;
+    }
     try {
-      localStorage.setItem("rkp_umum_meta_v1", JSON.stringify(meta));
+      const nextMeta = JSON.stringify(meta);
+      if (localStorage.getItem("rkp_umum_meta_v1") !== nextMeta) {
+        localStorage.setItem("rkp_umum_meta_v1", nextMeta);
+      }
     } catch {}
   }, [meta, mounted]);
 

@@ -170,24 +170,28 @@ export default function KodeRekeningSettingsTab() {
   }, [rekeningItems]);
 
   // --- Filtering Datasets ---
-  const filteredRekeningItems = rekeningItems.filter(item => {
-    const matchesKat = selectedKategoriRekening === "ALL" || item.kategoriAkun === selectedKategoriRekening;
+  const filteredRekeningItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return matchesKat && (!q || item.kode.toLowerCase().includes(q) || item.uraian.toLowerCase().includes(q) || item.kategoriAkun.toLowerCase().includes(q));
-  });
+    return rekeningItems.filter(item => {
+      const matchesKat = selectedKategoriRekening === "ALL" || item.kategoriAkun === selectedKategoriRekening;
+      return matchesKat && (!q || item.kode.toLowerCase().includes(q) || item.uraian.toLowerCase().includes(q) || item.kategoriAkun.toLowerCase().includes(q));
+    });
+  }, [rekeningItems, selectedKategoriRekening, searchQuery]);
 
-  const filteredKegiatanItems = kegiatanItems.filter(item => {
-    const matchesBidang = selectedBidang === "ALL" || item.kodeBidang === selectedBidang;
+  const filteredKegiatanItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return matchesBidang && (
-      !q ||
-      item.kodeKegiatan.toLowerCase().includes(q) ||
-      item.namaKegiatan.toLowerCase().includes(q) ||
-      item.namaSubBidang.toLowerCase().includes(q) ||
-      (item.jenisBelanja || "").toLowerCase().includes(q) ||
-      (item.rincianItem || "").toLowerCase().includes(q)
-    );
-  });
+    return kegiatanItems.filter(item => {
+      const matchesBidang = selectedBidang === "ALL" || item.kodeBidang === selectedBidang;
+      return matchesBidang && (
+        !q ||
+        item.kodeKegiatan.toLowerCase().includes(q) ||
+        item.namaKegiatan.toLowerCase().includes(q) ||
+        item.namaSubBidang.toLowerCase().includes(q) ||
+        (item.jenisBelanja || "").toLowerCase().includes(q) ||
+        (item.rincianItem || "").toLowerCase().includes(q)
+      );
+    });
+  }, [kegiatanItems, selectedBidang, searchQuery]);
 
   const groupedMatrixBidang = useMemo(() => {
     const bidangOrder = ["01", "02", "03", "04", "05"];
@@ -245,21 +249,27 @@ export default function KodeRekeningSettingsTab() {
     return result;
   }, [filteredKegiatanItems]);
 
-  const filteredOutputItems = outputItems.filter(item => {
-    const matchesBidang = selectedBidang === "ALL" || item.kodeBidang === selectedBidang;
+  const filteredOutputItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return matchesBidang && (!q || item.kodeOutput.toLowerCase().includes(q) || item.uraianOutput.toLowerCase().includes(q) || item.namaKegiatan.toLowerCase().includes(q));
-  });
+    return outputItems.filter(item => {
+      const matchesBidang = selectedBidang === "ALL" || item.kodeBidang === selectedBidang;
+      return matchesBidang && (!q || item.kodeOutput.toLowerCase().includes(q) || item.uraianOutput.toLowerCase().includes(q) || item.namaKegiatan.toLowerCase().includes(q));
+    });
+  }, [outputItems, selectedBidang, searchQuery]);
 
-  const filteredSumberDanaItems = sumberDanaItems.filter(item => {
+  const filteredSumberDanaItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return !q || item.kode.toLowerCase().includes(q) || item.nama.toLowerCase().includes(q) || (item.keterangan || "").toLowerCase().includes(q);
-  });
+    return sumberDanaItems.filter(item => {
+      return !q || item.kode.toLowerCase().includes(q) || item.nama.toLowerCase().includes(q) || (item.keterangan || "").toLowerCase().includes(q);
+    });
+  }, [sumberDanaItems, searchQuery]);
 
-  const filteredKorolariItems = korolariItems.filter(item => {
+  const filteredKorolariItems = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return !q || item.kodeBelanjaModal.toLowerCase().includes(q) || item.namaBelanjaModal.toLowerCase().includes(q) || item.namaDebet.toLowerCase().includes(q);
-  });
+    return korolariItems.filter(item => {
+      return !q || item.kodeBelanjaModal.toLowerCase().includes(q) || item.namaBelanjaModal.toLowerCase().includes(q) || item.namaDebet.toLowerCase().includes(q);
+    });
+  }, [korolariItems, searchQuery]);
 
   // Helper when changing Bidang in Form
   const getBidangName = (bCode: string) => {

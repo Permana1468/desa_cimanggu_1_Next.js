@@ -1,12 +1,30 @@
 "use server";
 
-import fs from "fs";
-import path from "path";
 import os from "os";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+
+function getRuntimeNodeModules(): { fs: typeof import("fs"); path: typeof import("path") } | null {
+  if (
+    process.env.NODE_ENV !== "development" ||
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.env.VERCEL === "1" ||
+    typeof window !== "undefined"
+  ) {
+    return null;
+  }
+  try {
+    const req = (0, eval)("require") as NodeRequire;
+    return {
+      fs: req("fs"),
+      path: req("path"),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export interface SystemHealthData {
   statusSuccess: boolean;
@@ -46,19 +64,15 @@ export interface SystemHealthData {
  * Utility to calculate directory size recursively
  */
 function getDirectorySize(dirPath: string): number {
-  if (
-    process.env.NEXT_PHASE === 'phase-production-build' ||
-    process.env.VERCEL === '1' ||
-    typeof window !== 'undefined'
-  ) {
-    return 0;
-  }
+  const mods = getRuntimeNodeModules();
+  if (!mods) return 0;
+  const { fs, path } = mods;
   if (!fs.existsSync(dirPath)) return 0;
   let total = 0;
   try {
     const entries = fs.readdirSync(dirPath, { withFileTypes: true });
     for (const entry of entries) {
-      const fullPath = path.join(/*turbopackIgnore: true*/ dirPath, entry.name);
+      const fullPath = path.join(dirPath, entry.name);
       try {
         if (entry.isDirectory()) {
           total += getDirectorySize(fullPath);
@@ -115,13 +129,11 @@ export async function getRealtimeSystemHealth(): Promise<SystemHealthData> {
 
   const now = Date.now();
   if (now - cachedGarbage.timestamp >= GARBAGE_CACHE_TTL_MS) {
-    const cachePath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "cache");
-    const diagnosticsPath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "diagnostics");
-    const devLogsPath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "dev", "logs");
-
-    const cacheDirBytes = getDirectorySize(cachePath);
-    const diagnosticsBytes = getDirectorySize(diagnosticsPath);
-    const devLogsBytes = getDirectorySize(devLogsPath);
+    const mods = getRuntimeNodeModules();
+    const cwd = process.cwd();
+    const cacheDirBytes = mods ? getDirectorySize(mods.path.join(cwd, ".next", "cache")) : 0;
+    const diagnosticsBytes = mods ? getDirectorySize(mods.path.join(cwd, ".next", "diagnostics")) : 0;
+    const devLogsBytes = mods ? getDirectorySize(mods.path.join(cwd, ".next", "dev", "logs")) : 0;
     const totalGarbageBytes = cacheDirBytes + diagnosticsBytes + devLogsBytes;
     const totalGarbageMb = Number((totalGarbageBytes / (1024 * 1024)).toFixed(2));
 
@@ -203,35 +215,46 @@ export async function purgeSystemCacheAction(): Promise<{
 }> {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user || (session.user as any).role !== "ADMIN_MASTER") {
+    const userRole = String((session?.user as any)?.role || "").toUpperCase();
+    if (!session?.user || (userRole !== "ADMIN_MASTER" && userRole !== "MASTER_ADMIN")) {
       throw new Error("Akses Ditolak: Hanya Admin Master yang berhak membersihkan cache sistem.");
     }
 
-    const cachePath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "cache");
-    const diagnosticsPath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "diagnostics");
-    const devLogsPath = path.join(/*turbopackIgnore: true*/ process.cwd(), ".next", "dev", "logs");
+    const mods = getRuntimeNodeModules();
+    let beforeBytes = 0;
+    let afterBytes = 0;
+    let cleanedTargets: string[] = [];
 
-    const beforeBytes = getDirectorySize(cachePath) + getDirectorySize(diagnosticsPath) + getDirectorySize(devLogsPath);
+    if (mods) {
+      const { fs, path } = mods;
+      const cwd = process.cwd();
+      const cachePath = path.join(cwd, ".next", "cache");
+      const diagnosticsPath = path.join(cwd, ".next", "diagnostics");
+      const devLogsPath = path.join(cwd, ".next", "dev", "logs");
 
-    // Safely remove cache files without deleting active code chunks
-    const targets = [cachePath, diagnosticsPath, devLogsPath];
-    for (const target of targets) {
-      if (fs.existsSync(target)) {
-        try {
-          const files = fs.readdirSync(target);
-          for (const f of files) {
-            const p = path.join(/*turbopackIgnore: true*/ target, f);
-            try {
-              fs.rmSync(p, { recursive: true, force: true });
-            } catch {}
+      beforeBytes = getDirectorySize(cachePath) + getDirectorySize(diagnosticsPath) + getDirectorySize(devLogsPath);
+
+      // Safely remove cache files without deleting active code chunks
+      const targets = [cachePath, diagnosticsPath, devLogsPath];
+      cleanedTargets = targets;
+      for (const target of targets) {
+        if (fs.existsSync(target)) {
+          try {
+            const files = fs.readdirSync(target);
+            for (const f of files) {
+              const p = path.join(target, f);
+              try {
+                fs.rmSync(p, { recursive: true, force: true });
+              } catch {}
+            }
+          } catch (err: any) {
+            console.warn(`Could not fully clear ${target}:`, err.message);
           }
-        } catch (err: any) {
-          console.warn(`Could not fully clear ${target}:`, err.message);
         }
       }
-    }
 
-    const afterBytes = getDirectorySize(cachePath) + getDirectorySize(diagnosticsPath) + getDirectorySize(devLogsPath);
+      afterBytes = getDirectorySize(cachePath) + getDirectorySize(diagnosticsPath) + getDirectorySize(devLogsPath);
+    }
     const freedBytes = Math.max(0, beforeBytes - afterBytes);
 
     // Invalidate cached garbage size so next health read computes fresh values
@@ -253,7 +276,7 @@ export async function purgeSystemCacheAction(): Promise<{
           details: {
             freedBytes,
             freedFormatted: formatBytes(freedBytes),
-            cleanedPaths: targets,
+            cleanedPaths: cleanedTargets,
           },
           userId: (session.user as any).id,
           tenantId: (session.user as any).tenantId || "default",

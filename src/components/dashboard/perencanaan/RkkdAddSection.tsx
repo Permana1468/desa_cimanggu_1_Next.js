@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import {
   usePerencanaanReviews,
@@ -129,49 +129,75 @@ export function RkkdAddSection() {
   const [newVolMultiplier, setNewVolMultiplier] = useState<number>(12);
   const [newSatuanBiaya, setNewSatuanBiaya] = useState<number>(0);
 
+  const skipPersistRef = useRef(true);
+
   useEffect(() => {
+    skipPersistRef.current = true;
     setMounted(true);
     setItems(loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList));
     const initial = getRkkdPagus().ADD;
     setPaguAdd(initial);
     setPaguInputVal(initial);
 
-    const handleSync = () => {
+    const handlePaguSync = () => {
       const current = getRkkdPagus().ADD;
-      setPaguAdd(current);
+      setPaguAdd((prev) => {
+        if (prev === current) return prev;
+        skipPersistRef.current = true;
+        return current;
+      });
     };
-    window.addEventListener("rkkd_pagu_updated", handleSync);
-    return () => window.removeEventListener("rkkd_pagu_updated", handleSync);
+    const handleCloudSync = () => {
+      skipPersistRef.current = true;
+      const syncedItems = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+      const syncedPagu = getRkkdPagus().ADD;
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      setPaguAdd((prev) => (prev === syncedPagu ? prev : syncedPagu));
+      setPaguInputVal(syncedPagu);
+    };
+    window.addEventListener("rkkd_pagu_updated", handlePaguSync);
+    window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
+    window.addEventListener("storage", handleCloudSync);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
+      window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
+      window.removeEventListener("storage", handleCloudSync);
+    };
   }, []);
 
   useEffect(() => {
-    if (mounted) {
-      updateRkkdPagu("ADD", paguAdd);
-      saveRkkdSectionItems("rkkd_items_add_v1", items);
-      updateRkkdBelanja(
-        "ADD",
-        items.map((it) => {
-          const auto = classifyRkkdToSiskeudes(`${it.namaKegiatan} ${it.kategoriGroup}`, "ADD");
-          return {
-            id: it.id,
-            bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
-            bidangName: it.bidangName || auto.bidangName,
-            subBidangCode: it.subBidangCode || auto.subBidangCode,
-            subBidangName: it.subBidangName || auto.subBidangName,
-            kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
-            namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
-            kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
-            uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
-            kegiatan: it.namaKegiatan,
-            lokasi: "Desa Cimanggu I",
-            volume: `${it.volCount || 1} ${(it.volMultiplier || 1) === 12 ? "OB" : "Paket"}`,
-            waktuPelaksanaan: `${it.volMultiplier || 12} Bulan`,
-            anggaran: Math.round((it.volCount || 0) * (it.volMultiplier || 0) * (it.satuanBiaya || 0)),
-            sumberDana: "ADD",
-          };
-        })
-      );
+    if (!mounted) return;
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return;
     }
+    if (getRkkdPagus().ADD !== paguAdd) {
+      updateRkkdPagu("ADD", paguAdd);
+    }
+    saveRkkdSectionItems("rkkd_items_add_v1", items);
+    updateRkkdBelanja(
+      "ADD",
+      items.map((it) => {
+        const auto = classifyRkkdToSiskeudes(`${it.namaKegiatan} ${it.kategoriGroup}`, "ADD");
+        return {
+          id: it.id,
+          bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
+          bidangName: it.bidangName || auto.bidangName,
+          subBidangCode: it.subBidangCode || auto.subBidangCode,
+          subBidangName: it.subBidangName || auto.subBidangName,
+          kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+          kegiatan: it.namaKegiatan,
+          lokasi: "Desa Cimanggu I",
+          volume: `${it.volCount || 1} ${(it.volMultiplier || 1) === 12 ? "OB" : "Paket"}`,
+          waktuPelaksanaan: `${it.volMultiplier || 12} Bulan`,
+          anggaran: Math.round((it.volCount || 0) * (it.volMultiplier || 0) * (it.satuanBiaya || 0)),
+          sumberDana: "ADD",
+        };
+      })
+    );
   }, [paguAdd, items, mounted]);
 
   const handleSavePagu = () => {

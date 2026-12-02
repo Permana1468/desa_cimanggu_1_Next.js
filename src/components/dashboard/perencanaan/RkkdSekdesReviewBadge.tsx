@@ -12,48 +12,70 @@ import {
   type RkkdReviewMap,
 } from "@/lib/perencanaanReviewStore";
 
+const reviewSubscribers = new Set<() => void>();
+let reviewSingletonTeardown: (() => void) | null = null;
+
+function ensureReviewSingletonListener() {
+  if (typeof window === "undefined" || reviewSingletonTeardown) return;
+
+  const notifyAll = () => {
+    reviewSubscribers.forEach((cb) => cb());
+  };
+
+  const onFocus = () => {
+    if (document.visibilityState === "visible") {
+      void fetchRkkdReviews(true);
+    }
+  };
+
+  window.addEventListener(REVIEW_UPDATED_EVENT, notifyAll);
+  window.addEventListener("focus", onFocus);
+  document.addEventListener("visibilitychange", onFocus);
+
+  let bc: BroadcastChannel | null = null;
+  if ("BroadcastChannel" in window) {
+    try {
+      bc = new BroadcastChannel("desa_cimanggu_realtime_sync");
+      bc.onmessage = (e) => {
+        if (e.data?.type === "REVIEW_UPDATED") {
+          void fetchRkkdReviews(true);
+        }
+      };
+    } catch {}
+  }
+
+  const timer = setInterval(() => {
+    if (document.visibilityState === "visible") {
+      void fetchRkkdReviews(true);
+    }
+  }, 15000);
+
+  void fetchRkkdReviews();
+
+  reviewSingletonTeardown = () => {
+    clearInterval(timer);
+    window.removeEventListener(REVIEW_UPDATED_EVENT, notifyAll);
+    window.removeEventListener("focus", onFocus);
+    document.removeEventListener("visibilitychange", onFocus);
+    if (bc) bc.close();
+    reviewSingletonTeardown = null;
+  };
+}
+
 export function usePerencanaanReviews() {
   const [reviews, setReviews] = useState<RkkdReviewMap>(() => getCachedRkkdReviews());
 
   useEffect(() => {
-    setReviews(getCachedRkkdReviews());
-    void fetchRkkdReviews();
-
-    const onUpdated = () => setReviews({ ...getCachedRkkdReviews() });
-    const onFocus = () => {
-      if (document.visibilityState === "visible") {
-        void fetchRkkdReviews(true);
-      }
-    };
-
-    window.addEventListener(REVIEW_UPDATED_EVENT, onUpdated);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onFocus);
-
-    let bc: BroadcastChannel | null = null;
-    if ("BroadcastChannel" in window) {
-      try {
-        bc = new BroadcastChannel("desa_cimanggu_realtime_sync");
-        bc.onmessage = (e) => {
-          if (e.data?.type === "REVIEW_UPDATED") {
-            void fetchRkkdReviews(true);
-          }
-        };
-      } catch {}
-    }
-
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void fetchRkkdReviews(true);
-      }
-    }, 12000);
+    const syncLocal = () => setReviews({ ...getCachedRkkdReviews() });
+    reviewSubscribers.add(syncLocal);
+    ensureReviewSingletonListener();
+    syncLocal();
 
     return () => {
-      clearInterval(timer);
-      window.removeEventListener(REVIEW_UPDATED_EVENT, onUpdated);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onFocus);
-      if (bc) bc.close();
+      reviewSubscribers.delete(syncLocal);
+      if (reviewSubscribers.size === 0 && reviewSingletonTeardown) {
+        reviewSingletonTeardown();
+      }
     };
   }, []);
 

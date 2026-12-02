@@ -144,8 +144,11 @@ export async function executeCppGeoEngine(
       const coordString = JSON.stringify(
         normalizedPoints.map((p) => [p.lat, p.lng])
       );
+      const args = testPoint
+        ? [coordString, JSON.stringify([testPoint.lat, testPoint.lng])]
+        : [coordString];
 
-      const cppProcess = spawn(binPath, [coordString], {
+      const cppProcess = spawn(binPath, args, {
         timeout: 3000,
       });
 

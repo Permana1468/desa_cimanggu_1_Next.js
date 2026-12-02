@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import {
   usePerencanaanReviews,
@@ -103,7 +103,7 @@ const defaultBhprdList: RkkdBhprdItem[] = [
   { id: "bh-4", no: 4, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", besarnyaBiaya: 17600000, tahap1: 17600000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-5", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", besarnyaBiaya: 19169280, tahap1: 9584640, tahap2: 4792320, tahap3: 4792320, keterangan: "per bulan", sumberDana: "BHPRD" },
   { id: "bh-5b", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", besarnyaBiaya: 1166400, tahap1: 583200, tahap2: 291600, tahap3: 291600, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-6", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "ATK", besarnyaBiaya: 18483619, tahap1: 6027309, tahap2: 3850405, tahap3: 1850405, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-6", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "ATK", besarnyaBiaya: 18483619, tahap1: 9241809, tahap2: 4620905, tahap3: 4620905, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-7", no: 6, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Langganan Listrik Kantor Desa", besarnyaBiaya: 2436000, tahap1: 1218000, tahap2: 609000, tahap3: 609000, keterangan: "per bulan", sumberDana: "BHPRD" },
   { id: "bh-8", no: 7, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Langganan Jaringan Internet (INDIHOME)", besarnyaBiaya: 5220000, tahap1: 2610000, tahap2: 1305000, tahap3: 1305000, keterangan: "per bulan", sumberDana: "BHPRD" },
   { id: "bh-9", no: 8, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", besarnyaBiaya: 19200000, tahap1: 9600000, tahap2: 4800000, tahap3: 4800000, keterangan: "per bulan", sumberDana: "BHPRD" },
@@ -112,10 +112,10 @@ const defaultBhprdList: RkkdBhprdItem[] = [
   { id: "bh-10c", no: 11, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN ALMANAK/KALENDER 2025", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 0, tahap3: 7000000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-10d", no: 12, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS PUSKESOS (2 org x 12x 300.000)", besarnyaBiaya: 7200000, tahap1: 3600000, tahap2: 1800000, tahap3: 1800000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
   { id: "bh-10e", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS FASILITATOR", besarnyaBiaya: 4800000, tahap1: 2400000, tahap2: 1200000, tahap3: 1200000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
-  { id: "bh-10f", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", besarnyaBiaya: 18000000, tahap1: 4500000, tahap2: 4500000, tahap3: 4500000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-10f", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", besarnyaBiaya: 18000000, tahap1: 9000000, tahap2: 4500000, tahap3: 4500000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
   { id: "bh-11", no: 13, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", besarnyaBiaya: 4320000, tahap1: 2160000, tahap2: 1080000, tahap3: 1080000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
   { id: "bh-12", no: 14, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", besarnyaBiaya: 8000000, tahap1: 4000000, tahap2: 2000000, tahap3: 2000000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
-  { id: "bh-13", no: 16, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", besarnyaBiaya: 7500000, tahap1: 0, tahap2: 2500000, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13", no: 16, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", besarnyaBiaya: 7500000, tahap1: 2500000, tahap2: 2500000, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-13b", no: 17, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "MUSRENBANGDES (1 Keg.)", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
   { id: "bh-13c", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", besarnyaBiaya: 6000000, tahap1: 0, tahap2: 6000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
   { id: "bh-13d", no: 18, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "THR BPD", besarnyaBiaya: 4500000, tahap1: 4500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
@@ -180,37 +180,74 @@ export function RkkdBhprdSection() {
   const [newTahap3, setNewTahap3] = useState<number>(0);
   const [newKeterangan, setNewKeterangan] = useState("per kegiatan");
 
-  useEffect(() => {
-    setMounted(true);
-    let loaded = loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
+  const skipPersistRef = useRef(true);
+
+  const normalizeBhprdLegacyItems = (rawItems: RkkdBhprdItem[]) => {
     try {
       if (!localStorage.getItem("rkkd_bhprd_clear_legacy_rek_v1")) {
         const legacyPlaceholders = new Set([
           "1", "2", "3", "4", "5", "7", "8", "9", "10", "12", "13", "14", "15", "16", "BARU", "4BPD",
         ]);
-        loaded = loaded.map((it) =>
+        const cleaned = rawItems.map((it) =>
           it.id.startsWith("bh-") && legacyPlaceholders.has((it.kodeRekening || "").trim())
             ? { ...it, kodeRekening: "" }
             : it
         );
         localStorage.setItem("rkkd_bhprd_clear_legacy_rek_v1", "1");
+        return cleaned;
       }
     } catch {}
+    return rawItems;
+  };
+
+  useEffect(() => {
+    skipPersistRef.current = true;
+    setMounted(true);
+    const loaded = normalizeBhprdLegacyItems(
+      loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
+    );
     setItems(loaded);
     const initial = getRkkdPagus().PBH;
     setPaguBhprd(initial);
     setPaguInputVal(initial);
 
-    const handleSync = () => {
-      setPaguBhprd(getRkkdPagus().PBH);
+    const handlePaguSync = () => {
+      const current = getRkkdPagus().PBH;
+      setPaguBhprd((prev) => {
+        if (prev === current) return prev;
+        skipPersistRef.current = true;
+        return current;
+      });
     };
-    window.addEventListener("rkkd_pagu_updated", handleSync);
-    return () => window.removeEventListener("rkkd_pagu_updated", handleSync);
+    const handleCloudSync = () => {
+      skipPersistRef.current = true;
+      const syncedItems = normalizeBhprdLegacyItems(
+        loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
+      );
+      const syncedPagu = getRkkdPagus().PBH;
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      setPaguBhprd((prev) => (prev === syncedPagu ? prev : syncedPagu));
+      setPaguInputVal(syncedPagu);
+    };
+    window.addEventListener("rkkd_pagu_updated", handlePaguSync);
+    window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
+    window.addEventListener("storage", handleCloudSync);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
+      window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
+      window.removeEventListener("storage", handleCloudSync);
+    };
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
-    updateRkkdPagu("PBH", paguBhprd);
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return;
+    }
+    if (getRkkdPagus().PBH !== paguBhprd) {
+      updateRkkdPagu("PBH", paguBhprd);
+    }
     saveRkkdSectionItems("rkkd_items_bhprd_v2", items);
     updateRkkdBelanja(
       "PBH",

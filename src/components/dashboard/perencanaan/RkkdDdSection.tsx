@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import {
   usePerencanaanReviews,
@@ -118,48 +118,74 @@ export function RkkdDdSection() {
   const [volFreqUnit, setVolFreqUnit] = useState("bln");
   const [volHarga, setVolHarga] = useState<number>(0);
 
+  const skipPersistRef = useRef(true);
+
   useEffect(() => {
+    skipPersistRef.current = true;
     setMounted(true);
     setItems(loadRkkdSectionItems("rkkd_items_dd_v1", defaultDdList));
     const initial = getRkkdPagus().DDS;
     setPaguDd(initial);
     setPaguInputVal(initial);
 
-    const handleSync = () => {
+    const handlePaguSync = () => {
       const current = getRkkdPagus().DDS;
-      setPaguDd(current);
+      setPaguDd((prev) => {
+        if (prev === current) return prev;
+        skipPersistRef.current = true;
+        return current;
+      });
     };
-    window.addEventListener("rkkd_pagu_updated", handleSync);
-    return () => window.removeEventListener("rkkd_pagu_updated", handleSync);
+    const handleCloudSync = () => {
+      skipPersistRef.current = true;
+      const syncedItems = loadRkkdSectionItems("rkkd_items_dd_v1", defaultDdList);
+      const syncedPagu = getRkkdPagus().DDS;
+      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      setPaguDd((prev) => (prev === syncedPagu ? prev : syncedPagu));
+      setPaguInputVal(syncedPagu);
+    };
+    window.addEventListener("rkkd_pagu_updated", handlePaguSync);
+    window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
+    window.addEventListener("storage", handleCloudSync);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
+      window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
+      window.removeEventListener("storage", handleCloudSync);
+    };
   }, []);
 
   useEffect(() => {
-    if (mounted) {
-      updateRkkdPagu("DDS", paguDd);
-      saveRkkdSectionItems("rkkd_items_dd_v1", items);
-      updateRkkdBelanja(
-        "DDS",
-        items.map((it) => {
-          const auto = classifyRkkdToSiskeudes(it.prasarana, "DDS");
-          return {
-            id: it.id,
-            bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
-            bidangName: it.bidangName || auto.bidangName,
-            subBidangCode: it.subBidangCode || auto.subBidangCode,
-            subBidangName: it.subBidangName || auto.subBidangName,
-            kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
-            namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
-            kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
-            uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
-            kegiatan: it.prasarana,
-            lokasi: it.lokasi || "Desa Cimanggu I",
-            volume: it.vol || "1 Paket",
-            anggaran: Math.round(it.anggaran || 0),
-            sumberDana: "DDS",
-          };
-        })
-      );
+    if (!mounted) return;
+    if (skipPersistRef.current) {
+      skipPersistRef.current = false;
+      return;
     }
+    if (getRkkdPagus().DDS !== paguDd) {
+      updateRkkdPagu("DDS", paguDd);
+    }
+    saveRkkdSectionItems("rkkd_items_dd_v1", items);
+    updateRkkdBelanja(
+      "DDS",
+      items.map((it) => {
+        const auto = classifyRkkdToSiskeudes(it.prasarana, "DDS");
+        return {
+          id: it.id,
+          bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
+          bidangName: it.bidangName || auto.bidangName,
+          subBidangCode: it.subBidangCode || auto.subBidangCode,
+          subBidangName: it.subBidangName || auto.subBidangName,
+          kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+          kegiatan: it.prasarana,
+          lokasi: it.lokasi || "Desa Cimanggu I",
+          volume: it.vol || "1 Paket",
+          anggaran: Math.round(it.anggaran || 0),
+          sumberDana: "DDS",
+        };
+      })
+    );
   }, [paguDd, items, mounted]);
 
   const handleSavePagu = () => {
@@ -290,11 +316,14 @@ export function RkkdDdSection() {
     setIsModalOpen(false);
   };
 
-  const totalAnggaran = items.reduce((acc, curr) => acc + curr.anggaran, 0);
+  const totalAnggaran = useMemo(
+    () => items.reduce((acc, curr) => acc + curr.anggaran, 0),
+    [items]
+  );
   const sisaPagu = paguDd - totalAnggaran;
   const formatRupiah = (val: number) => val.toLocaleString("id-ID");
 
-  const filteredItems = items
+  const filteredItems = useMemo(() => items
     .map((item) => {
       if (item.bidangNo && item.subBidangName && item.kodeKegiatan) return item;
       const auto = classifyRkkdToSiskeudes(item.prasarana, "DDS");
@@ -325,7 +354,7 @@ export function RkkdDdSection() {
       const bCmp = String(a.bidangNo || "02").padStart(2, "0").localeCompare(String(b.bidangNo || "02").padStart(2, "0"));
       if (bCmp !== 0) return bCmp;
       return (a.subBidangCode || a.subBidangName || "").localeCompare(b.subBidangCode || b.subBidangName || "");
-    });
+    }), [items, selectedBidangFilter, searchQuery]);
 
   const renderDdDocument = (isPortal = false) => (
     <div

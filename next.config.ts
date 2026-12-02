@@ -65,8 +65,14 @@ const nextConfig: NextConfig = {
     '*': [
       '.next/cache/**',
       '.next/dev/**',
+      '.next/diagnostics/**',
       '.git/**',
       'public/uploads/**',
+      'backups/**',
+      'services/**',
+      'catatan_kuliah_si/**',
+      'data/**',
+      '*.xlsx',
     ],
   },
   typescript: {
@@ -87,15 +93,7 @@ const nextConfig: NextConfig = {
       "lenis",
       "three",
       "@react-three/fiber",
-      "@react-three/drei",
-      "googleapis",
-      "exceljs",
-      "pdf-lib",
-      "xlsx",
-      "docx",
-      "mammoth",
-      "docxtemplater",
-      "@vladmandic/face-api"
+      "@react-three/drei"
     ],
     serverActions: {
       bodySizeLimit: '20mb',

@@ -23,7 +23,6 @@ import {
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { getRealtimeSystemHealth } from "@/actions/systemMonitor";
 import { getRkkdTotalSummary } from "@/lib/rkkdStore";
 import { fastNavigateUrl } from "@/lib/fastTabNav";
 import {
@@ -96,19 +95,13 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   const [serapan, setSerapan] = useState(88.2);
   const [sisaAnggaran, setSisaAnggaran] = useState<number>(0);
 
-  const syncKaurMetrics = useCallback(async () => {
+  const syncKaurMetrics = useCallback(() => {
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-    // Hanya polling metrik overview saat berada di halaman utama agar sub-tab bebas lag Server Action
+    // Hanya hitung metrik overview saat berada di halaman utama
     const currentTab = new URLSearchParams(window.location.search).get("tab");
     if (currentTab && currentTab !== "overview" && currentTab !== "main") return;
     try {
-      // 1. Live system memory & load
-      const health = await getRealtimeSystemHealth();
-      if (health?.memory?.osUsagePercent) {
-        setServerLoad(Math.min(99, Math.max(12, health.memory.osUsagePercent)));
-      }
-
-      // 2. Live APBDes serapan (terintegrasi real-time dari RKKD & APBDes local state)
+      // Live APBDes serapan (terintegrasi real-time dari RKKD & APBDes local state)
       const summary = getRkkdTotalSummary();
       let totalPen = summary.totalPagu;
       let totalBel = summary.totalBelanjaRkkd;
@@ -261,7 +254,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   if (tabParam === "rekapan-tahunan" || activeTab === "rekapan-tahunan") {
     return (
       <RekapanTahunanTab
-        key={`rekapan-tahunan-${cloudRevision}`}
         onBack={goOverview}
       />
     );

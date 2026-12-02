@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { upsertResident, deleteResident, bulkImportResidents, deleteAllResidents, bulkDeleteResidents } from "@/actions/master";
 import { fetchGoogleSheetData } from "@/actions/google";
-import ExcelJS from "exceljs";
 import { WARGA_FIELDS, DEFAULT_WARGA_FORM, isWargaDataIncomplete } from "@/lib/wargaSchema";
 import { formatWilayah, formatDusun } from "@/lib/formatters";
 
@@ -536,6 +535,7 @@ export function ResidentManagementGlobal({ initialResidents, tenants, villageStr
         setIsImporting(true);
         try {
             const buffer = await file.arrayBuffer();
+            const ExcelJS = (await import("exceljs")).default;
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.load(buffer as any);
             const worksheet = workbook.worksheets[0];

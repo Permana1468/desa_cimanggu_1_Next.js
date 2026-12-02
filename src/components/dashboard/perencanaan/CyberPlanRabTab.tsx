@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { ArrowLeft, Save, Plus, Trash2, Printer, Edit2, FileText, X, Sparkles, RefreshCw, Calculator } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
@@ -138,19 +138,34 @@ export function CyberPlanRabTab({ onBack }: { onBack: () => void }) {
   const [rabList, setRabList] = useState<RabFormData[]>([
     createDptRabPreset()
   ]);
+  const [rabLoaded, setRabLoaded] = useState(false);
+  const skipRabPersistRef = useRef(true);
 
   const [currentForm, setCurrentForm] = useState<RabFormData>(emptyForm());
   const [printData, setPrintData] = useState<RabFormData | null>(null);
 
-  // Auto-sync TOS DPT calculated volumes on mount
+  // Muat daftar RAB tersimpan + sinkronisasi volume DPT dari TOS secara aman
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window === "undefined") return;
+    const loadRabData = (allowSkip = true) => {
+      if (allowSkip) skipRabPersistRef.current = true;
+      let baseList: RabFormData[] = [createDptRabPreset()];
+      try {
+        const rawSaved = localStorage.getItem("cyberplan_rab_list_v1");
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            baseList = parsed;
+          }
+        }
+      } catch {}
+
       try {
         const rawSync = localStorage.getItem("tos_dpt_sync_data");
         if (rawSync) {
           const syncObj = JSON.parse(rawSync);
           if (syncObj.dptP && syncObj.dptT) {
-            setRabList(prev => prev.map(rab => {
+            baseList = baseList.map(rab => {
               if (rab.noRab === "04" || rab.jenisKegiatan.includes("DPT")) {
                 const updatedBahan = rab.bahanList.map(item => {
                   if (item.uraian.includes("Batu Belah") && syncObj.items) {
@@ -222,13 +237,39 @@ export function CyberPlanRabTab({ onBack }: { onBack: () => void }) {
                 };
               }
               return rab;
-            }));
+            });
             setIsSynced(true);
           }
         }
-      } catch (err) {}
-    }
+      } catch {}
+
+      setRabList((prev) => (JSON.stringify(prev) === JSON.stringify(baseList) ? prev : baseList));
+      setRabLoaded(true);
+    };
+
+    loadRabData(true);
+    const onCloudSync = () => loadRabData(true);
+    window.addEventListener("perencanaan-cloud-synced", onCloudSync);
+    window.addEventListener("storage", onCloudSync);
+    return () => {
+      window.removeEventListener("perencanaan-cloud-synced", onCloudSync);
+      window.removeEventListener("storage", onCloudSync);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!rabLoaded) return;
+    if (skipRabPersistRef.current) {
+      skipRabPersistRef.current = false;
+      return;
+    }
+    try {
+      const nextJson = JSON.stringify(rabList);
+      if (localStorage.getItem("cyberplan_rab_list_v1") !== nextJson) {
+        localStorage.setItem("cyberplan_rab_list_v1", nextJson);
+      }
+    } catch {}
+  }, [rabList, rabLoaded]);
 
   const handleCreateNew = () => {
     setCurrentForm({ ...emptyForm(), id: uuidv4() });

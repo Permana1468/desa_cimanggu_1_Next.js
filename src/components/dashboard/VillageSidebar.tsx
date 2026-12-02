@@ -83,7 +83,6 @@ import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 
 
-import { GlobalNotificationPanel } from "./GlobalNotificationPanel";
 import { getVillageDashboardStats } from "@/actions/village";
 import { detectUserPosyanduUnit } from "@/lib/posyandu";
 
@@ -232,7 +231,6 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
   const [isMusrenbangOpen, setIsMusrenbangOpen] = useState(true);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [kesraRgbTheme, setKesraRgbTheme] = useState<string>("rose");
-  const [isNotifOpen, setIsNotifOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -2424,13 +2422,6 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
 
           </div>
       </div>
-
-      {/* GLOBAL NOTIFICATION PANEL DRAWER */}
-      <GlobalNotificationPanel 
-          isOpen={isNotifOpen} 
-          onClose={() => setIsNotifOpen(false)} 
-          isHackerTheme={isHackerTheme} 
-      />
     </>
   );
 };
