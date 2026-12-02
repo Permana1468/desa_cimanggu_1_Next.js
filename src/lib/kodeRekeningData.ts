@@ -204,29 +204,60 @@ export const INITIAL_REKENING_APBDES_LIST: RekeningApbdesItem[] = [
   { id: "rek-5.1", kode: "5.1.", uraian: "Belanja Pegawai", kategoriAkun: "5. BELANJA", level: 2 },
   { id: "rek-5.1.1.01", kode: "5.1.1.01.", uraian: "Penghasilan Tetap Kepala Desa", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.1.02", kode: "5.1.1.02.", uraian: "Tunjangan Kepala Desa", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.1.99", kode: "5.1.1.99.", uraian: "Penerimaan Lain-Lain Kepala Desa yang Sah (THR)", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.2.01", kode: "5.1.2.01.", uraian: "Penghasilan Tetap Perangkat Desa", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.2.02", kode: "5.1.2.02.", uraian: "Tunjangan Perangkat Desa", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.2.99", kode: "5.1.2.99.", uraian: "Penerimaan Lain-Lain Perangkat Desa yang Sah (THR)", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.3.01", kode: "5.1.3.01.", uraian: "Jaminan Sosial Kepala Desa (BPJS)", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.3.02", kode: "5.1.3.02.", uraian: "Jaminan Sosial Perangkat Desa (BPJS)", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.1.4.01", kode: "5.1.4.01.", uraian: "Tunjangan Kedudukan BPD", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.4.02", kode: "5.1.4.02.", uraian: "Jaminan Sosial Ketenagakerjaan BPD", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.1.4.99", kode: "5.1.4.99.", uraian: "Tunjangan Kinerja / Penerimaan Lain BPD", kategoriAkun: "5. BELANJA", level: 4 },
   
   { id: "rek-5.2", kode: "5.2.", uraian: "Belanja Barang dan Jasa", kategoriAkun: "5. BELANJA", level: 2 },
   { id: "rek-5.2.1.01", kode: "5.2.1.01.", uraian: "Belanja Alat Tulis Kantor dan Benda Pos", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.1.02", kode: "5.2.1.02.", uraian: "Belanja Perlengkapan Alat-Alat Listrik & Kebersihan", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.1.05", kode: "5.2.1.05.", uraian: "Belanja Barang Cetak dan Penggandaan", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.1.06", kode: "5.2.1.06.", uraian: "Belanja Barang Konsumsi (Makan/Minum)", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.1.08", kode: "5.2.1.08.", uraian: "Belanja Bendera/Umbul-Umbul/Spanduk", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.1.09", kode: "5.2.1.09.", uraian: "Belanja Pakaian Dinas/Seragam/Atribut", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.1.99", kode: "5.2.1.99.", uraian: "Belanja Bahan Perlengkapan Lainnya", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.2.01", kode: "5.2.2.01.", uraian: "Belanja Jasa Honorarium Tim Pelaksana Kegiatan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.2.03", kode: "5.2.2.03.", uraian: "Belanja Jasa Honorarium/Insentif Pelayanan Desa (Kader/Guru/Linmas)", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.2.04", kode: "5.2.2.04.", uraian: "Belanja Jasa Honorarium Tenaga Ahli/Instruktur/Narasumber", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.2.05", kode: "5.2.2.05.", uraian: "Belanja Jasa Honorarium Petugas/Kebersihan/Keamanan", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.3.01", kode: "5.2.3.01.", uraian: "Belanja Perjalanan Dinas Dalam Kabupaten/Kota", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.5.01", kode: "5.2.5.01.", uraian: "Belanja Jasa Langganan Listrik", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.5.02", kode: "5.2.5.02.", uraian: "Belanja Jasa Langganan Air / Telepon / Internet", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.5.05", kode: "5.2.5.05.", uraian: "Belanja Operasional Kendaraan Bermotor", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.5.08", kode: "5.2.5.08.", uraian: "Belanja Insentif/Operasional RT/RW", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.5.99", kode: "5.2.5.99.", uraian: "Belanja Operasional Perkantoran / Kelembagaan Lainnya", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.6.01", kode: "5.2.6.01.", uraian: "Belanja Pemeliharaan Mesin dan Peralatan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.6.02", kode: "5.2.6.02.", uraian: "Belanja Pemeliharaan Kendaraan Bermotor", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.6.03", kode: "5.2.6.03.", uraian: "Belanja Pemeliharaan Bangunan / Gedung Kantor", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.2.6.05", kode: "5.2.6.05.", uraian: "Belanja Pemeliharaan Jalan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.2.7.01", kode: "5.2.7.01.", uraian: "Belanja Barang untuk Diserahkan kepada Masyarakat", kategoriAkun: "5. BELANJA", level: 4 },
 
   { id: "rek-5.3", kode: "5.3.", uraian: "Belanja Modal", kategoriAkun: "5. BELANJA", level: 2 },
   { id: "rek-5.3.1.01", kode: "5.3.1.01.", uraian: "Belanja Modal Pembebasan/Pembelian Tanah", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.2.02", kode: "5.3.2.02.", uraian: "Belanja Modal Peralatan Elektronik dan Alat Studio", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.3.2.03", kode: "5.3.2.03.", uraian: "Belanja Modal Peralatan Komputer", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.2.04", kode: "5.3.2.04.", uraian: "Belanja Modal Peralatan Mebelair & Ruangan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.2.08", kode: "5.3.2.08.", uraian: "Belanja Modal Peralatan Khusus Kesehatan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.2.09", kode: "5.3.2.09.", uraian: "Belanja Modal Peralatan Khusus Pertanian/Peternakan/Perikanan", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.3.3.02", kode: "5.3.3.02.", uraian: "Belanja Modal Kendaraan Darat Bermotor", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.4.02", kode: "5.3.4.02.", uraian: "Belanja Modal Gedung, Bangunan, Taman - Upah Tenaga Kerja", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.3.4.03", kode: "5.3.4.03.", uraian: "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.5.01", kode: "5.3.5.01.", uraian: "Belanja Modal Jalan - Honor Tim Pelaksana Kegiatan", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.5.02", kode: "5.3.5.02.", uraian: "Belanja Modal Jalan - Upah Tenaga Kerja", kategoriAkun: "5. BELANJA", level: 4 },
   { id: "rek-5.3.5.03", kode: "5.3.5.03.", uraian: "Belanja Modal Jalan - Bahan Baku/Material", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.6.03", kode: "5.3.6.03.", uraian: "Belanja Modal Jembatan - Bahan Baku/Material", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.7.03", kode: "5.3.7.03.", uraian: "Belanja Modal Irigasi/Embung/Drainase/TPT - Bahan Baku/Material", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.8.03", kode: "5.3.8.03.", uraian: "Belanja Modal Jaringan/Instalasi (PJU/Air Bersih) - Bahan/Material", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.3.9.99", kode: "5.3.9.99.", uraian: "Belanja Modal Lainnya", kategoriAkun: "5. BELANJA", level: 4 },
 
   { id: "rek-5.4", kode: "5.4.", uraian: "Belanja Tidak Terduga", kategoriAkun: "5. BELANJA", level: 2 },
-  { id: "rek-5.4.1.01", kode: "5.4.1.01.", uraian: "Belanja Tidak Terduga", kategoriAkun: "5. BELANJA", level: 4 },
+  { id: "rek-5.4.1.01", kode: "5.4.1.01.", uraian: "Belanja Tidak Terduga (Bencana, Darurat & Mendesak / BLT)", kategoriAkun: "5. BELANJA", level: 4 },
 
   // --- 6. PEMBIAYAAN ---
   { id: "rek-6", kode: "6.", uraian: "PEMBIAYAAN", kategoriAkun: "6. PEMBIAYAAN", level: 1 },
@@ -267,15 +298,41 @@ export const INITIAL_KODE_KEGIATAN_LIST: KodeKegiatanItem[] = [
   { id: "keg-01.04.01", kodeBidang: "01", namaBidang: "BIDANG PENYELENGGARAN PEMERINTAHAN DESA", kodeSubBidang: "01.04", namaSubBidang: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan", kodeKegiatan: "01.04.01", namaKegiatan: "Penyelenggaraan Musyawarah Perencanaan Desa/Pembahasan APBDes (Reguler)" },
   { id: "keg-01.04.03", kodeBidang: "01", namaBidang: "BIDANG PENYELENGGARAN PEMERINTAHAN DESA", kodeSubBidang: "01.04", namaSubBidang: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan", kodeKegiatan: "01.04.03", namaKegiatan: "Penyusunan Dokumen Perencanaan Desa (RPJMDesa/RKPDesa dll)" },
   { id: "keg-01.04.04", kodeBidang: "01", namaBidang: "BIDANG PENYELENGGARAN PEMERINTAHAN DESA", kodeSubBidang: "01.04", namaSubBidang: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan", kodeKegiatan: "01.04.04", namaKegiatan: "Penyusunan Dokumen Keuangan Desa (APBDes, APBDes Perubahan, LPJ dll)" },
+  { id: "keg-01.05.01", kodeBidang: "01", namaBidang: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", kodeSubBidang: "01.05", namaSubBidang: "Sub Bidang Pertanahan", kodeKegiatan: "01.05.01", namaKegiatan: "Administrasi Pajak Bumi dan Bangunan (PBB) & Sertifikasi Tanah Kas Desa" },
   { id: "keg-02.01.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.01", namaSubBidang: "Sub Bidang Pendidikan", kodeKegiatan: "02.01.01", namaKegiatan: "Penyelenggaraan PAUD/TK/TPA/TKA/TPQ/Madrasah Non-Formal Milik Desa" },
+  { id: "keg-02.01.06", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.01", namaSubBidang: "Sub Bidang Pendidikan", kodeKegiatan: "02.01.06", namaKegiatan: "Pembangunan/Rehabilitasi/Peningkatan/Pengadaan Sarana/Prasarana PAUD/TK/TPA/TKA/TPQ/Madrasah" },
   { id: "keg-02.02.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.02", namaSubBidang: "Sub Bidang Kesehatan", kodeKegiatan: "02.02.01", namaKegiatan: "Penyelenggaraan Pos Kesehatan Desa/Polindes Milik Desa" },
+  { id: "keg-02.02.02", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.02", namaSubBidang: "Sub Bidang Kesehatan", kodeKegiatan: "02.02.02", namaKegiatan: "Penyelenggaraan Posyandu (Mkn Tambahan, Kls Bumil, Lansia, Insentif Kader & KPM)" },
+  { id: "keg-02.02.03", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.02", namaSubBidang: "Sub Bidang Kesehatan", kodeKegiatan: "02.02.03", namaKegiatan: "Penyuluhan dan Pelatihan Bidang Kesehatan / Penanganan Stunting" },
+  { id: "keg-02.02.05", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.02", namaSubBidang: "Sub Bidang Kesehatan", kodeKegiatan: "02.02.05", namaKegiatan: "Pembangunan/Rehabilitasi/Peningkatan Posyandu/Polindes/PKD" },
   { id: "keg-02.03.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.01", namaKegiatan: "Pemeliharaan Jalan Desa" },
-  { id: "keg-02.03.10", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.10", namaKegiatan: "Pembangunan/Rehabilitas/Peningkatan/Pengerasan Jalan Desa" },
-  { id: "keg-02.04.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.04", namaSubBidang: "Sub Bidang Kawasan Pemukiman", kodeKegiatan: "02.04.01", namaKegiatan: "Dukungan Pelaksanaan Program Pembangunan/Rehab Rumah Tidak Layak Huni GAKIN" },
+  { id: "keg-02.03.02", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.02", namaKegiatan: "Pemeliharaan Jalan Lingkungan Permukiman/Gang (Jaling)" },
+  { id: "keg-02.03.10", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.10", namaKegiatan: "Pembangunan/Rehabilitasi/Peningkatan/Pengerasan Jalan Desa (Hotmix/Betonisasi)" },
+  { id: "keg-02.03.11", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.11", namaKegiatan: "Pembangunan/Rehabilitasi/Peningkatan Jalan Lingkungan Permukiman (Gang)" },
+  { id: "keg-02.03.13", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.13", namaKegiatan: "Pembangunan/Rehabilitasi/Peningkatan Jembatan Desa" },
+  { id: "keg-02.03.14", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.03", namaSubBidang: "Sub Bidang Pekerjaan Umum dan Penataan Ruang", kodeKegiatan: "02.03.14", namaKegiatan: "Pembangunan/Rehabilitasi Prasarana Jalan Desa (Gorong-gorong, Drainase, TPT/DPT)" },
+  { id: "keg-02.04.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.04", namaSubBidang: "Sub Bidang Kawasan Pemukiman", kodeKegiatan: "02.04.01", namaKegiatan: "Dukungan Pelaksanaan Program Pembangunan/Rehab Rumah Tidak Layak Huni (RTLH/Rutilahu)" },
+  { id: "keg-02.04.10", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.04", namaSubBidang: "Sub Bidang Kawasan Pemukiman", kodeKegiatan: "02.04.10", namaKegiatan: "Pembangunan/Rehabilitasi Sumber Air Bersih / SAB / Sumur Bor Milik Desa" },
+  { id: "keg-02.04.11", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.04", namaSubBidang: "Sub Bidang Kawasan Pemukiman", kodeKegiatan: "02.04.11", namaKegiatan: "Pembangunan/Rehabilitasi Sanitasi Permukiman / MCK / SPAL" },
+  { id: "keg-02.04.13", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.04", namaSubBidang: "Sub Bidang Kawasan Pemukiman", kodeKegiatan: "02.04.13", namaKegiatan: "Pembangunan/Pemeliharaan Penerangan Jalan Umum (PJU) & Fasilitas Umum" },
+  { id: "keg-02.05.01", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.05", namaSubBidang: "Sub Bidang Kehutanan dan Lingkungan Hidup", kodeKegiatan: "02.05.01", namaKegiatan: "Pengelolaan Lingkungan Hidup / Bank Sampah / Kebersihan Desa" },
+  { id: "keg-02.06.02", kodeBidang: "02", namaBidang: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", kodeSubBidang: "02.06", namaSubBidang: "Sub Bidang Perhubungan, Komunikasi dan Informatika", kodeKegiatan: "02.06.02", namaKegiatan: "Penyelenggaraan Informasi Publik Desa (Website/SiskeuDes/Digitalisasi/Internet Publik)" },
+  { id: "keg-03.01.01", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.01", namaSubBidang: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat", kodeKegiatan: "03.01.01", namaKegiatan: "Pengadaan/Penyelenggaraan Pos Keamanan Desa (Poskamling)" },
   { id: "keg-03.01.90", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.01", namaSubBidang: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat", kodeKegiatan: "03.01.90", namaKegiatan: "Penyediaan Insentif/Operasional Linmas" },
+  { id: "keg-03.02.03", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.02", namaSubBidang: "Sub Bidang Kebudayaan dan Keagamaan", kodeKegiatan: "03.02.03", namaKegiatan: "Penyelenggaraan Festival Kesenian, Adat/Kebudayaan, dan Keagamaan (PHBI/PHBN/MTQ/Guru Ngaji)" },
+  { id: "keg-03.03.02", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.03", namaSubBidang: "Sub Bidang Kepemudaan dan Olahraga", kodeKegiatan: "03.03.02", namaKegiatan: "Penyelenggaraan Festival/Lomba Kepemudaan dan Olahraga / Pembinaan Karang Taruna" },
+  { id: "keg-03.04.01", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.04", namaSubBidang: "Sub Bidang Kelembagaan Masyarakat", kodeKegiatan: "03.04.01", namaKegiatan: "Pembinaan Lembaga Adat" },
+  { id: "keg-03.04.02", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.04", namaSubBidang: "Sub Bidang Kelembagaan Masyarakat", kodeKegiatan: "03.04.02", namaKegiatan: "Pembinaan LKMD/LPM/LPMD" },
+  { id: "keg-03.04.03", kodeBidang: "03", namaBidang: "BIDANG PEMBINAAN KEMASYARAKATAN", kodeSubBidang: "03.04", namaSubBidang: "Sub Bidang Kelembagaan Masyarakat", kodeKegiatan: "03.04.03", namaKegiatan: "Pembinaan PKK & Posyandu Kelembagaan" },
   { id: "keg-04.01.01", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.01", namaSubBidang: "Sub Bidang Kelautan dan Perikanan", kodeKegiatan: "04.01.01", namaKegiatan: "Pemeliharaan Karamba/Kolam Perikanan Darat Milik Desa" },
+  { id: "keg-04.02.01", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.02", namaSubBidang: "Sub Bidang Pertanian dan Peternakan", kodeKegiatan: "04.02.01", namaKegiatan: "Peningkatan Produksi Tanaman Pangan & Ketahanan Pangan Desa" },
+  { id: "keg-04.02.02", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.02", namaSubBidang: "Sub Bidang Pertanian dan Peternakan", kodeKegiatan: "04.02.02", namaKegiatan: "Peningkatan Produksi Peternakan & Penguatan Ketahanan Pangan" },
+  { id: "keg-04.03.01", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.03", namaSubBidang: "Sub Bidang Peningkatan Kapasitas Aparatur Desa", kodeKegiatan: "04.03.01", namaKegiatan: "Peningkatan Kapasitas Kepala Desa, Perangkat Desa dan BPD (Bimtek/Pelatihan)" },
+  { id: "keg-04.04.01", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.04", namaSubBidang: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga", kodeKegiatan: "04.04.01", namaKegiatan: "Pelatihan/Penyuluhan Pemberdayaan Perempuan dan Perlindungan Anak" },
+  { id: "keg-04.06.01", kodeBidang: "04", namaBidang: "BIDANG PEMBERDAYAAN MASYARAKAT", kodeSubBidang: "04.06", namaSubBidang: "Sub Bidang Koperasi, Usaha Mikro Kecil dan Menengah (UMKM)", kodeKegiatan: "04.06.01", namaKegiatan: "Pelatihan Manajemen Pengelolaan Koperasi / KUD / BUMDes / UMKM" },
   { id: "keg-05.01.00", kodeBidang: "05", namaBidang: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", kodeSubBidang: "05.01", namaSubBidang: "Sub Bidang Penanggulangan Bencana", kodeKegiatan: "05.01.00", namaKegiatan: "Kegiatan Penanggulangan Bencana" },
-  { id: "keg-05.03.00", kodeBidang: "05", namaBidang: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", kodeSubBidang: "05.03", namaSubBidang: "Sub Bidang Keadaan Mendesak", kodeKegiatan: "05.03.00", namaKegiatan: "Penanganan Keadaan Mendesak" }
+  { id: "keg-05.02.00", kodeBidang: "05", namaBidang: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", kodeSubBidang: "05.02", namaSubBidang: "Sub Bidang Keadaan Darurat", kodeKegiatan: "05.02.00", namaKegiatan: "Penanganan Keadaan Darurat" },
+  { id: "keg-05.03.00", kodeBidang: "05", namaBidang: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", kodeSubBidang: "05.03", namaSubBidang: "Sub Bidang Keadaan Mendesak", kodeKegiatan: "05.03.00", namaKegiatan: "Penanganan Keadaan Mendesak (BLT Dana Desa)" }
 ];
 
 // =========================================================================
@@ -325,14 +382,19 @@ export function resetKodeRekeningListToDefault(): KodeRekeningItem[] {
   return INITIAL_KODE_REKENING_LIST;
 }
 
-// 2. Kode Kegiatan
+// 2. Kode Kegiatan (auto-enrich dengan parameter standar baru tanpa menghapus entri kustom user)
 export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_KEGIATAN_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_KEGIATAN);
     if (!raw) return INITIAL_KODE_KEGIATAN_LIST;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_KODE_KEGIATAN_LIST;
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_KODE_KEGIATAN_LIST;
+    const existingCodes = new Set(parsed.map((item: KodeKegiatanItem) => item.kodeKegiatan));
+    const missingDefaults = INITIAL_KODE_KEGIATAN_LIST.filter(
+      (def) => !existingCodes.has(def.kodeKegiatan)
+    );
+    return missingDefaults.length > 0 ? [...parsed, ...missingDefaults] : parsed;
   } catch (err) {
     console.error("Failed to parse saved kode kegiatan", err);
     return INITIAL_KODE_KEGIATAN_LIST;
@@ -400,14 +462,19 @@ export function resetKorolariListToDefault(): KorolariItem[] {
   return INITIAL_KOROLARI_LIST;
 }
 
-// 5. Rekening APBDes (Struktur Akun 1-7)
+// 5. Rekening APBDes (Struktur Akun 1-7 — auto-enrich dengan akun belanja standar terbaru)
 export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
   if (typeof window === "undefined") return INITIAL_REKENING_APBDES_LIST;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_REKENING_APBDES);
     if (!raw) return INITIAL_REKENING_APBDES_LIST;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_REKENING_APBDES_LIST;
+    if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_REKENING_APBDES_LIST;
+    const existingCodes = new Set(parsed.map((item: RekeningApbdesItem) => item.kode));
+    const missingDefaults = INITIAL_REKENING_APBDES_LIST.filter(
+      (def) => !existingCodes.has(def.kode)
+    );
+    return missingDefaults.length > 0 ? [...parsed, ...missingDefaults] : parsed;
   } catch (err) {
     console.error("Failed to parse saved rekening apbdes", err);
     return INITIAL_REKENING_APBDES_LIST;

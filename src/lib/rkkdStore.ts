@@ -1,4 +1,10 @@
 // Helper store for Real-time RKKD Pagu & Belanja Synchronization with APBDes & RKP Desa (SiskeuDes)
+import {
+  getSavedKodeKegiatanList,
+  getSavedRekeningApbdesList,
+  type KodeKegiatanItem,
+  type RekeningApbdesItem,
+} from "./kodeRekeningData";
 
 export interface RkkdPaguData {
   ADD: number;
@@ -15,7 +21,12 @@ export interface RkkdSyncedBelanjaItem {
   id: string;
   bidangNo: string; // "01" | "02" | "03" | "04" | "05" | "06" (atau "1"-"5")
   bidangName: string;
+  subBidangCode?: string;
   subBidangName: string;
+  kodeKegiatan?: string; // e.g. "02.03.10"
+  namaKegiatanSiskeudes?: string;
+  kodeRekeningBelanja?: string; // e.g. "5.3.5.03."
+  uraianRekeningBelanja?: string;
   kegiatan: string;
   lokasi?: string;
   volume?: string;
@@ -42,6 +53,7 @@ const BELANJA_STORAGE_KEY = "rkkd_belanja_store_v1";
 export interface SiskeudesBidangOption {
   bidangNo: string;
   bidangName: string;
+  subBidangCode?: string;
   subBidangName: string;
 }
 
@@ -50,26 +62,175 @@ export interface SiskeudesBidangOption {
  * pemetaan RKKD (ADD, DD, BHPRD, BANKEU, BANPROV) ke RKP Desa & APBDes.
  */
 export const SISKEUDES_BIDANG_OPTIONS: SiskeudesBidangOption[] = [
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyediaan Sarana Prasarana Pemerintahan Desa" },
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kesehatan" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kawasan Pemukiman" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pendidikan" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kehutanan dan Lingkungan Hidup" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika" },
-  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat" },
-  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kebudayaan dan Keagamaan" },
-  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kepemudaan dan Olahraga" },
-  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Kelembagaan Masyarakat" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Mikro Kecil dan Menengah (UMKM)" },
-  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Penanggulangan Bencana" },
-  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Keadaan Mendesak" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.02", subBidangName: "Penyediaan Sarana Prasarana Pemerintahan Desa" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.03", subBidangName: "Pengelolaan Administrasi Kependudukan, Pencatatan Sipil, Statistik dan Kearsipan" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.04", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
+  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.05", subBidangName: "Sub Bidang Pertanahan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.01", subBidangName: "Sub Bidang Pendidikan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.02", subBidangName: "Sub Bidang Kesehatan" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.03", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.04", subBidangName: "Sub Bidang Kawasan Pemukiman" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.05", subBidangName: "Sub Bidang Kehutanan dan Lingkungan Hidup" },
+  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.06", subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.01", subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.02", subBidangName: "Sub Bidang Kebudayaan dan Keagamaan" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.03", subBidangName: "Sub Bidang Kepemudaan dan Olahraga" },
+  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.04", subBidangName: "Sub Bidang Kelembagaan Masyarakat" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangCode: "04.01", subBidangName: "Sub Bidang Kelautan dan Perikanan" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangCode: "04.02", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangCode: "04.03", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangCode: "04.04", subBidangName: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga" },
+  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangCode: "04.06", subBidangName: "Sub Bidang Koperasi, Usaha Mikro Kecil dan Menengah (UMKM)" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", subBidangCode: "05.01", subBidangName: "Sub Bidang Penanggulangan Bencana" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", subBidangCode: "05.02", subBidangName: "Sub Bidang Keadaan Darurat" },
+  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA", subBidangCode: "05.03", subBidangName: "Sub Bidang Keadaan Mendesak" },
 ];
+
+export function formatKodeKegiatanForApbdes(kodeKegiatan: string): string {
+  const parts = (kodeKegiatan || "").split(".").filter(Boolean);
+  if (parts.length === 0) return "";
+  return parts.map((p) => String(parseInt(p, 10) || 0)).join(".");
+}
+
+export function getMasterBidangOptions(): Array<{ bidangNo: string; bidangName: string }> {
+  const kegiatanList = getSavedKodeKegiatanList();
+  const map = new Map<string, string>();
+  SISKEUDES_BIDANG_OPTIONS.forEach((b) => {
+    if (!map.has(b.bidangNo)) map.set(b.bidangNo, b.bidangName);
+  });
+  kegiatanList.forEach((k: KodeKegiatanItem) => {
+    const bNo = String(k.kodeBidang || "").padStart(2, "0");
+    if (bNo && !map.has(bNo)) map.set(bNo, k.namaBidang);
+  });
+  return Array.from(map.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([bidangNo, bidangName]) => ({ bidangNo, bidangName }));
+}
+
+export function getMasterSubBidangOptions(bidangNo?: string): SiskeudesBidangOption[] {
+  const kegiatanList = getSavedKodeKegiatanList();
+  const map = new Map<string, SiskeudesBidangOption>();
+  SISKEUDES_BIDANG_OPTIONS.forEach((o) => {
+    map.set(`${o.bidangNo}::${o.subBidangCode || o.subBidangName}`, o);
+  });
+  kegiatanList.forEach((k: KodeKegiatanItem) => {
+    const bNo = String(k.kodeBidang || "").padStart(2, "0");
+    const key = `${bNo}::${k.kodeSubBidang || k.namaSubBidang}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        bidangNo: bNo,
+        bidangName: k.namaBidang,
+        subBidangCode: k.kodeSubBidang,
+        subBidangName: k.namaSubBidang,
+      });
+    }
+  });
+  return Array.from(map.values())
+    .filter((o) => !bidangNo || o.bidangNo === bidangNo.padStart(2, "0"))
+    .sort((a, b) => (a.subBidangCode || a.subBidangName).localeCompare(b.subBidangCode || b.subBidangName));
+}
+
+export function getMasterKegiatanOptions(bidangNo?: string, subBidangCode?: string, subBidangName?: string): KodeKegiatanItem[] {
+  const kegiatanList = getSavedKodeKegiatanList();
+  return kegiatanList
+    .filter((k: KodeKegiatanItem) => {
+      if (bidangNo && k.kodeBidang.padStart(2, "0") !== bidangNo.padStart(2, "0")) return false;
+      if (subBidangCode && k.kodeSubBidang !== subBidangCode) {
+        if (!subBidangName || k.namaSubBidang.toLowerCase() !== subBidangName.toLowerCase()) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .sort((a, b) => a.kodeKegiatan.localeCompare(b.kodeKegiatan));
+}
+
+export function getMasterBelanjaRekeningOptions(): RekeningApbdesItem[] {
+  return getSavedRekeningApbdesList()
+    .filter((r: RekeningApbdesItem) => r.kategoriAkun === "5. BELANJA" && r.level >= 4)
+    .sort((a, b) => a.kode.localeCompare(b.kode));
+}
+
+export function suggestRekeningBelanjaFromText(
+  kegiatanText: string,
+  bidangNo: string,
+  kodeKegiatan?: string
+): { kodeRekeningBelanja: string; uraianRekeningBelanja: string } {
+  const k = (kegiatanText || "").toUpperCase();
+  const belanjaList = getMasterBelanjaRekeningOptions();
+  const findByCode = (kode: string, fallbackUraian: string) => {
+    const cleanKode = kode.endsWith(".") ? kode : `${kode}.`;
+    const found = belanjaList.find((r) => r.kode === cleanKode || r.kode.replace(/\.$/, "") === cleanKode.replace(/\.$/, ""));
+    return {
+      kodeRekeningBelanja: found?.kode || cleanKode,
+      uraianRekeningBelanja: found?.uraian || fallbackUraian,
+    };
+  };
+
+  if (bidangNo === "05" || k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT")) {
+    return findByCode("5.4.1.01.", "Belanja Tidak Terduga (Bencana, Darurat & Mendesak / BLT)");
+  }
+  if (bidangNo === "01") {
+    if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL")) {
+      if (k.includes("KEPALA DESA") || k.includes("KADES")) return findByCode("5.1.3.01.", "Jaminan Sosial Kepala Desa (BPJS)");
+      if (k.includes("BPD")) return findByCode("5.1.4.02.", "Jaminan Sosial Ketenagakerjaan BPD");
+      return findByCode("5.1.3.02.", "Jaminan Sosial Perangkat Desa (BPJS)");
+    }
+    if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
+      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.1.99.", "Penerimaan Lain-Lain Kepala Desa yang Sah (THR)");
+      if (k.includes("TUNJANGAN")) return findByCode("5.1.1.02.", "Tunjangan Kepala Desa");
+      return findByCode("5.1.1.01.", "Penghasilan Tetap Kepala Desa");
+    }
+    if (k.includes("PERANGKAT") || k.includes("SEKRETARIS") || /\bKASI\b/.test(k) || /\bKAUR\b/.test(k) || k.includes("DUSUN") || /\bKADUS\b/.test(k)) {
+      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.2.99.", "Penerimaan Lain-Lain Perangkat Desa yang Sah (THR)");
+      if (k.includes("TUNJANGAN")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa");
+      return findByCode("5.1.2.01.", "Penghasilan Tetap Perangkat Desa");
+    }
+    if (k.includes("BPD")) {
+      if (k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.4.99.", "Tunjangan Kinerja / Penerimaan Lain BPD");
+      return findByCode("5.1.4.01.", "Tunjangan Kedudukan BPD");
+    }
+    if (/\bRT\b/.test(k) || /\bRW\b/.test(k) || k.includes("RT/RW")) {
+      return findByCode("5.2.5.08.", "Belanja Insentif/Operasional RT/RW");
+    }
+    if (k.includes("ATK")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+    if (k.includes("LISTRIK")) return findByCode("5.2.5.01.", "Belanja Jasa Langganan Listrik");
+    if (k.includes("INTERNET") || k.includes("INDIHOME") || k.includes("WIFI")) return findByCode("5.2.5.02.", "Belanja Jasa Langganan Air / Telepon / Internet");
+    if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER")) return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
+    if (k.includes("GEDUNG") || k.includes("KANTOR") || k.includes("REHAB")) return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
+    return findByCode("5.2.5.99.", "Belanja Operasional Perkantoran / Kelembagaan Lainnya");
+  }
+
+  if (k.includes("JEMBATAN")) return findByCode("5.3.6.03.", "Belanja Modal Jembatan - Bahan Baku/Material");
+  if (k.includes("DRAINASE") || k.includes("TPT") || k.includes("DPT") || k.includes("IRIGASI") || k.includes("GORONG") || k.includes("TURAP")) {
+    return findByCode("5.3.7.03.", "Belanja Modal Irigasi/Embung/Drainase/TPT - Bahan Baku/Material");
+  }
+  if (k.includes("PJU") || k.includes("AIR BERSIH") || k.includes("SUMUR") || k.includes("SAB")) {
+    return findByCode("5.3.8.03.", "Belanja Modal Jaringan/Instalasi (PJU/Air Bersih) - Bahan/Material");
+  }
+  if (k.includes("PEMELIHARAAN JALAN")) return findByCode("5.2.6.05.", "Belanja Pemeliharaan Jalan");
+  if (k.includes("JALAN") || k.includes("JALING") || k.includes("HOTMIX") || k.includes("BETON") || k.includes("ASPAL") || k.includes("RABAT") || kodeKegiatan === "02.03.10" || kodeKegiatan === "02.03.11") {
+    return findByCode("5.3.5.03.", "Belanja Modal Jalan - Bahan Baku/Material");
+  }
+  if (k.includes("GEDUNG") || k.includes("POSYANDU") && (k.includes("BANGUN") || k.includes("REHAB")) || k.includes("MCK") || k.includes("RUTILAHU") || k.includes("RTLH") || k.includes("MADRASAH") && (k.includes("BANGUN") || k.includes("REHAB"))) {
+    return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
+  }
+  if (k.includes("INSENTIF") || k.includes("KADER") || k.includes("KPM") || k.includes("GURU NGAJI") || k.includes("LINMAS")) {
+    return findByCode("5.2.2.03.", "Belanja Jasa Honorarium/Insentif Pelayanan Desa (Kader/Guru/Linmas)");
+  }
+  if (k.includes("STUNTING") || k.includes("PMT") || k.includes("MAKAN")) {
+    return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan/Minum)");
+  }
+  if (k.includes("PELATIHAN") || k.includes("BIMTEK") || k.includes("PENYULUHAN")) {
+    return findByCode("5.2.2.04.", "Belanja Jasa Honorarium Tenaga Ahli/Instruktur/Narasumber");
+  }
+  if (k.includes("PENGADAAN") || k.includes("SARANA")) {
+    return findByCode("5.3.2.08.", "Belanja Modal Peralatan Khusus Kesehatan");
+  }
+  return findByCode("5.2.2.01.", "Belanja Jasa Honorarium Tim Pelaksana Kegiatan");
+}
 
 /**
  * Pemetaan otomatis kegiatan RKKD (ADD, DD, BHPRD, BANKEU, BANPROV)
@@ -81,67 +242,186 @@ export function classifyRkkdToSiskeudes(
 ): {
   bidangNo: string;
   bidangName: string;
+  subBidangCode: string;
   subBidangName: string;
+  kodeKegiatan: string;
+  namaKegiatanSiskeudes: string;
+  kodeRekeningBelanja: string;
+  uraianRekeningBelanja: string;
   sasaranManfaat: string;
   waktuPelaksanaan: string;
   polaPelaksanaan: PolaPelaksanaan;
 } {
   const k = (kegiatan || "").toUpperCase();
-
-  // 05. BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK
-  if (k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT")) {
+  const buildResult = (
+    bidangNo: string,
+    bidangName: string,
+    subBidangCode: string,
+    subBidangName: string,
+    kodeKegiatan: string,
+    fallbackNamaKeg: string,
+    sasaranManfaat: string,
+    waktuPelaksanaan: string,
+    polaPelaksanaan: PolaPelaksanaan = "SWAKELOLA"
+  ) => {
+    const kegList = getSavedKodeKegiatanList();
+    const matchedKeg = kegList.find((item) => item.kodeKegiatan === kodeKegiatan);
+    const rek = suggestRekeningBelanjaFromText(kegiatan, bidangNo, kodeKegiatan);
     return {
-      bidangNo: "05",
-      bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK",
-      subBidangName: "Sub Bidang Keadaan Mendesak",
-      sasaranManfaat: "Meningkatkan Ekonomi Masyarakat",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
+      bidangNo,
+      bidangName,
+      subBidangCode,
+      subBidangName,
+      kodeKegiatan: matchedKeg?.kodeKegiatan || kodeKegiatan,
+      namaKegiatanSiskeudes: matchedKeg?.namaKegiatan || fallbackNamaKeg,
+      kodeRekeningBelanja: rek.kodeRekeningBelanja,
+      uraianRekeningBelanja: rek.uraianRekeningBelanja,
+      sasaranManfaat,
+      waktuPelaksanaan,
+      polaPelaksanaan,
     };
+  };
+
+  // 05. BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA
+  if (k.includes("BLT") || k.includes("MENDESAK")) {
+    return buildResult(
+      "05",
+      "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA",
+      "05.03",
+      "Sub Bidang Keadaan Mendesak",
+      "05.03.00",
+      "Penanganan Keadaan Mendesak (BLT Dana Desa)",
+      "Meningkatkan Ekonomi Masyarakat",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("DARURAT")) {
+    return buildResult(
+      "05",
+      "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA",
+      "05.02",
+      "Sub Bidang Keadaan Darurat",
+      "05.02.00",
+      "Penanganan Keadaan Darurat",
+      "Penanganan Cepat Keadaan Darurat",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("BENCANA")) {
+    return buildResult(
+      "05",
+      "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA",
+      "05.01",
+      "Sub Bidang Penanggulangan Bencana",
+      "05.01.00",
+      "Kegiatan Penanggulangan Bencana",
+      "Kesiapsiagaan & Penanggulangan Bencana",
+      "12 Bulan"
+    );
   }
 
-  // 06. PEMBIAYAAN (Penyertaan Modal / Ketahanan Pangan BUMDes)
+  // 06. PEMBIAYAAN
   if (k.includes("PENYERTAAN MODAL") || k.includes("PEMBIAYAAN")) {
-    return {
-      bidangNo: "06",
-      bidangName: "PEMBIAYAAN",
-      subBidangName: k.includes("MODAL") ? "Penyertaan Modal Desa" : "Pengeluaran Pembiayaan Lainnya",
-      sasaranManfaat: "Meningkatkan Perekonomian Desa",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "06",
+      "PEMBIAYAAN",
+      "06.02",
+      k.includes("MODAL") ? "Penyertaan Modal Desa" : "Pengeluaran Pembiayaan Lainnya",
+      "06.02.01",
+      "Penyertaan Modal Pemerintah Desa",
+      "Meningkatkan Perekonomian Desa",
+      "12 Bulan"
+    );
   }
 
   // 01. BIDANG PENYELENGGARAAN PEMERINTAHAN DESA
   if (
-    k.includes("KEPALA DESA") ||
+    k.includes("BPJS") ||
+    k.includes("JAMINAN SOSIAL")
+  ) {
+    const isBpd = k.includes("BPD");
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      isBpd ? "01.01.06" : "01.01.03",
+      isBpd
+        ? "Penyediaan Operasional BPD"
+        : "Penyediaan Jaminan Sosial bagi Kepala Desa dan Perangkat Desa",
+      "Jaminan Sosial Aparatur Desa",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      "01.01.01",
+      "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa",
+      "Meningkatkan Kinerja Pemerintah Desa",
+      "12 Bulan"
+    );
+  }
+  if (
     k.includes("PERANGKAT") ||
     k.includes("SEKRETARIS") ||
     /\bKASI\b/.test(k) ||
     /\bKAUR\b/.test(k) ||
     k.includes("KEPALA DUSUN") ||
     /\bKADUS\b/.test(k) ||
-    k.includes("SILTAP") ||
-    k.includes("BPD") ||
-    /\bRT\b/.test(k) ||
-    /\bRW\b/.test(k) ||
-    k.includes("RT/RW") ||
-    k.includes("RT / RW") ||
-    k.includes("BPJS KETENAGAKERJAAN PERANGKAT") ||
-    k.includes("BPJS KETENAGA KERJAAN") ||
-    k.includes("OPERASIONAL PEMERINTAH") ||
-    k.includes("OPERASIONAL PEMDES")
+    k.includes("SILTAP")
   ) {
-    return {
-      bidangNo: "01",
-      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
-      sasaranManfaat: "Meningkatkan Kinerja Pemerintah Desa",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      "01.01.02",
+      "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa",
+      "Meningkatkan Kinerja Perangkat Desa",
+      "12 Bulan"
+    );
   }
-
+  if (k.includes("BPD")) {
+    const isOps = k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT");
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      isOps ? "01.01.06" : "01.01.05",
+      isOps ? "Penyediaan Operasional BPD" : "Penyediaan Tunjangan BPD",
+      "Meningkatkan Kinerja BPD",
+      "12 Bulan"
+    );
+  }
+  if (/\bRT\b/.test(k) || /\bRW\b/.test(k) || k.includes("RT/RW") || k.includes("RT / RW")) {
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      "01.01.07",
+      "Penyediaan Insentif/Operasional RT/RW",
+      "Meningkatkan Kinerja Ketua RT dan RW",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("OPERASIONAL PEMERINTAH") || k.includes("OPERASIONAL PEMDES")) {
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      sumberDana === "DDS" ? "01.01.08" : "01.01.04",
+      "Penyediaan Operasional Pemerintah Desa",
+      "Mendukung Operasional Pemerintahan Desa",
+      "12 Bulan"
+    );
+  }
   if (
     k.includes("ATK") ||
     k.includes("LISTRIK") ||
@@ -149,238 +429,264 @@ export function classifyRkkdToSiskeudes(
     k.includes("KEBERSIHAN") ||
     k.includes("SOPIR") ||
     k.includes("PERAWATAN KENDARAAN") ||
-    k.includes("GEDUNG") ||
     k.includes("KANTOR DESA") ||
-    k.includes("SARANA")
+    k.includes("SARANA PRASARANA PEMERINTAH")
   ) {
-    return {
-      bidangNo: "01",
-      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Penyediaan Sarana Prasarana Pemerintahan Desa",
-      sasaranManfaat: "Mendukung Sarana dan Prasarana Kantor Desa",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    const isRehab = k.includes("REHAB") || k.includes("PEMBANGUNAN");
+    const isPeralatan = k.includes("ATK") || k.includes("KOMPUTER") || k.includes("LISTRIK") || k.includes("INTERNET");
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.02",
+      "Penyediaan Sarana Prasarana Pemerintahan Desa",
+      isRehab ? "01.02.03" : isPeralatan ? "01.02.01" : "01.02.02",
+      "Penyediaan / Pemeliharaan Sarana Prasarana Kantor Desa",
+      "Mendukung Sarana dan Prasarana Kantor Desa",
+      "12 Bulan"
+    );
   }
-
-  if (k.includes("DATA DIGITAL") || k.includes("PROFIL DESA") || k.includes("KEMISKINAN")) {
-    return {
-      bidangNo: "01",
-      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Pengelolaan Administrasi Kependudukan, Pencatatan Sipil, Statistik dan Kearsipan",
-      sasaranManfaat: "Tersedianya Data yang Akurat",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: k.includes("PROFIL") ? "PIHAK_KETIGA" : "SWAKELOLA",
-    };
+  if (k.includes("DATA DIGITAL") || k.includes("PROFIL DESA") || k.includes("KEMISKINAN") || k.includes("KEPENDUDUKAN") || k.includes("ARSIP")) {
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.03",
+      "Pengelolaan Administrasi Kependudukan, Pencatatan Sipil, Statistik dan Kearsipan",
+      "01.03.01",
+      "Pelayanan Administrasi Umum dan Kependudukan",
+      "Tersedianya Data Kependudukan yang Akurat",
+      "12 Bulan",
+      k.includes("PROFIL") ? "PIHAK_KETIGA" : "SWAKELOLA"
+    );
   }
-
-  if (
-    k.includes("RAPAT") ||
-    k.includes("MUSYAWARAH") ||
-    k.includes("PERENCANAAN") ||
-    k.includes("APBDES") ||
-    k.includes("LAPORAN") ||
-    k.includes("SISTEM INFORMASI") ||
-    k.includes("PILKADES")
-  ) {
-    return {
-      bidangNo: "01",
-      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan",
-      sasaranManfaat: "Mendukung Tata Kelola Pemerintahan Desa",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+  if (k.includes("RAPAT") || k.includes("MUSYAWARAH") || k.includes("PERENCANAAN") || k.includes("RKP") || k.includes("APBDES") || k.includes("LAPORAN") || k.includes("PILKADES")) {
+    const kegCode = k.includes("PERENCANAAN") || k.includes("RKP")
+      ? "01.04.03"
+      : k.includes("APBDES") || k.includes("KEUANGAN")
+      ? "01.04.04"
+      : "01.04.01";
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.04",
+      "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan",
+      kegCode,
+      "Penyelenggaraan Tata Praja, Perencanaan & Keuangan Desa",
+      "Mendukung Tata Kelola Pemerintahan Desa",
+      "1 Tahun"
+    );
   }
-
   if (k.includes("PERTANAHAN") || k.includes("TANAH KAS") || k.includes("PBB")) {
-    return {
-      bidangNo: "01",
-      bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      subBidangName: "Sub Bidang Pertanahan",
-      sasaranManfaat: "Tertib Administrasi Pertanahan Desa",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.05",
+      "Sub Bidang Pertanahan",
+      "01.05.01",
+      "Administrasi PBB & Sertifikasi Tanah Kas Desa",
+      "Tertib Administrasi Pertanahan Desa",
+      "12 Bulan"
+    );
   }
 
   // 03. BIDANG PEMBINAAN KEMASYARAKATAN
-  if (k.includes("LINMAS") || k.includes("POS KEAMANAN") || k.includes("KETENTRAMAN") || k.includes("KEAMANAN")) {
-    return {
-      bidangNo: "03",
-      bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
-      subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat",
-      sasaranManfaat: "Meningkatkan Keamanan & Ketertiban Desa",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+  if (k.includes("LINMAS") || k.includes("POS KEAMANAN") || k.includes("POSKAMLING") || k.includes("KETENTRAMAN") || k.includes("KEAMANAN")) {
+    return buildResult(
+      "03",
+      "BIDANG PEMBINAAN KEMASYARAKATAN",
+      "03.01",
+      "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat",
+      k.includes("POS") ? "03.01.01" : "03.01.90",
+      "Penyediaan Insentif/Operasional Linmas & Keamanan",
+      "Meningkatkan Keamanan & Ketertiban Desa",
+      "12 Bulan"
+    );
   }
-
-  if (
-    k.includes("GURU NGAJI") ||
-    k.includes("PENGAJIAN") ||
-    k.includes("KEAGAMAAN") ||
-    k.includes("FESTIVAL") ||
-    k.includes("KESENIAN") ||
-    k.includes("PHBI") ||
-    k.includes("MAULID") ||
-    k.includes("PHBN") ||
-    k.includes("HUT RI") ||
-    k.includes("ISRA") ||
-    k.includes("MTQ")
-  ) {
-    return {
-      bidangNo: "03",
-      bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
-      subBidangName: "Sub Bidang Kebudayaan dan Keagamaan",
-      sasaranManfaat: "Menunjang Pembinaan Keagamaan & Budaya",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+  if (k.includes("GURU NGAJI") || k.includes("PENGAJIAN") || k.includes("KEAGAMAAN") || k.includes("FESTIVAL") || k.includes("KESENIAN") || k.includes("PHBI") || k.includes("MAULID") || k.includes("PHBN") || k.includes("HUT RI") || k.includes("ISRA") || k.includes("MTQ")) {
+    return buildResult(
+      "03",
+      "BIDANG PEMBINAAN KEMASYARAKATAN",
+      "03.02",
+      "Sub Bidang Kebudayaan dan Keagamaan",
+      "03.02.03",
+      "Penyelenggaraan Kebudayaan & Keagamaan (PHBI/PHBN/Guru Ngaji)",
+      "Menunjang Pembinaan Keagamaan & Budaya",
+      "12 Bulan"
+    );
   }
-
   if (k.includes("KARANG TARUNA") || k.includes("KARANGTARUNA") || k.includes("OLAHRAGA") || k.includes("KEPEMUDAAN")) {
-    return {
-      bidangNo: "03",
-      bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
-      subBidangName: "Sub Bidang Kepemudaan dan Olahraga",
-      sasaranManfaat: "Meningkatkan Kinerja Karang Taruna & Pemuda",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "03",
+      "BIDANG PEMBINAAN KEMASYARAKATAN",
+      "03.03",
+      "Sub Bidang Kepemudaan dan Olahraga",
+      "03.03.02",
+      "Pembinaan Kepemudaan, Olahraga & Karang Taruna",
+      "Meningkatkan Kinerja Karang Taruna & Pemuda",
+      "12 Bulan"
+    );
   }
-
   if (k.includes("LPM") || k.includes("PKK") || k.includes("LEMBAGA")) {
-    return {
-      bidangNo: "03",
-      bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN",
-      subBidangName: "Sub Bidang Kelembagaan Masyarakat",
-      sasaranManfaat: "Meningkatkan Kinerja Lembaga Kemasyarakatan",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "03",
+      "BIDANG PEMBINAAN KEMASYARAKATAN",
+      "03.04",
+      "Sub Bidang Kelembagaan Masyarakat",
+      k.includes("PKK") ? "03.04.03" : "03.04.02",
+      k.includes("PKK") ? "Pembinaan PKK & Kelembagaan" : "Pembinaan LKMD/LPM/LPMD",
+      "Meningkatkan Kinerja Lembaga Kemasyarakatan",
+      "12 Bulan"
+    );
   }
 
   // 04. BIDANG PEMBERDAYAAN MASYARAKAT
+  if (k.includes("PERIKANAN") || k.includes("KARAMBA") || k.includes("KOLAM")) {
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.01",
+      "Sub Bidang Kelautan dan Perikanan",
+      "04.01.01",
+      "Pemeliharaan Karamba/Kolam Perikanan Darat Milik Desa",
+      "Meningkatkan Produksi Perikanan Desa",
+      "1 Tahun"
+    );
+  }
   if (k.includes("PERTANIAN") || k.includes("PETERNAKAN") || k.includes("KETAHANAN PANGAN") || k.includes("PANGAN")) {
-    return {
-      bidangNo: "04",
-      bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT",
-      subBidangName: "Sub Bidang Pertanian dan Peternakan",
-      sasaranManfaat: "Meningkatkan Ketahanan Pangan & Petani Desa",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.02",
+      "Sub Bidang Pertanian dan Peternakan",
+      k.includes("TERNAK") ? "04.02.02" : "04.02.01",
+      "Peningkatan Produksi Pertanian / Peternakan & Ketahanan Pangan",
+      "Meningkatkan Ketahanan Pangan & Petani Desa",
+      "1 Tahun"
+    );
   }
-
   if (k.includes("KAPASITAS") || k.includes("BIMTEK") || k.includes("PELATIHAN LKD")) {
-    return {
-      bidangNo: "04",
-      bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT",
-      subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa",
-      sasaranManfaat: "Meningkatkan Kapasitas SDM Desa",
-      waktuPelaksanaan: "1 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.03",
+      "Sub Bidang Peningkatan Kapasitas Aparatur Desa",
+      "04.03.01",
+      "Peningkatan Kapasitas Kepala Desa, Perangkat Desa dan BPD",
+      "Meningkatkan Kapasitas SDM Desa",
+      "1 Bulan"
+    );
   }
-
   if (k.includes("PEREMPUAN") || k.includes("KELUARGA")) {
-    return {
-      bidangNo: "04",
-      bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT",
-      subBidangName: "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga",
-      sasaranManfaat: "Meningkatkan Pemberdayaan Perempuan Desa",
-      waktuPelaksanaan: "1 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.04",
+      "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga",
+      "04.04.01",
+      "Pelatihan/Penyuluhan Pemberdayaan Perempuan & Perlindungan Anak",
+      "Meningkatkan Pemberdayaan Perempuan Desa",
+      "1 Bulan"
+    );
   }
-
-  if (k.includes("UMKM") || k.includes("KOPERASI") || k.includes("EKONOMI PRODUKTIF")) {
-    return {
-      bidangNo: "04",
-      bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT",
-      subBidangName: "Sub Bidang Koperasi, Usaha Micro Kecil dan Menengah (UMKM)",
-      sasaranManfaat: "Meningkatkan Ekonomi Pelaku UMKM Desa",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+  if (k.includes("UMKM") || k.includes("KOPERASI") || k.includes("EKONOMI PRODUKTIF") || k.includes("BUMDES")) {
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.06",
+      "Sub Bidang Koperasi, Usaha Mikro Kecil dan Menengah (UMKM)",
+      "04.06.01",
+      "Pelatihan Manajemen Pengelolaan Koperasi / BUMDes / UMKM",
+      "Meningkatkan Ekonomi Pelaku UMKM Desa",
+      "1 Tahun"
+    );
   }
 
   // 02. BIDANG PELAKSANAAN PEMBANGUNAN DESA
-  if (k.includes("PENDIDIKAN") || k.includes("SARJANA") || k.includes("SISWA") || k.includes("PAUD")) {
-    return {
-      bidangNo: "02",
-      bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-      subBidangName: "Sub Bidang Pendidikan",
-      sasaranManfaat: "Meningkatkan Kualitas Pendidikan Masyarakat",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
+  if (k.includes("PENDIDIKAN") || k.includes("SARJANA") || k.includes("SISWA") || k.includes("PAUD") || k.includes("MADRASAH") || k.includes("TPQ")) {
+    const isBuild = k.includes("BANGUN") || k.includes("REHAB") || k.includes("SARANA");
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.01",
+      "Sub Bidang Pendidikan",
+      isBuild ? "02.01.06" : "02.01.01",
+      "Penyelenggaraan PAUD/TK/TPA/TKA/TPQ/Madrasah Non-Formal Milik Desa",
+      "Meningkatkan Kualitas Pendidikan Masyarakat",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("POSYANDU") || k.includes("PMT") || k.includes("BUMIL") || k.includes("STUNTING") || k.includes("KPM") || k.includes("KESEHATAN") || k.includes("TBC") || k.includes("SIAGA") || k.includes("DASA WISMA") || k.includes("POLINDES")) {
+    const isBuild = k.includes("BANGUN") || k.includes("REHAB");
+    const kegCode = isBuild ? "02.02.05" : k.includes("STUNTING") || k.includes("PENYULUHAN") ? "02.02.03" : k.includes("POLINDES") || k.includes("PKD") ? "02.02.01" : "02.02.02";
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.02",
+      "Sub Bidang Kesehatan",
+      kegCode,
+      "Penyelenggaraan Posyandu, Polindes & Penanganan Stunting",
+      "Tercapainya Desa Sehat & Bebas Stunting",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("SAMPAH") || k.includes("LINGKUNGAN HIDUP") || k.includes("KEHUTANAN")) {
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.05",
+      "Sub Bidang Kehutanan dan Lingkungan Hidup",
+      "02.05.01",
+      "Pengelolaan Lingkungan Hidup / Bank Sampah / Kebersihan Desa",
+      "Terkelolanya Lingkungan Hidup Milik Desa",
+      "1 Tahun"
+    );
+  }
+  if (k.includes("JAMBAN") || k.includes("MCK") || k.includes("RUMAH TIDAK LAYAK") || k.includes("RTLH") || k.includes("RUTILAHU") || k.includes("AIR BERSIH") || k.includes("SUMUR") || k.includes("PJU") || k.includes("SANITAS")) {
+    const kegCode = k.includes("PJU") ? "02.04.13" : k.includes("AIR") || k.includes("SUMUR") ? "02.04.10" : k.includes("MCK") || k.includes("SANITAS") || k.includes("JAMBAN") ? "02.04.11" : "02.04.01";
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.04",
+      "Sub Bidang Kawasan Pemukiman",
+      kegCode,
+      "Pembangunan/Rehabilitasi Sarana Kawasan Pemukiman (RTLH/SAB/PJU)",
+      "Meningkatkan Kebersihan & Kenyamanan Lingkungan",
+      "1 Tahun"
+    );
+  }
+  if (k.includes("RAMBU") || k.includes("WEBSITE") || k.includes("SISTEM INFORMASI") || k.includes("KOMUNIKASI") || k.includes("INFORMATIKA") || k.includes("DIGITAL")) {
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.06",
+      "Sub Bidang Perhubungan, Komunikasi dan Informatika",
+      "02.06.02",
+      "Penyelenggaraan Informasi Publik Desa (Website/Digitalisasi)",
+      "Meningkatkan Keterbukaan Informasi & Layanan Publik",
+      "1 Tahun"
+    );
   }
 
-  if (
-    k.includes("POSYANDU") ||
-    k.includes("PMT") ||
-    k.includes("BUMIL") ||
-    k.includes("STUNTING") ||
-    k.includes("KPM") ||
-    k.includes("KESEHATAN") ||
-    k.includes("TBC") ||
-    k.includes("SIAGA") ||
-    k.includes("DASA WISMA")
-  ) {
-    return {
-      bidangNo: "02",
-      bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-      subBidangName: "Sub Bidang Kesehatan",
-      sasaranManfaat: "Tercapainya Desa Sehat & Bebas Stunting",
-      waktuPelaksanaan: "12 Bulan",
-      polaPelaksanaan: "SWAKELOLA",
-    };
-  }
+  // Default 02.03 - Pekerjaan Umum dan Penataan Ruang (Jalan, Jaling, Hotmix, Drainase, TPT, DPT, Jembatan)
+  const kegPu = k.includes("JEMBATAN")
+    ? "02.03.13"
+    : k.includes("DRAINASE") || k.includes("TPT") || k.includes("DPT") || k.includes("GORONG")
+    ? "02.03.14"
+    : k.includes("JALING") || k.includes("GANG") || k.includes("LINGKUNGAN")
+    ? k.includes("PEMELIHARAAN") ? "02.03.02" : "02.03.11"
+    : k.includes("PEMELIHARAAN")
+    ? "02.03.01"
+    : "02.03.10";
 
-  if (k.includes("SAMPAH") || k.includes("JAMBAN") || k.includes("MCK") || k.includes("RUMAH TIDAK LAYAK") || k.includes("RTLH")) {
-    return {
-      bidangNo: "02",
-      bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-      subBidangName: "Sub Bidang Kawasan Pemukiman",
-      sasaranManfaat: "Meningkatkan Kebersihan & Kenyamanan Lingkungan",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
-  }
-
-  if (k.includes("LINGKUNGAN HIDUP") || k.includes("KEHUTANAN")) {
-    return {
-      bidangNo: "02",
-      bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-      subBidangName: "Sub Bidang Kehutanan dan Lingkungan Hidup",
-      sasaranManfaat: "Terkelolanya Lingkungan Hidup Milik Desa",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
-  }
-
-  if (k.includes("RAMBU")) {
-    return {
-      bidangNo: "02",
-      bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-      subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika",
-      sasaranManfaat: "Meningkatkan Kenyamanan Transportasi Desa",
-      waktuPelaksanaan: "1 Tahun",
-      polaPelaksanaan: "SWAKELOLA",
-    };
-  }
-
-  // Default 02 - Pekerjaan Umum dan Penataan Ruang (Jaling, Hotmix, Drainase, TPT, DPT, PJU)
-  return {
-    bidangNo: "02",
-    bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
-    subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang",
-    sasaranManfaat: "Meningkatkan Infrastruktur & Akses Jalan Desa",
-    waktuPelaksanaan: sumberDana === "PBK" || sumberDana === "DDS" ? "12 Bulan" : "1 Tahun",
-    polaPelaksanaan: "SWAKELOLA",
-  };
+  return buildResult(
+    "02",
+    "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+    "02.03",
+    "Sub Bidang Pekerjaan Umum dan Penataan Ruang",
+    kegPu,
+    "Pembangunan/Rehabilitasi/Peningkatan Prasarana Jalan Desa",
+    "Meningkatkan Infrastruktur & Akses Jalan Desa",
+    sumberDana === "PBK" || sumberDana === "DDS" ? "12 Bulan" : "1 Tahun"
+  );
 }
 
 export function getRkkdPagus(): RkkdPaguData {
@@ -820,13 +1126,59 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
   subBidangName: string;
   kodeRekeningKegiatan: string;
   uraianSubKegiatan: string;
-  jenisBelanjaKode: "5.1." | "5.2." | "5.3.";
+  jenisBelanjaKode: "5.1." | "5.2." | "5.3." | "5.4.";
   jenisBelanjaName: string;
   kodeRekeningRincian: string;
   uraian: string;
 } {
   const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
   const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
+
+  // Jika item RKKD sudah membawa klasifikasi eksplisit dari Master Parameter Kode Rekening, prioritaskan langsung!
+  if (it.kodeKegiatan && it.kodeRekeningBelanja) {
+    const kegList = getSavedKodeKegiatanList();
+    const rekList = getSavedRekeningApbdesList();
+    const matchedKeg = kegList.find((item) => item.kodeKegiatan === it.kodeKegiatan);
+    const matchedRek = rekList.find(
+      (r) =>
+        r.kode === it.kodeRekeningBelanja ||
+        r.kode.replace(/\.$/, "") === it.kodeRekeningBelanja?.replace(/\.$/, "")
+    );
+    const rekCode = matchedRek?.kode || (it.kodeRekeningBelanja.endsWith(".") ? it.kodeRekeningBelanja : `${it.kodeRekeningBelanja}.`);
+    const jbKode = (
+      rekCode.startsWith("5.1")
+        ? "5.1."
+        : rekCode.startsWith("5.3")
+        ? "5.3."
+        : rekCode.startsWith("5.4")
+        ? "5.4."
+        : "5.2."
+    ) as "5.1." | "5.2." | "5.3." | "5.4.";
+    const jbName =
+      jbKode === "5.1."
+        ? "Belanja Pegawai"
+        : jbKode === "5.3."
+        ? "Belanja Modal"
+        : jbKode === "5.4."
+        ? "Belanja Tidak Terduga"
+        : "Belanja Barang dan Jasa";
+    const subBidCode = it.subBidangCode
+      ? formatKodeKegiatanForApbdes(it.subBidangCode)
+      : formatKodeKegiatanForApbdes(it.kodeKegiatan.split(".").slice(0, 2).join(".")) || `${bCode}.1`;
+
+    return {
+      bidangCode: bCode,
+      subBidangCode: subBidCode,
+      subBidangName: it.subBidangName || matchedKeg?.namaSubBidang || `Sub Bidang ${subBidCode}`,
+      kodeRekeningKegiatan: formatKodeKegiatanForApbdes(it.kodeKegiatan) || `${subBidCode}.1`,
+      uraianSubKegiatan: it.namaKegiatanSiskeudes || matchedKeg?.namaKegiatan || formatKegiatanTitleCase(it.kegiatan),
+      jenisBelanjaKode: jbKode,
+      jenisBelanjaName: jbName,
+      kodeRekeningRincian: rekCode,
+      uraian: it.uraianRekeningBelanja || matchedRek?.uraian || formatKegiatanTitleCase(it.kegiatan),
+    };
+  }
+
   const k = (it.kegiatan || "").toUpperCase();
   const subUpper = (it.subBidangName || "").toUpperCase();
 
@@ -985,11 +1337,12 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
     k.includes("REHAB") ||
     k.includes("PEMBANGUNAN") ||
     k.includes("PENGADAAN");
-  const isMendesak = bCode === "5" && (k.includes("BLT") || k.includes("MENDESAK"));
-  const jenisKode: "5.1." | "5.2." | "5.3." = isPegawai && bCode === "1" ? "5.1." : isModal ? "5.3." : "5.2.";
+  const isMendesak = bCode === "5" && (k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT"));
+  const jenisKode: "5.1." | "5.2." | "5.3." | "5.4." = isMendesak ? "5.4." : isPegawai && bCode === "1" ? "5.1." : isModal ? "5.3." : "5.2.";
   const jenisName =
-    jenisKode === "5.1." ? "Belanja Pegawai" : jenisKode === "5.3." ? "Belanja Modal" : isMendesak ? "Belanja Tidak Terduga" : "Belanja Barang dan Jasa";
-  const rincianKode = jenisKode === "5.1." ? "5.1.2.01." : jenisKode === "5.3." ? "5.3.5.01." : isMendesak ? "5.4.1.01." : "5.2.2.01.";
+    jenisKode === "5.1." ? "Belanja Pegawai" : jenisKode === "5.3." ? "Belanja Modal" : jenisKode === "5.4." ? "Belanja Tidak Terduga" : "Belanja Barang dan Jasa";
+  const suggested = suggestRekeningBelanjaFromText(it.kegiatan, it.bidangNo.padStart(2, "0"));
+  const rincianKode = suggested.kodeRekeningBelanja || (jenisKode === "5.1." ? "5.1.2.01." : jenisKode === "5.3." ? "5.3.5.01." : jenisKode === "5.4." ? "5.4.1.01." : "5.2.2.01.");
   const cleanTitle = formatKegiatanTitleCase(it.kegiatan);
 
   return {

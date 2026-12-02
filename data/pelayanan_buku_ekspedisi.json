@@ -1,0 +1,41 @@
+[
+  {
+    "id": "EKSP-2026-001",
+    "nomorUrut": 1,
+    "tanggalKirim": "15 Nov 2026",
+    "tanggalDanNomorSurat": "14 Nov 2026 / 500.3/044 - Pem",
+    "perihal": "Penyampaian Laporan Rekapitulasi Pelayanan Surat Keterangan Usaha (SKU) Bulan Oktober",
+    "ditujukanKepada": "Camat Cibungbulang C.q. Kasi Pemerintahan",
+    "petugasPengirim": "Staf Tata Usaha & Umum",
+    "namaPenerima": "Bpk. Mulyadi (Staf PATEN Kec. Cibungbulang)",
+    "status": "Diterima",
+    "keterangan": "Tanda terima berkas fisik telah diarsipkan di Bantex Ekspedisi.",
+    "createdAt": "2026-11-15T09:00:00.000Z"
+  },
+  {
+    "id": "EKSP-2026-002",
+    "nomorUrut": 2,
+    "tanggalKirim": "15 Nov 2026",
+    "tanggalDanNomorSurat": "15 Nov 2026 / 400.12.3.1/045 - Pem",
+    "perihal": "Pengantar Berkas Surat Keterangan Kematian a.n. Alm. Ibu Suhartini ke Disdukcapil",
+    "ditujukanKepada": "Kepala Dinas Kependudukan dan Pencatatan Sipil Kab. Bogor",
+    "petugasPengirim": "Kaur TU & Umum",
+    "namaPenerima": "Loket Penerimaan Berkas Disdukcapil",
+    "status": "Diterima",
+    "keterangan": "Diterima lengkap beserta berkas fotokopi KTP dan KK asli.",
+    "createdAt": "2026-11-15T11:30:00.000Z"
+  },
+  {
+    "id": "EKSP-2026-003",
+    "nomorUrut": 3,
+    "tanggalKirim": "15 Nov 2026",
+    "tanggalDanNomorSurat": "15 Nov 2026 / 005/046 - Pemdes",
+    "perihal": "Surat Undangan Rapat Koordinasi Pembinaan Wilayah RT & RW se-Desa Cimanggu I",
+    "ditujukanKepada": "Ketua RT 001 s.d RT 008 / RW 001 s.d RW 008",
+    "petugasPengirim": "Linmas Desa Cimanggu I",
+    "namaPenerima": "Ketua RW 001 (Bpk. H. Sukardi)",
+    "status": "Dalam Pengantaran",
+    "keterangan": "Distribusi undangan fisik ke para Ketua RW & RT.",
+    "createdAt": "2026-11-15T14:00:00.000Z"
+  }
+]

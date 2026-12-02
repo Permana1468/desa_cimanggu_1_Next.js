@@ -33,8 +33,13 @@ import {
   loadRkkdSectionItems,
   saveRkkdSectionItems,
   classifyRkkdToSiskeudes,
-  SISKEUDES_BIDANG_OPTIONS,
 } from "@/lib/rkkdStore";
+import {
+  RkkdSiskeudesClassifierFields,
+  RkkdSiskeudesMetaBadge,
+  createInitialClassification,
+  type SiskeudesClassificationState,
+} from "./RkkdSiskeudesClassifierFields";
 
 export interface RkkdBankeuItem {
   id: string;
@@ -42,7 +47,12 @@ export interface RkkdBankeuItem {
   categoryGroup: "INFRASTRUKTUR" | "NON-INFRASTRUKTUR";
   bidangNo?: string;
   bidangName?: string;
+  subBidangCode?: string;
   subBidangName?: string;
+  kodeKegiatan?: string;
+  namaKegiatanSiskeudes?: string;
+  kodeRekeningBelanja?: string;
+  uraianRekeningBelanja?: string;
   prasarana: string;
   vol: string;
   lokasi: string;
@@ -84,7 +94,10 @@ export function RkkdBankeuSection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RkkdBankeuItem | null>(null);
   const [newCategoryGroup, setNewCategoryGroup] = useState<"INFRASTRUKTUR" | "NON-INFRASTRUKTUR">("INFRASTRUKTUR");
-  const [newBidangKey, setNewBidangKey] = useState<string>("");
+  const [classification, setClassification] = useState<SiskeudesClassificationState>(() =>
+    createInitialClassification("Betonisasi Jalan Desa", "PBK")
+  );
+  const [autoBidangLock, setAutoBidangLock] = useState(true);
   const [newPrasarana, setNewPrasarana] = useState("");
   const [newVol, setNewVol] = useState("");
   const [newLokasi, setNewLokasi] = useState("Cimanggu I");
@@ -115,9 +128,14 @@ export function RkkdBankeuSection() {
           const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBK");
           return {
             id: it.id,
-            bidangNo: it.bidangNo || autoCls.bidangNo,
+            bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
             bidangName: it.bidangName || autoCls.bidangName,
+            subBidangCode: it.subBidangCode || autoCls.subBidangCode,
             subBidangName: it.subBidangName || autoCls.subBidangName,
+            kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
+            namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
+            kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
+            uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
             kegiatan: it.prasarana,
             lokasi: it.lokasi || "Desa Cimanggu I",
             volume: it.vol || "1 Paket",
@@ -140,7 +158,8 @@ export function RkkdBankeuSection() {
   const openAddModal = () => {
     setEditingItem(null);
     setNewCategoryGroup("INFRASTRUKTUR");
-    setNewBidangKey("");
+    setClassification(createInitialClassification("Betonisasi Jalan Desa", "PBK"));
+    setAutoBidangLock(true);
     setNewPrasarana("");
     setNewVol("");
     setNewLokasi("Cimanggu I");
@@ -149,18 +168,34 @@ export function RkkdBankeuSection() {
   };
 
   const openEditModal = (item: RkkdBankeuItem) => {
+    const auto = classifyRkkdToSiskeudes(item.prasarana, "PBK");
     setEditingItem(item);
     setNewCategoryGroup(item.categoryGroup);
-    setNewBidangKey(
-      item.bidangNo && item.subBidangName
-        ? `${item.bidangNo}::${item.subBidangName}`
-        : ""
-    );
+    setClassification({
+      bidangNo: String(item.bidangNo || auto.bidangNo).padStart(2, "0"),
+      bidangName: item.bidangName || auto.bidangName,
+      subBidangCode: item.subBidangCode || auto.subBidangCode,
+      subBidangName: item.subBidangName || auto.subBidangName,
+      kodeKegiatan: item.kodeKegiatan || auto.kodeKegiatan,
+      namaKegiatanSiskeudes: item.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+      kodeRekeningBelanja: item.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+      uraianRekeningBelanja: item.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+    });
+    setAutoBidangLock(false);
     setNewPrasarana(item.prasarana);
     setNewVol(item.vol);
     setNewLokasi(item.lokasi);
     setNewAnggaran(item.anggaran);
     setIsModalOpen(true);
+  };
+
+  const handlePrasaranaChange = (val: string) => {
+    setNewPrasarana(val);
+    if (autoBidangLock && val.trim().length > 2) {
+      const nextCls = createInitialClassification(val, "PBK");
+      setClassification(nextCls);
+      setNewCategoryGroup(nextCls.kodeRekeningBelanja.startsWith("5.3") ? "INFRASTRUKTUR" : "NON-INFRASTRUKTUR");
+    }
   };
 
   const handleDeleteItem = (id: string) => {
@@ -173,18 +208,18 @@ export function RkkdBankeuSection() {
     e.preventDefault();
     if (!newPrasarana || !newAnggaran) return;
 
-    const selectedOpt = SISKEUDES_BIDANG_OPTIONS.find(
-      (opt) => `${opt.bidangNo}::${opt.subBidangName}` === newBidangKey
-    );
-    const resolvedBidang = selectedOpt || classifyRkkdToSiskeudes(newPrasarana, "PBK");
-
     if (editingItem) {
       setItems(prev => prev.map(i => i.id === editingItem.id ? {
         ...i,
         categoryGroup: newCategoryGroup,
-        bidangNo: resolvedBidang.bidangNo,
-        bidangName: resolvedBidang.bidangName,
-        subBidangName: resolvedBidang.subBidangName,
+        bidangNo: classification.bidangNo,
+        bidangName: classification.bidangName,
+        subBidangCode: classification.subBidangCode,
+        subBidangName: classification.subBidangName,
+        kodeKegiatan: classification.kodeKegiatan,
+        namaKegiatanSiskeudes: classification.namaKegiatanSiskeudes,
+        kodeRekeningBelanja: classification.kodeRekeningBelanja,
+        uraianRekeningBelanja: classification.uraianRekeningBelanja,
         prasarana: newPrasarana.toUpperCase(),
         vol: newVol || "1 PAKET",
         lokasi: newLokasi,
@@ -196,9 +231,14 @@ export function RkkdBankeuSection() {
         id: `bk-${Date.now()}`,
         no: groupItems.length + 1,
         categoryGroup: newCategoryGroup,
-        bidangNo: resolvedBidang.bidangNo,
-        bidangName: resolvedBidang.bidangName,
-        subBidangName: resolvedBidang.subBidangName,
+        bidangNo: classification.bidangNo,
+        bidangName: classification.bidangName,
+        subBidangCode: classification.subBidangCode,
+        subBidangName: classification.subBidangName,
+        kodeKegiatan: classification.kodeKegiatan,
+        namaKegiatanSiskeudes: classification.namaKegiatanSiskeudes,
+        kodeRekeningBelanja: classification.kodeRekeningBelanja,
+        uraianRekeningBelanja: classification.uraianRekeningBelanja,
         prasarana: newPrasarana.toUpperCase(),
         vol: newVol || "1 PAKET",
         lokasi: newLokasi,
@@ -225,16 +265,36 @@ export function RkkdBankeuSection() {
 
   const formatRupiah = (val: number) => val.toLocaleString("id-ID");
 
-  const filteredItems = useMemo(() => items.filter(i => {
-    if (selectedCategory !== "ALL" && i.categoryGroup !== selectedCategory) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const matchP = i.prasarana.toLowerCase().includes(q);
-      const matchL = i.lokasi.toLowerCase().includes(q);
-      if (!matchP && !matchL) return false;
-    }
-    return true;
-  }), [items, selectedCategory, searchQuery]);
+  const filteredItems = useMemo(() => items
+    .map((item) => {
+      if (item.bidangNo && item.subBidangName && item.kodeKegiatan) return item;
+      const auto = classifyRkkdToSiskeudes(item.prasarana, "PBK");
+      return {
+        ...item,
+        bidangNo: item.bidangNo || auto.bidangNo,
+        bidangName: item.bidangName || auto.bidangName,
+        subBidangCode: item.subBidangCode || auto.subBidangCode,
+        subBidangName: item.subBidangName || auto.subBidangName,
+        kodeKegiatan: item.kodeKegiatan || auto.kodeKegiatan,
+        kodeRekeningBelanja: item.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+      };
+    })
+    .filter(i => {
+      if (selectedCategory !== "ALL" && i.categoryGroup !== selectedCategory) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const matchP = i.prasarana.toLowerCase().includes(q);
+        const matchL = i.lokasi.toLowerCase().includes(q);
+        const matchSub = (i.subBidangName || "").toLowerCase().includes(q);
+        if (!matchP && !matchL && !matchSub) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const bCmp = String(a.bidangNo || "02").padStart(2, "0").localeCompare(String(b.bidangNo || "02").padStart(2, "0"));
+      if (bCmp !== 0) return bCmp;
+      return (a.subBidangCode || a.subBidangName || "").localeCompare(b.subBidangCode || b.subBidangName || "");
+    }), [items, selectedCategory, searchQuery]);
 
   const renderBankeuDocument = (isPortal = false) => (
     <div
@@ -617,6 +677,12 @@ export function RkkdBankeuSection() {
                       </td>
                       <td className="p-3.5 font-bold text-slate-900">
                         <div>{item.prasarana}</div>
+                        <RkkdSiskeudesMetaBadge
+                          bidangNo={item.bidangNo}
+                          subBidangName={item.subBidangName}
+                          kodeKegiatan={item.kodeKegiatan}
+                          kodeRekeningBelanja={item.kodeRekeningBelanja}
+                        />
                         <RkkdRowReviewBadge sourceKey="PBK" itemId={item.id} itemTitle={item.prasarana} reviews={reviews} />
                       </td>
                       <td className="p-3.5 text-center font-mono font-semibold">{item.vol}</td>
@@ -710,44 +776,29 @@ export function RkkdBankeuSection() {
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Pemetaan Bidang & Sub Bidang SiskeuDes (RKP & APBDes)</label>
-                <select
-                  value={newBidangKey}
-                  onChange={(e) => setNewBidangKey(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-cyan-500"
-                >
-                  <option value="">✨ Deteksi Otomatis dari Uraian Kegiatan</option>
-                  {SISKEUDES_BIDANG_OPTIONS.map((opt) => (
-                    <option key={`${opt.bidangNo}::${opt.subBidangName}`} value={`${opt.bidangNo}::${opt.subBidangName}`}>
-                      [{opt.bidangNo}] {opt.subBidangName}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[10px] text-slate-500 mt-1">
-                  Terpetakan ke:{" "}
-                  <span className="font-bold text-cyan-700">
-                    {(() => {
-                      const chosen = SISKEUDES_BIDANG_OPTIONS.find(
-                        (o) => `${o.bidangNo}::${o.subBidangName}` === newBidangKey
-                      );
-                      const cls = chosen || classifyRkkdToSiskeudes(newPrasarana, "PBK");
-                      return `[${cls.bidangNo}] ${cls.bidangName} → ${cls.subBidangName}`;
-                    })()}
-                  </span>
-                </p>
-              </div>
-
-              <div>
                 <label className="block font-bold text-slate-700 mb-1">Prasarana / Uraian Kegiatan</label>
                 <input
                   type="text"
                   required
                   value={newPrasarana}
-                  onChange={(e) => setNewPrasarana(e.target.value)}
+                  onChange={(e) => handlePrasaranaChange(e.target.value)}
                   placeholder="Contoh: BETONISASI JALAN DESA DAN PELENGKAP"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold uppercase focus:outline-none focus:border-cyan-500"
                 />
               </div>
+
+              <RkkdSiskeudesClassifierFields
+                value={classification}
+                onChange={(next) => {
+                  setClassification(next);
+                  setNewCategoryGroup(next.kodeRekeningBelanja.startsWith("5.3") ? "INFRASTRUKTUR" : "NON-INFRASTRUKTUR");
+                }}
+                kegiatanText={newPrasarana}
+                sumberDana="PBK"
+                autoLocked={autoBidangLock}
+                onToggleAutoLock={setAutoBidangLock}
+                accentColor="cyan"
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

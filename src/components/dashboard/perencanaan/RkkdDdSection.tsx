@@ -34,28 +34,24 @@ import {
   saveRkkdSectionItems,
   classifyRkkdToSiskeudes,
 } from "@/lib/rkkdStore";
-
-const DD_BIDANG_OPTIONS = [
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pekerjaan Umum dan Penataan Ruang" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kesehatan" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Kawasan Pemukiman" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Pendidikan" },
-  { bidangNo: "02", bidangName: "BIDANG PELAKSANAAN PEMBANGUNAN DESA", subBidangName: "Sub Bidang Perhubungan, Komunikasi dan Informatika" },
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa" },
-  { bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangName: "Penyelenggaraan Tata Praja Pemerintahan, Perencanaan, Keuangan dan Pelaporan" },
-  { bidangNo: "03", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangName: "Sub Bidang Ketenteraman, Ketertiban Umum dan Perlindungan Masyarakat" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Pertanian dan Peternakan" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Peningkatan Kapasitas Aparatur Desa" },
-  { bidangNo: "04", bidangName: "BIDANG PEMBERDAYAAN MASYARAKAT", subBidangName: "Sub Bidang Koperasi, Usaha Micro Kecil dan Menengah (UMKM)" },
-  { bidangNo: "05", bidangName: "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK", subBidangName: "Sub Bidang Keadaan Mendesak" },
-];
+import {
+  RkkdSiskeudesClassifierFields,
+  RkkdSiskeudesMetaBadge,
+  createInitialClassification,
+  type SiskeudesClassificationState,
+} from "./RkkdSiskeudesClassifierFields";
 
 export interface RkkdDdItem {
   id: string;
   no: number;
   bidangNo?: string;
   bidangName?: string;
+  subBidangCode?: string;
   subBidangName?: string;
+  kodeKegiatan?: string;
+  namaKegiatanSiskeudes?: string;
+  kodeRekeningBelanja?: string;
+  uraianRekeningBelanja?: string;
   prasarana: string;
   vol: string;
   lokasi: string;
@@ -99,6 +95,7 @@ export function RkkdDdSection() {
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
   const reviews = usePerencanaanReviews();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedBidangFilter, setSelectedBidangFilter] = useState("ALL");
 
   // Modal & Form State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -108,8 +105,9 @@ export function RkkdDdSection() {
   const [newLokasi, setNewLokasi] = useState("Desa Cimanggu I");
   const [newAnggaran, setNewAnggaran] = useState<number>(0);
   const [newKet, setNewKet] = useState("");
-  const [newBidangNo, setNewBidangNo] = useState("02");
-  const [newSubBidang, setNewSubBidang] = useState("Sub Bidang Pekerjaan Umum dan Penataan Ruang");
+  const [classification, setClassification] = useState<SiskeudesClassificationState>(() =>
+    createInitialClassification("Pembangunan Jalan Desa", "DDS")
+  );
   const [autoBidangLock, setAutoBidangLock] = useState(true);
 
   // Kalkulator Volume Otomatis vs Manual
@@ -143,13 +141,16 @@ export function RkkdDdSection() {
         "DDS",
         items.map((it) => {
           const auto = classifyRkkdToSiskeudes(it.prasarana, "DDS");
-          const bNo = it.bidangNo || auto.bidangNo;
-          const bOpt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === it.subBidangName);
           return {
             id: it.id,
-            bidangNo: bNo,
-            bidangName: it.bidangName || bOpt?.bidangName || auto.bidangName,
+            bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
+            bidangName: it.bidangName || auto.bidangName,
+            subBidangCode: it.subBidangCode || auto.subBidangCode,
             subBidangName: it.subBidangName || auto.subBidangName,
+            kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
+            namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+            kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+            uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
             kegiatan: it.prasarana,
             lokasi: it.lokasi || "Desa Cimanggu I",
             volume: it.vol || "1 Paket",
@@ -176,8 +177,7 @@ export function RkkdDdSection() {
     setNewLokasi("Desa Cimanggu I");
     setNewAnggaran(0);
     setNewKet("");
-    setNewBidangNo("02");
-    setNewSubBidang("Sub Bidang Pekerjaan Umum dan Penataan Ruang");
+    setClassification(createInitialClassification("", "DDS"));
     setAutoBidangLock(true);
     setVolMode("AUTO");
     setVolQty(1);
@@ -196,8 +196,16 @@ export function RkkdDdSection() {
     setNewLokasi(item.lokasi);
     setNewAnggaran(item.anggaran);
     setNewKet(item.ket || "");
-    setNewBidangNo(item.bidangNo || auto.bidangNo);
-    setNewSubBidang(item.subBidangName || auto.subBidangName);
+    setClassification({
+      bidangNo: String(item.bidangNo || auto.bidangNo).padStart(2, "0"),
+      bidangName: item.bidangName || auto.bidangName,
+      subBidangCode: item.subBidangCode || auto.subBidangCode,
+      subBidangName: item.subBidangName || auto.subBidangName,
+      kodeKegiatan: item.kodeKegiatan || auto.kodeKegiatan,
+      namaKegiatanSiskeudes: item.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+      kodeRekeningBelanja: item.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+      uraianRekeningBelanja: item.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+    });
     setAutoBidangLock(false);
     setVolMode("MANUAL");
     setIsModalOpen(true);
@@ -206,9 +214,7 @@ export function RkkdDdSection() {
   const handlePrasaranaChange = (val: string) => {
     setNewPrasarana(val);
     if (autoBidangLock && val.trim().length > 2) {
-      const auto = classifyRkkdToSiskeudes(val, "DDS");
-      setNewBidangNo(auto.bidangNo);
-      setNewSubBidang(auto.subBidangName);
+      setClassification(createInitialClassification(val, "DDS"));
     }
   };
 
@@ -231,17 +237,28 @@ export function RkkdDdSection() {
 
     if (!newPrasarana.trim() || computedAnggaran <= 0) return;
 
-    const selectedOpt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === newSubBidang);
-    const auto = classifyRkkdToSiskeudes(newPrasarana, "DDS");
-    const finalBidangNo = selectedOpt?.bidangNo || newBidangNo || auto.bidangNo;
-    const finalBidangName = selectedOpt?.bidangName || auto.bidangName;
+    const {
+      bidangNo,
+      bidangName,
+      subBidangCode,
+      subBidangName,
+      kodeKegiatan,
+      namaKegiatanSiskeudes,
+      kodeRekeningBelanja,
+      uraianRekeningBelanja,
+    } = classification;
 
     if (editingItem) {
       setItems(prev => prev.map(i => i.id === editingItem.id ? {
         ...i,
-        bidangNo: finalBidangNo,
-        bidangName: finalBidangName,
-        subBidangName: newSubBidang,
+        bidangNo,
+        bidangName,
+        subBidangCode,
+        subBidangName,
+        kodeKegiatan,
+        namaKegiatanSiskeudes,
+        kodeRekeningBelanja,
+        uraianRekeningBelanja,
         prasarana: newPrasarana.toUpperCase(),
         vol: computedVol,
         lokasi: newLokasi,
@@ -252,9 +269,14 @@ export function RkkdDdSection() {
       const newItem: RkkdDdItem = {
         id: `dd-${Date.now()}`,
         no: items.length + 1,
-        bidangNo: finalBidangNo,
-        bidangName: finalBidangName,
-        subBidangName: newSubBidang,
+        bidangNo,
+        bidangName,
+        subBidangCode,
+        subBidangName,
+        kodeKegiatan,
+        namaKegiatanSiskeudes,
+        kodeRekeningBelanja,
+        uraianRekeningBelanja,
         prasarana: newPrasarana.toUpperCase(),
         vol: computedVol,
         lokasi: newLokasi,
@@ -272,16 +294,38 @@ export function RkkdDdSection() {
   const sisaPagu = paguDd - totalAnggaran;
   const formatRupiah = (val: number) => val.toLocaleString("id-ID");
 
-  const filteredItems = items.filter(i => {
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const matchP = i.prasarana.toLowerCase().includes(q);
-      const matchL = i.lokasi.toLowerCase().includes(q);
-      const matchV = i.vol.toLowerCase().includes(q);
-      if (!matchP && !matchL && !matchV) return false;
-    }
-    return true;
-  });
+  const filteredItems = items
+    .map((item) => {
+      if (item.bidangNo && item.subBidangName && item.kodeKegiatan) return item;
+      const auto = classifyRkkdToSiskeudes(item.prasarana, "DDS");
+      return {
+        ...item,
+        bidangNo: item.bidangNo || auto.bidangNo,
+        bidangName: item.bidangName || auto.bidangName,
+        subBidangCode: item.subBidangCode || auto.subBidangCode,
+        subBidangName: item.subBidangName || auto.subBidangName,
+        kodeKegiatan: item.kodeKegiatan || auto.kodeKegiatan,
+        kodeRekeningBelanja: item.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+      };
+    })
+    .filter(i => {
+      const bNo = String(i.bidangNo || "02").padStart(2, "0");
+      if (selectedBidangFilter !== "ALL" && bNo !== selectedBidangFilter) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const matchP = i.prasarana.toLowerCase().includes(q);
+        const matchL = i.lokasi.toLowerCase().includes(q);
+        const matchV = i.vol.toLowerCase().includes(q);
+        const matchSub = (i.subBidangName || "").toLowerCase().includes(q);
+        if (!matchP && !matchL && !matchV && !matchSub) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const bCmp = String(a.bidangNo || "02").padStart(2, "0").localeCompare(String(b.bidangNo || "02").padStart(2, "0"));
+      if (bCmp !== 0) return bCmp;
+      return (a.subBidangCode || a.subBidangName || "").localeCompare(b.subBidangCode || b.subBidangName || "");
+    });
 
   const renderDdDocument = (isPortal = false) => (
     <div
@@ -587,8 +631,23 @@ export function RkkdDdSection() {
                 className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500 bg-white"
               />
             </div>
-            <div className="text-xs font-bold text-slate-500">
-              Total: {filteredItems.length} Kegiatan
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={selectedBidangFilter}
+                onChange={(e) => setSelectedBidangFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:outline-none focus:border-emerald-500"
+              >
+                <option value="ALL">Semua Bidang ({items.length})</option>
+                <option value="01">01. Penyelenggaraan Pemdes</option>
+                <option value="02">02. Pelaksanaan Pembangunan</option>
+                <option value="03">03. Pembinaan Kemasyarakatan</option>
+                <option value="04">04. Pemberdayaan Masyarakat</option>
+                <option value="05">05. Bencana / Mendesak (BLT)</option>
+                <option value="06">06. Pembiayaan (BUMDes)</option>
+              </select>
+              <div className="text-xs font-bold text-slate-500">
+                Total: {filteredItems.length} Kegiatan
+              </div>
             </div>
           </div>
 
@@ -620,6 +679,12 @@ export function RkkdDdSection() {
                       <td className="p-3.5 text-center font-bold text-slate-500">{idx + 1}</td>
                       <td className="p-3.5 font-bold text-slate-900">
                         <div>{item.prasarana}</div>
+                        <RkkdSiskeudesMetaBadge
+                          bidangNo={item.bidangNo}
+                          subBidangName={item.subBidangName}
+                          kodeKegiatan={item.kodeKegiatan}
+                          kodeRekeningBelanja={item.kodeRekeningBelanja}
+                        />
                         <RkkdRowReviewBadge sourceKey="DDS" itemId={item.id} itemTitle={item.prasarana} reviews={reviews} />
                       </td>
                       <td className="p-3.5 text-center font-mono font-semibold">{item.vol}</td>
@@ -716,34 +781,15 @@ export function RkkdDdSection() {
                 />
               </div>
 
-              {/* Bidang & Sub Bidang SiskeuDes (Auto-Detect + Pilihan Manual) */}
-              <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black text-emerald-900">
-                    Bidang &amp; Sub Bidang (Sinkron Otomatis ke RKP &amp; APBDes)
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
-                    KD {newBidangNo}
-                  </span>
-                </div>
-                <select
-                  value={newSubBidang}
-                  onChange={(e) => {
-                    const sub = e.target.value;
-                    setNewSubBidang(sub);
-                    setAutoBidangLock(false);
-                    const opt = DD_BIDANG_OPTIONS.find((o) => o.subBidangName === sub);
-                    if (opt) setNewBidangNo(opt.bidangNo);
-                  }}
-                  className="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-slate-800"
-                >
-                  {DD_BIDANG_OPTIONS.map((opt) => (
-                    <option key={opt.subBidangName} value={opt.subBidangName}>
-                      [{opt.bidangNo}] {opt.subBidangName}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <RkkdSiskeudesClassifierFields
+                value={classification}
+                onChange={setClassification}
+                kegiatanText={newPrasarana}
+                sumberDana="DDS"
+                autoLocked={autoBidangLock}
+                onToggleAutoLock={setAutoBidangLock}
+                accentColor="emerald"
+              />
 
               {/* Mode Kalkulator Volume Otomatis vs Manual */}
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">

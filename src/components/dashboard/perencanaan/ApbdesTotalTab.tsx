@@ -341,7 +341,16 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
               item: {
                 id: `bel-rkkd-${mapped.bidangCode}-${mapped.subBidangCode}-${seq++}`,
                 bidangCode: mapped.bidangCode,
-                bidangName: it.bidangName || "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+                bidangName:
+                  mapped.bidangCode === "1"
+                    ? "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA"
+                    : mapped.bidangCode === "2"
+                    ? "BIDANG PELAKSANAAN PEMBANGUNAN DESA"
+                    : mapped.bidangCode === "3"
+                    ? "BIDANG PEMBINAAN KEMASYARAKATAN"
+                    : mapped.bidangCode === "4"
+                    ? "BIDANG PEMBERDAYAAN MASYARAKAT"
+                    : "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA",
                 subBidangCode: mapped.subBidangCode,
                 subBidangName: mapped.subBidangName,
                 kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
@@ -764,7 +773,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             const bName = bItems[0].bidangName;
             const bAnggaran = bItems.reduce((a, b) => a + b.anggaran, 0);
 
-            const subBidangCodes = Array.from(new Set(bItems.map(i => i.subBidangCode)));
+            const subBidangCodes = Array.from(new Set(bItems.map(i => i.subBidangCode))).sort((a, b) =>
+              a.localeCompare(b, undefined, { numeric: true })
+            );
 
             return (
               <React.Fragment key={`bid-${bCode}`}>
@@ -782,7 +793,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   const sbName = sbItems[0].subBidangName;
                   const sbAnggaran = sbItems.reduce((a, b) => a + b.anggaran, 0);
 
-                  const kegiatanCodes = Array.from(new Set(sbItems.map(i => i.kodeRekeningKegiatan)));
+                  const kegiatanCodes = Array.from(new Set(sbItems.map(i => i.kodeRekeningKegiatan))).sort((a, b) =>
+                    a.localeCompare(b, undefined, { numeric: true })
+                  );
 
                   return (
                     <React.Fragment key={`sb-${sbCode}`}>
