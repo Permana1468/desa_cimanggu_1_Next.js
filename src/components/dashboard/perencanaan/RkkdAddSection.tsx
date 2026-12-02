@@ -139,17 +139,23 @@ export function RkkdAddSection() {
     skipPersistRef.current = true;
     setMounted(true);
     let loaded = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
-    // Jika masih menggunakan seed lama (berawalan "1. Kepala Desa" & belum ada item BPJS add-24/add-25), muat data 2026 terbaru
-    if (
-      loaded.length > 0 &&
-      loaded[0]?.id === "add-1" &&
-      loaded[0]?.namaKegiatan === "1. Kepala Desa" &&
-      !loaded.some((it) => it.id === "add-24")
-    ) {
-      loaded = defaultAddList;
-      saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
-      updateRkkdPagu("ADD", 946131968);
-    }
+    try {
+      const hasSeeded2026 = localStorage.getItem("rkkd_add_2026_excel_seed_v1") === "1";
+      const isLegacyOrEmpty =
+        loaded.length === 0 ||
+        (loaded[0]?.id === "add-1" &&
+          loaded[0]?.namaKegiatan === "1. Kepala Desa" &&
+          !loaded.some((it) => it.id === "add-24"));
+      if (!hasSeeded2026 && isLegacyOrEmpty) {
+        loaded = defaultAddList;
+        saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+        updateRkkdPagu("ADD", 946131968);
+        localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
+        skipPersistRef.current = false;
+      } else if (!hasSeeded2026) {
+        localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
+      }
+    } catch {}
     setItems(loaded);
     const initial = getRkkdPagus().ADD;
     setPaguAdd(initial);
@@ -165,7 +171,16 @@ export function RkkdAddSection() {
     };
     const handleCloudSync = () => {
       skipPersistRef.current = true;
-      const syncedItems = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+      let syncedItems = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+      try {
+        if (syncedItems.length === 0 && localStorage.getItem("rkkd_add_2026_excel_seed_v1") !== "1") {
+          syncedItems = defaultAddList;
+          saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
+          updateRkkdPagu("ADD", 946131968);
+          localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
+          skipPersistRef.current = false;
+        }
+      } catch {}
       const syncedPagu = getRkkdPagus().ADD;
       setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
       setPaguAdd((prev) => (prev === syncedPagu ? prev : syncedPagu));
