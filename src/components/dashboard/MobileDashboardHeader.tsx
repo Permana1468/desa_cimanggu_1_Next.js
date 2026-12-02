@@ -129,7 +129,10 @@ export function MobileDashboardHeader({ session: initialSession }: { session: an
                   <div className="h-px bg-slate-100 my-1" />
 
                   <button
-                    onClick={() => signOut({ callbackUrl: "/login" })}
+                    onClick={() => {
+                      try { localStorage.removeItem("desa_session_last_active"); } catch {}
+                      void signOut({ callbackUrl: "/login" });
+                    }}
                     className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors text-left"
                   >
                     <LogOut size={14} />

@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { detectUserPosyanduUnit, normalizeRwList, getRWsForPosyandu } from "@/lib/posyandu";
+import { resolveEffectiveRole } from "@/lib/roleResolver";
 
 export interface LiveNotification {
   id: string;
@@ -23,7 +24,7 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     if (!session?.user) return [];
 
     const user = session.user as any;
-    const role = String(user.role || "ADMIN_DESA").toUpperCase();
+    const role = resolveEffectiveRole(user) || "ADMIN_DESA";
     const tenantId = user.tenantId;
 
     if (!tenantId) return [];
@@ -841,7 +842,7 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
             description: `Aduan RT ${c.rt || "-"}/RW ${c.rw || "-"}: "${c.title}" menunggu tindak lanjut desa.`,
             time: new Date(c.createdAt).toISOString(),
             read: false,
-            actionUrl: "/dashboard/layanan/pengaduan",
+            actionUrl: "/dashboard?tab=complaints",
             badgeColor: "text-rose-600 bg-rose-50 border-rose-200",
             priority: "medium"
           });

@@ -3,9 +3,28 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Roles classification
-const CORE_ADMIN_ROLES = ["ADMIN_DESA", "KADES", "SEKDES", "KASI", "KAUR", "OPERATOR_DESA", "RT", "RW", "KADUS", "POSYANDU", "PUSKESOS"];
+const CORE_ADMIN_ROLES = [
+  "ADMIN_DESA",
+  "KADES",
+  "SEKDES",
+  "KASI",
+  "KASI_PEMERINTAHAN",
+  "KASI_PELAYANAN",
+  "KASI_KESEJAHTERAAN",
+  "KAUR",
+  "KAUR_PERENCANAAN",
+  "KAUR_KEUANGAN",
+  "KAUR_TU",
+  "OPERATOR_DESA",
+  "PERANGKAT_DESA",
+  "RT",
+  "RW",
+  "KADUS",
+  "POSYANDU",
+  "PUSKESOS",
+];
 const INSTITUTIONAL_ROLES = ["PKK", "LPM", "BPD", "KARANG_TARUNA", "PETUGAS_SENSUS", "TP_PKK"];
-const MASTER_ROLES = ["ADMIN_MASTER"];
+const MASTER_ROLES = ["ADMIN_MASTER", "MASTER_ADMIN"];
 const RESIDENT_ROLES = ["WARGA"];
 
 interface CustomJWT {
@@ -125,10 +144,20 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  // 1. Core Dashboard Guard
-  if (pathname.startsWith("/dashboard")) {
+  // 1. Core Dashboard & GIS/Sensus Guard
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/gis-dashboard") ||
+    pathname.startsWith("/sensus-app/admin") ||
+    pathname.startsWith("/sensus-app/surveyor")
+  ) {
     if (!CORE_ADMIN_ROLES.includes(role)) {
-      if (INSTITUTIONAL_ROLES.includes(role)) return NextResponse.redirect(new URL("/kelembagaan", req.url));
+      if (INSTITUTIONAL_ROLES.includes(role)) {
+        if (pathname.startsWith("/sensus-app") && role === "PETUGAS_SENSUS") {
+          return NextResponse.next();
+        }
+        return NextResponse.redirect(new URL("/kelembagaan", req.url));
+      }
       if (MASTER_ROLES.includes(role)) return NextResponse.redirect(new URL("/master-admin", req.url));
       if (RESIDENT_ROLES.includes(role)) return NextResponse.redirect(new URL("/resident", req.url));
       return NextResponse.redirect(new URL("/login", req.url));
@@ -182,9 +211,12 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/dashboard/:path*", 
-    "/master-admin/:path*", 
-    "/resident/:path*", 
+    "/dashboard/:path*",
+    "/gis-dashboard/:path*",
+    "/sensus-app/admin/:path*",
+    "/sensus-app/surveyor/:path*",
+    "/master-admin/:path*",
+    "/resident/:path*",
     "/kelembagaan/:path*",
     "/login",
     "/api/:path*"

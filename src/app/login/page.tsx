@@ -178,6 +178,9 @@ export default function LoginPage() {
             } else if (res?.ok) {
                 setSuccess("Masuk berhasil! Mengalihkan ke dashboard...");
                 sessionStorage.setItem("tab_session_active", "true");
+                try {
+                    localStorage.setItem("desa_session_last_active", String(Date.now()));
+                } catch {}
                 if (identifier === "petagis@cimanggu1.desa.id") {
                     window.location.href = "/gis-dashboard";
                 } else {

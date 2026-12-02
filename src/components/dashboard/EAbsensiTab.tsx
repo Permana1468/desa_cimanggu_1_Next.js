@@ -31,6 +31,7 @@ import {
   Save,
   FileText
 } from "lucide-react";
+import { installModuleStorageHook, syncModulesFromCloud } from "@/lib/moduleCloudSync";
 
 // Double-Tone High-Pitch Scanner Chime (BEEP-BEEP)
 function playScanBeepSound() {
@@ -146,16 +147,21 @@ export function EAbsensiTab({ session }: { session?: any }) {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load Settings from localStorage
+  // Load Settings from localStorage + sync with PostgreSQL workspace
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedSettings = localStorage.getItem("e_absensi_settings");
-      if (savedSettings) {
-        try {
-          setSettings(JSON.parse(savedSettings));
-        } catch (e) {}
-      }
-    }
+    installModuleStorageHook();
+    const reloadFromStorage = () => {
+      try {
+        const savedSettings = localStorage.getItem("e_absensi_settings");
+        if (savedSettings) setSettings(JSON.parse(savedSettings));
+        const savedLogs = localStorage.getItem("e_absensi_logs");
+        if (savedLogs) setLogs(JSON.parse(savedLogs));
+      } catch {}
+    };
+    reloadFromStorage();
+    void syncModulesFromCloud();
+    window.addEventListener("workspace-module-synced", reloadFromStorage);
+    return () => window.removeEventListener("workspace-module-synced", reloadFromStorage);
   }, []);
 
   const saveSettings = (newSettings: any) => {

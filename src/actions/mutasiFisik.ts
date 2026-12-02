@@ -245,7 +245,8 @@ export async function completePhysicalMutation(payload: {
       return { success: false, error: "Unauthorized" };
     }
 
-    const role = (session.user as any).role as string;
+    const baseRole = String((session.user as any).role || "").toUpperCase();
+    const role = baseRole === "KAUR" ? "KAUR_TU" : baseRole;
     const tenantId = (session.user as any).tenantId;
     const verifikatorNama = session.user.name || (session.user as any).fullName || "Petugas Pelayanan";
     const verifikatorId = (session.user as any).id;

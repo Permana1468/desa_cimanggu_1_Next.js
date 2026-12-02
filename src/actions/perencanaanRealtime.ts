@@ -3,7 +3,7 @@
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getRkkdPagus } from "@/lib/rkkdStore";
+import { DEFAULT_RKKD_PAGU, type RkkdPaguData } from "@/lib/rkkdStore";
 
 export interface MusrenbangWilayahStat {
   wilayah: string;
@@ -261,17 +261,56 @@ export async function getPerencanaanRealtimeAnalytics(): Promise<{ success: bool
       { kategori: "Pondasi & Pasir Urug", volumeRencana: 95.0, volumeTerealisasi: 80.75, satuan: "m³", persentase: 85 }
     ];
 
-    // 5. APBDes & RKKD consolidation
-    const rkkdPagus = getRkkdPagus();
-    const pad = 1000000;
-    const dds = rkkdPagus.DDS || 1530723000;
-    const bhprd = rkkdPagus.PBH || 445623299;
-    const add = rkkdPagus.ADD || 916400000;
-    const banprov = rkkdPagus.PBP || 130000000;
-    const bankab = rkkdPagus.PBK || 1500000000;
-    const totalPen = pad + dds + bhprd + add + banprov + bankab;
-    const totalBel = 1522247183 + 1922158000 + 273755000 + 46375000 + 226800000;
-    const serapanPercent = totalPen > 0 ? Number(((totalBel / totalPen) * 100).toFixed(1)) : 88.2;
+    // 5. APBDes & RKKD consolidation (langsung dari database PostgreSQL SystemSetting)
+    let rkkdPagus: RkkdPaguData = DEFAULT_RKKD_PAGU;
+    let totalPen = 0;
+    let totalBel = 0;
+    try {
+      const safeTenant = String(tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const wsRow = await prisma.systemSetting.findUnique({
+        where: { id: `perencanaan_workspace_${safeTenant}` },
+      });
+      const wsData = (wsRow?.settings as any)?.data as Record<string, string> | undefined;
+      if (wsData?.rkkd_pagu_store_v1) {
+        const parsedPagu = JSON.parse(wsData.rkkd_pagu_store_v1);
+        rkkdPagus = {
+          ADD: Number(parsedPagu.ADD) || DEFAULT_RKKD_PAGU.ADD,
+          DDS: Number(parsedPagu.DDS) || DEFAULT_RKKD_PAGU.DDS,
+          PBH: Number(parsedPagu.PBH) || DEFAULT_RKKD_PAGU.PBH,
+          PBK: Number(parsedPagu.PBK) || DEFAULT_RKKD_PAGU.PBK,
+          PBP: Number(parsedPagu.PBP) || DEFAULT_RKKD_PAGU.PBP,
+        };
+      }
+      if (wsData?.apbdes_pendapatan_list_v1) {
+        const penItems = JSON.parse(wsData.apbdes_pendapatan_list_v1);
+        if (Array.isArray(penItems) && penItems.length > 0) {
+          totalPen = penItems.reduce((s: number, it: any) => s + (Number(it.paguAnggaran) || 0), 0);
+        }
+      }
+      if (wsData?.apbdes_belanja_list_v1) {
+        const belItems = JSON.parse(wsData.apbdes_belanja_list_v1);
+        if (Array.isArray(belItems) && belItems.length > 0) {
+          totalBel = belItems.reduce((s: number, it: any) => s + (Number(it.anggaran) || 0), 0);
+        }
+      } else if (wsData?.rkkd_belanja_store_v1) {
+        const belStore = JSON.parse(wsData.rkkd_belanja_store_v1);
+        totalBel = Object.values(belStore)
+          .flat()
+          .reduce((s: number, it: any) => s + (Number(it?.anggaran) || 0), 0);
+      }
+    } catch (e) {
+      console.warn("Could not parse perencanaan_workspace in analytics:", e);
+    }
+
+    const dds = rkkdPagus.DDS;
+    const bhprd = rkkdPagus.PBH;
+    const add = rkkdPagus.ADD;
+    const banprov = rkkdPagus.PBP;
+    const bankab = rkkdPagus.PBK;
+    if (totalPen <= 0) {
+      totalPen = dds + bhprd + add + banprov + bankab;
+    }
+    const serapanPercent = totalPen > 0 ? Number(Math.min(100, (totalBel / totalPen) * 100).toFixed(1)) : 0;
 
     // 6. Active Inter-User Collaborative Nodes
     const interUserNodes: InterUserNode[] = [

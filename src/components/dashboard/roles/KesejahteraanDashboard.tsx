@@ -2,6 +2,7 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, useMemo } from "react";
+import { installModuleStorageHook, syncModulesFromCloud } from "@/lib/moduleCloudSync";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   HeartHandshake, 
@@ -155,6 +156,8 @@ function KesejahteraanDashboardContent({ session, stats }: { session: any, stats
   const [showRgbCustomizer, setShowRgbCustomizer] = useState(false);
 
   useEffect(() => {
+    installModuleStorageHook();
+    void syncModulesFromCloud();
     if (typeof window !== "undefined") {
       const savedTheme = localStorage.getItem("kesra_rgb_theme");
       if (savedTheme) setActiveThemeId(savedTheme);

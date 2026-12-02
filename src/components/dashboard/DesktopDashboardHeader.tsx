@@ -323,7 +323,10 @@ export function DesktopDashboardHeader({ session }: DesktopDashboardHeaderProps)
 
                   {/* Sign Out */}
                   <button
-                    onClick={() => signOut({ callbackUrl: "/login" })}
+                    onClick={() => {
+                      try { localStorage.removeItem("desa_session_last_active"); } catch {}
+                      void signOut({ callbackUrl: "/login" });
+                    }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left"
                   >
                     <LogOut size={15} />

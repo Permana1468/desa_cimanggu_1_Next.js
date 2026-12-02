@@ -13,7 +13,13 @@ import {
   Scale
 } from "lucide-react";
 import Link from "next/link";
-import { getRkkdPagus } from "@/lib/rkkdStore";
+import { getRkkdPagus, getRkkdTotalSummary } from "@/lib/rkkdStore";
+import {
+  installPerencanaanStorageHook,
+  syncPerencanaanFromCloud,
+  getLastPerencanaanSyncStatus,
+} from "@/lib/perencanaanCloudSync";
+import { CloudSyncIndicator } from "../perencanaan/CloudSyncIndicator";
 
 function formatSingkat(val: number): string {
   if (val >= 1000000000) return `Rp ${(val / 1000000000).toFixed(2)} Miliar`;
@@ -35,39 +41,37 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
   const calculateLiveApbdes = useCallback(() => {
     try {
       const rkkdPagus = getRkkdPagus();
-      let padSum = 1000000;
-      let ddsSum = rkkdPagus.DDS || 1530723000;
-      let pbhSum = rkkdPagus.PBH || 445623299;
-      let addSum = rkkdPagus.ADD || 916400000;
-      let banprovSum = rkkdPagus.PBP || 130000000;
-      let bankabSum = rkkdPagus.PBK || 1500000000;
+      const rkkdSummary = getRkkdTotalSummary();
+      let ddsSum = rkkdPagus.DDS || 0;
+      let totalPendapatan = rkkdSummary.totalPagu;
+      let totalBelanja = rkkdSummary.totalBelanjaRkkd;
 
       if (typeof window !== "undefined") {
         const savedPenStr = localStorage.getItem("apbdes_pendapatan_list_v1");
         if (savedPenStr) {
           const penItems: any[] = JSON.parse(savedPenStr);
-          penItems.forEach(p => {
-            const s = (p.sumberDana || "").toUpperCase();
-            const pagu = Number(p.paguAnggaran) || 0;
-            if (s.includes("PAD")) padSum += pagu;
-            else if (s.includes("DDS") || s.includes("DD")) ddsSum = pagu;
-            else if (s.includes("PBH") || s.includes("BHPRD")) pbhSum = pagu;
-            else if (s.includes("ADD")) addSum = pagu;
-            else if (s.includes("PBP") || s.includes("BANPROV")) banprovSum = pagu;
-            else if (s.includes("PBK") || s.includes("BANKEU") || s.includes("BANKAB")) bankabSum = pagu;
-          });
+          if (Array.isArray(penItems) && penItems.length > 0) {
+            totalPendapatan = penItems.reduce((sum, p) => sum + (Number(p.paguAnggaran) || 0), 0);
+            const ddFound = penItems.find((p) => {
+              const s = String(p.sumberDana || "").toUpperCase();
+              return s.includes("DDS") || s === "DD";
+            });
+            if (ddFound) {
+              ddsSum = Number(ddFound.paguAnggaran) || ddsSum;
+            }
+          }
+        }
+
+        const savedBelStr = localStorage.getItem("apbdes_belanja_list_v1");
+        if (savedBelStr) {
+          const belItems: any[] = JSON.parse(savedBelStr);
+          if (Array.isArray(belItems) && belItems.length > 0) {
+            totalBelanja = belItems.reduce((sum, b) => sum + (Number(b.anggaran) || 0), 0);
+          }
         }
       }
 
-      const totalPendapatan = padSum + ddsSum + pbhSum + addSum + banprovSum + bankabSum;
-      const bidang1 = 1522247183;
-      const bidang2 = 1922158000;
-      const bidang3 = 273755000;
-      const bidang4 = 46375000;
-      const bidang5 = 226800000;
-      const totalBelanja = bidang1 + bidang2 + bidang3 + bidang4 + bidang5;
-
-      const serapan = totalPendapatan > 0 ? (totalBelanja / totalPendapatan) * 100 : 0;
+      const serapan = totalPendapatan > 0 ? Math.min(100, (totalBelanja / totalPendapatan) * 100) : 0;
       const sisa = totalPendapatan - totalBelanja;
 
       setFinances({
@@ -83,14 +87,24 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
   }, []);
 
   useEffect(() => {
+    installPerencanaanStorageHook();
+    if (getLastPerencanaanSyncStatus().state === "idle") {
+      void syncPerencanaanFromCloud();
+    }
     calculateLiveApbdes();
 
     const handleRefresh = () => calculateLiveApbdes();
     window.addEventListener("refresh-notifications", handleRefresh);
+    window.addEventListener("rkkd_pagu_updated", handleRefresh);
+    window.addEventListener("perencanaan-cloud-synced", handleRefresh);
+    window.addEventListener("storage", handleRefresh);
     window.addEventListener("focus", handleRefresh);
 
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
+      window.removeEventListener("rkkd_pagu_updated", handleRefresh);
+      window.removeEventListener("perencanaan-cloud-synced", handleRefresh);
+      window.removeEventListener("storage", handleRefresh);
       window.removeEventListener("focus", handleRefresh);
     };
   }, [calculateLiveApbdes]);
@@ -104,8 +118,11 @@ export function KeuanganDashboard({ session, stats }: { session: any, stats: any
         
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-4 text-white">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md">
-                    <Wallet size={14} /> Keuangan & Anggaran Desa Riil
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold uppercase tracking-widest backdrop-blur-md">
+                      <Wallet size={14} /> Keuangan &amp; Anggaran Desa Riil
+                  </div>
+                  <CloudSyncIndicator />
                 </div>
                 <h1 className="text-3xl md:text-4xl font-black tracking-tight drop-shadow-sm">
                     {displayRole}

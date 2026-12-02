@@ -2,22 +2,36 @@
 
 import { useSession, signOut } from "next-auth/react";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ShieldAlert, LogOut, CheckCircle2 } from "lucide-react";
 
 // Total inactivity allowed before auto-logout: 15 minutes (in milliseconds)
 const INACTIVITY_TIMEOUT = 15 * 60 * 1000;
 // Countdown warning starts 60 seconds before auto-logout
 const WARNING_THRESHOLD = 60 * 1000;
-const STORAGE_KEY = "desa_session_last_active";
+export const SESSION_LAST_ACTIVE_KEY = "desa_session_last_active";
+
+function readStoredActivity(): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = localStorage.getItem(SESSION_LAST_ACTIVE_KEY);
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export default function SessionTimeoutHandler() {
   const { status } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
 
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(60);
   const lastActivityRef = useRef<number>(0);
+  const isLoggingOutRef = useRef<boolean>(false);
 
   // Check if current route is a protected/guarded route
   const isGuardedRoute =
@@ -25,18 +39,29 @@ export default function SessionTimeoutHandler() {
     pathname.startsWith("/kelembagaan") ||
     pathname.startsWith("/master-admin") ||
     pathname.startsWith("/resident") ||
-    pathname.startsWith("/gis-dashboard");
+    pathname.startsWith("/gis-dashboard") ||
+    pathname.startsWith("/sensus-app/admin") ||
+    pathname.startsWith("/sensus-app/surveyor");
+
+  const performAutoLogout = useCallback(async () => {
+    if (isLoggingOutRef.current) return;
+    isLoggingOutRef.current = true;
+    try {
+      localStorage.removeItem(SESSION_LAST_ACTIVE_KEY);
+    } catch {}
+    await signOut({ callbackUrl: "/login?reason=inactive" });
+  }, []);
 
   // Broadcast activity to local storage for multi-tab sync
   const recordActivity = useCallback(() => {
+    if (isLoggingOutRef.current) return;
     const now = Date.now();
     lastActivityRef.current = now;
     if (typeof window !== "undefined") {
       try {
-        localStorage.setItem(STORAGE_KEY, String(now));
+        localStorage.setItem(SESSION_LAST_ACTIVE_KEY, String(now));
       } catch {}
     }
-    // If warning was showing and user resumes activity, dismiss warning
     setShowWarningModal(false);
   }, []);
 
@@ -45,18 +70,35 @@ export default function SessionTimeoutHandler() {
     if (typeof window === "undefined") return;
 
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        const remoteTime = Number(e.newValue);
-        if (!isNaN(remoteTime) && remoteTime > lastActivityRef.current) {
-          lastActivityRef.current = remoteTime;
-          setShowWarningModal(false);
+      if (e.key === SESSION_LAST_ACTIVE_KEY) {
+        if (e.newValue === null && status === "authenticated" && isGuardedRoute) {
+          void performAutoLogout();
+          return;
+        }
+        if (e.newValue) {
+          const remoteTime = Number(e.newValue);
+          if (!isNaN(remoteTime) && remoteTime > lastActivityRef.current) {
+            lastActivityRef.current = remoteTime;
+            setShowWarningModal(false);
+          }
         }
       }
     };
 
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
-  }, []);
+  }, [status, isGuardedRoute, performAutoLogout]);
+
+  // Redirect immediately if NextAuth session becomes unauthenticated on guarded route
+  useEffect(() => {
+    if (status === "unauthenticated" && isGuardedRoute && !isLoggingOutRef.current) {
+      isLoggingOutRef.current = true;
+      try {
+        localStorage.removeItem(SESSION_LAST_ACTIVE_KEY);
+      } catch {}
+      router.replace("/login?reason=inactive");
+    }
+  }, [status, isGuardedRoute, router]);
 
   // Inactivity detection & countdown timer loop
   useEffect(() => {
@@ -65,13 +107,25 @@ export default function SessionTimeoutHandler() {
       return;
     }
 
-    // Initialize initial activity timestamp
-    recordActivity();
+    isLoggingOutRef.current = false;
+
+    // Check existing stored timestamp FIRST before initializing,
+    // so closed/suspended tabs returning after >= 15 mins are logged out immediately.
+    const storedBeforeMount = readStoredActivity();
+    if (storedBeforeMount > 0 && Date.now() - storedBeforeMount >= INACTIVITY_TIMEOUT) {
+      void performAutoLogout();
+      return;
+    }
+
+    if (storedBeforeMount > 0) {
+      lastActivityRef.current = storedBeforeMount;
+    } else {
+      recordActivity();
+    }
 
     // User interaction events that reset the activity timer
-    const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    const events = ["pointerdown", "mousemove", "keydown", "click", "scroll", "touchstart", "wheel"];
     const handleUserInteraction = () => {
-      // Throttle event reporting to avoid excessive localStorage writes (at most once every 2 seconds)
       const now = Date.now();
       if (now - lastActivityRef.current > 2000) {
         recordActivity();
@@ -82,32 +136,24 @@ export default function SessionTimeoutHandler() {
       window.addEventListener(event, handleUserInteraction, { passive: true });
     });
 
-    // Check timer every 1 second
-    const interval = setInterval(() => {
-      // Read latest timestamp across tabs if available
-      let latestTime = lastActivityRef.current;
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-          const parsed = Number(stored);
-          if (!isNaN(parsed) && parsed > latestTime) {
-            latestTime = parsed;
-            lastActivityRef.current = parsed;
-          }
-        }
-      } catch {}
+    const evaluateInactivity = () => {
+      let latestTime = Math.max(lastActivityRef.current, readStoredActivity());
+      if (latestTime > lastActivityRef.current) {
+        lastActivityRef.current = latestTime;
+      }
+      if (latestTime === 0) {
+        latestTime = Date.now();
+        lastActivityRef.current = latestTime;
+      }
 
       const elapsed = Date.now() - latestTime;
       const timeLeft = INACTIVITY_TIMEOUT - elapsed;
 
-      // 1. Time is completely up -> auto logout immediately
       if (timeLeft <= 0) {
-        clearInterval(interval);
-        signOut({ callbackUrl: "/login?reason=inactive" });
-        return;
+        void performAutoLogout();
+        return true;
       }
 
-      // 2. In warning window (last 60 seconds) -> show warning modal
       if (timeLeft <= WARNING_THRESHOLD) {
         const secs = Math.ceil(timeLeft / 1000);
         setSecondsRemaining(Math.max(1, secs));
@@ -115,16 +161,20 @@ export default function SessionTimeoutHandler() {
       } else {
         setShowWarningModal(false);
       }
+      return false;
+    };
+
+    // Check timer every 1 second
+    const interval = setInterval(() => {
+      if (evaluateInactivity()) {
+        clearInterval(interval);
+      }
     }, 1000);
 
-    // Immediate check on laptop wake or tab switch back
+    // Immediate check on laptop wake or mobile/desktop tab switch back
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        const now = Date.now();
-        const elapsed = now - lastActivityRef.current;
-        if (elapsed >= INACTIVITY_TIMEOUT) {
-          signOut({ callbackUrl: "/login?reason=inactive" });
-        }
+        evaluateInactivity();
       }
     };
 
@@ -139,7 +189,7 @@ export default function SessionTimeoutHandler() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", handleVisibilityChange);
     };
-  }, [status, isGuardedRoute, recordActivity]);
+  }, [status, isGuardedRoute, recordActivity, performAutoLogout]);
 
   if (!showWarningModal || status !== "authenticated" || !isGuardedRoute) {
     return null;
@@ -148,44 +198,42 @@ export default function SessionTimeoutHandler() {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-200">
       <div className="bg-white w-full max-w-md rounded-[2.5rem] p-7 sm:p-8 shadow-2xl border border-rose-100 text-center space-y-5 animate-in zoom-in-95 duration-200">
-        <div className="w-16 h-16 rounded-3xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto ring-8 ring-rose-50/60 animate-bounce">
-          <ShieldAlert size={32} />
+        <div className="w-16 h-16 rounded-3xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto shadow-inner border border-rose-100 relative">
+          <ShieldAlert size={32} className="animate-pulse" />
         </div>
 
-        <div className="space-y-1.5">
-          <h3 className="text-xl font-black text-slate-900 tracking-tight">
-            Peringatan Sesi Tidak Aktif
-          </h3>
-          <p className="text-xs text-slate-500 font-medium leading-relaxed">
-            Tidak ada aktivitas terdeteksi di dashboard. Demi mencegah kebocoran data desa, sesi Anda akan otomatis berakhir dalam:
+        <div>
+          <h3 className="text-xl font-black text-slate-900 tracking-tight">Sesi Akan Segera Berakhir</h3>
+          <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+            Tidak ada aktivitas terdeteksi selama 14 menit terakhir. Demi keamanan data desa, sistem akan mengeluarkan Anda secara otomatis dalam:
           </p>
         </div>
 
-        {/* Live Countdown Circle / Pill */}
-        <div className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-mono font-black text-2xl tracking-wider shadow-inner">
-          00:{secondsRemaining < 10 ? `0${secondsRemaining}` : secondsRemaining}
+        <div className="py-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <span className="text-4xl font-black font-mono text-rose-600 tabular-nums">
+            {secondsRemaining}
+          </span>
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mt-0.5">
+            Detik Lagi
+          </span>
         </div>
 
-        <p className="text-[11px] text-slate-400">
-          Klik tombol di bawah untuk tetap melanjutkan pekerjaan Anda.
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <button
-            onClick={() => recordActivity()}
-            className="w-full sm:flex-1 py-3 px-5 rounded-full bg-[#1d64ec] hover:bg-[#1554c9] active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <CheckCircle2 size={16} />
-            <span>Saya Masih Bekerja</span>
-          </button>
-
-          <button
-            onClick={() => signOut({ callbackUrl: "/login?reason=inactive" })}
-            className="w-full sm:w-auto py-3 px-4 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            type="button"
+            onClick={() => void performAutoLogout()}
+            className="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <LogOut size={15} />
             <span>Keluar Sekarang</span>
+          </button>
+          <button
+            type="button"
+            onClick={recordActivity}
+            className="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/20 transition-all cursor-pointer"
+          >
+            <CheckCircle2 size={15} />
+            <span>Lanjutkan Bekerja</span>
           </button>
         </div>
       </div>
