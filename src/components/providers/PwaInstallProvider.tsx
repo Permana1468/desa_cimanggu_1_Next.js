@@ -1,0 +1,242 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { Download, Smartphone, Monitor, X, Share, PlusSquare } from "lucide-react";
+
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  readonly userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+  prompt(): Promise<void>;
+}
+
+interface PwaInstallContextValue {
+  isStandalone: boolean;
+  isIos: boolean;
+  canPromptNative: boolean;
+  triggerInstall: () => Promise<void>;
+}
+
+const PwaInstallContext = createContext<PwaInstallContextValue>({
+  isStandalone: false,
+  isIos: false,
+  canPromptNative: false,
+  triggerInstall: async () => {},
+});
+
+export function usePwaInstall() {
+  return useContext(PwaInstallContext);
+}
+
+export function PwaInstallProvider({ children }: { children: React.ReactNode }) {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const checkStandalone = () => {
+      const standaloneMedia = window.matchMedia("(display-mode: standalone)").matches;
+      const iosStandalone = Boolean((window.navigator as any).standalone);
+      setIsStandalone(standaloneMedia || iosStandalone);
+    };
+
+    checkStandalone();
+
+    const ua = window.navigator.userAgent || "";
+    setIsIos(/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+        // Silent fallback if SW registration is blocked in restricted mode
+      });
+    }
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+      setShowGuideModal(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const triggerInstall = useCallback(async () => {
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === "accepted") {
+          setDeferredPrompt(null);
+        }
+        return;
+      } catch {
+        // Fallback to manual guide modal
+      }
+    }
+    setShowGuideModal(true);
+  }, [deferredPrompt]);
+
+  return (
+    <PwaInstallContext.Provider
+      value={{
+        isStandalone,
+        isIos,
+        canPromptNative: Boolean(deferredPrompt),
+        triggerInstall,
+      }}
+    >
+      {children}
+
+      {showGuideModal && (
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowGuideModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 text-slate-800 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#1d64ec]/10 text-[#1d64ec] flex items-center justify-center shrink-0">
+                  {isIos ? <Smartphone size={22} /> : <Monitor size={22} />}
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900">
+                    Install Aplikasi Desa Cimanggu I
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Tampil penuh seperti aplikasi software/HP tanpa address bar browser
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuideModal(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {isIos ? (
+              <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p className="font-bold text-slate-800">Langkah Install di iPhone / iPad (Safari):</p>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Share size={15} className="text-[#1d64ec] shrink-0" />
+                  <span>1. Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah Safari.</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-600">
+                  <PlusSquare size={15} className="text-[#1d64ec] shrink-0" />
+                  <span>2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>, lalu ketuk <strong>Tambah</strong>.</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <p className="font-bold text-slate-800">Cara Install di Komputer / Android (Chrome &amp; Edge):</p>
+                <p className="text-slate-600 leading-relaxed">
+                  1. Klik ikon <strong>Install / Layar dengan Panah</strong> di ujung kanan address bar browser, atau buka menu titik tiga (<span className="font-mono">⋮</span>) di pojok kanan atas.
+                </p>
+                <p className="text-slate-600 leading-relaxed">
+                  2. Pilih <strong>Install Aplikasi / Pasang Desa Cimanggu I</strong> (atau <em>Simpan dan bagikan → Install halaman sebagai aplikasi</em>).
+                </p>
+                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">
+                  Catatan: Pastikan membuka alamat melalui <strong>HTTPS</strong> (domain production) atau <strong>localhost</strong> agar tombol install otomatis muncul.
+                </p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowGuideModal(false)}
+              className="w-full py-2.5 rounded-xl bg-[#1d64ec] hover:bg-blue-700 text-white font-bold text-xs transition-all cursor-pointer"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
+    </PwaInstallContext.Provider>
+  );
+}
+
+export function InstallAppButton({
+  variant = "desktop-header",
+  className = "",
+}: {
+  variant?: "desktop-header" | "mobile-header" | "landing" | "landing-mobile";
+  className?: string;
+}) {
+  const { isStandalone, triggerInstall } = usePwaInstall();
+
+  // Jika sudah dibuka sebagai aplikasi standalone, sembunyikan tombol install
+  if (isStandalone) return null;
+
+  if (variant === "mobile-header") {
+    return (
+      <button
+        type="button"
+        onClick={() => void triggerInstall()}
+        title="Install Aplikasi ke HP / Desktop"
+        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1d64ec]/10 text-[#1d64ec] hover:bg-[#1d64ec]/20 font-bold text-[11px] active:scale-95 transition-all cursor-pointer ${className}`}
+      >
+        <Download size={14} />
+        <span>Install</span>
+      </button>
+    );
+  }
+
+  if (variant === "landing") {
+    return (
+      <button
+        type="button"
+        onClick={() => void triggerInstall()}
+        title="Install Aplikasi Desa Cimanggu I"
+        className={`px-4 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 hover:text-white font-extrabold text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 backdrop-blur-md cursor-pointer ${className}`}
+      >
+        <Download size={14} />
+        <span>Install App</span>
+      </button>
+    );
+  }
+
+  if (variant === "landing-mobile") {
+    return (
+      <button
+        type="button"
+        onClick={() => void triggerInstall()}
+        className={`w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${className}`}
+      >
+        <Download size={15} />
+        <span>Install Aplikasi (HP / Desktop)</span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void triggerInstall()}
+      title="Install Aplikasi sebagai Software / App Standalone"
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1d64ec]/10 hover:bg-[#1d64ec] text-[#1d64ec] hover:text-white border border-[#1d64ec]/25 font-bold text-xs transition-all cursor-pointer shrink-0 ${className}`}
+    >
+      <Download size={14} />
+      <span className="hidden lg:inline">Install Aplikasi</span>
+    </button>
+  );
+}
+

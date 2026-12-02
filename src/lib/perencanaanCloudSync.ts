@@ -39,6 +39,7 @@ let isApplyingCloudSync = false;
 let hookInstalled = false;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let inFlightPush: Promise<CloudSyncStatusDetail> | null = null;
+let inFlightPull: Promise<{ changed: boolean; seededFromLocal: boolean; updatedAt: string | null }> | null = null;
 let lastStatus: CloudSyncStatusDetail = { state: "idle", updatedAt: null };
 
 function emitSyncStatus(detail: CloudSyncStatusDetail) {
@@ -176,49 +177,59 @@ export async function syncPerencanaanFromCloud(): Promise<{
   if (typeof window === "undefined") {
     return { changed: false, seededFromLocal: false, updatedAt: null };
   }
+  if (debounceTimer || inFlightPush) {
+    return { changed: false, seededFromLocal: false, updatedAt: lastStatus.updatedAt };
+  }
+  if (inFlightPull) return inFlightPull;
 
   emitSyncStatus({ state: "syncing", updatedAt: lastStatus.updatedAt });
 
-  try {
-    const res = await fetch("/api/perencanaan/sync", { cache: "no-store" });
-    if (!res.ok) {
+  inFlightPull = (async () => {
+    try {
+      const res = await fetch("/api/perencanaan/sync", { cache: "no-store" });
+      if (!res.ok) {
+        emitSyncStatus({
+          state: "error",
+          updatedAt: lastStatus.updatedAt,
+          error: `HTTP ${res.status}`,
+        });
+        return { changed: false, seededFromLocal: false, updatedAt: null };
+      }
+
+      const json = await res.json();
+      const exists = Boolean(json?.exists);
+      const cloudData = (json?.data && typeof json.data === "object" ? json.data : {}) as Record<
+        string,
+        string | null
+      >;
+
+      if (!exists || Object.keys(cloudData).length === 0) {
+        const localData = collectLocalPerencanaanPayload();
+        if (Object.keys(localData).length > 0) {
+          const pushed = await pushPerencanaanToCloud("replace");
+          return { changed: false, seededFromLocal: true, updatedAt: pushed.updatedAt };
+        }
+        emitSyncStatus({ state: "synced", updatedAt: json?.updatedAt || null });
+        return { changed: false, seededFromLocal: false, updatedAt: json?.updatedAt || null };
+      }
+
+      const changed = applyCloudDataToLocalStorage(cloudData);
+      const updatedAt = json?.updatedAt || null;
+      emitSyncStatus({ state: "synced", updatedAt });
+      return { changed, seededFromLocal: false, updatedAt };
+    } catch (err: any) {
       emitSyncStatus({
         state: "error",
         updatedAt: lastStatus.updatedAt,
-        error: `HTTP ${res.status}`,
+        error: err?.message || "Network error",
       });
       return { changed: false, seededFromLocal: false, updatedAt: null };
+    } finally {
+      inFlightPull = null;
     }
+  })();
 
-    const json = await res.json();
-    const exists = Boolean(json?.exists);
-    const cloudData = (json?.data && typeof json.data === "object" ? json.data : {}) as Record<
-      string,
-      string | null
-    >;
-
-    if (!exists || Object.keys(cloudData).length === 0) {
-      const localData = collectLocalPerencanaanPayload();
-      if (Object.keys(localData).length > 0) {
-        const pushed = await pushPerencanaanToCloud("replace");
-        return { changed: false, seededFromLocal: true, updatedAt: pushed.updatedAt };
-      }
-      emitSyncStatus({ state: "synced", updatedAt: json?.updatedAt || null });
-      return { changed: false, seededFromLocal: false, updatedAt: json?.updatedAt || null };
-    }
-
-    const changed = applyCloudDataToLocalStorage(cloudData);
-    const updatedAt = json?.updatedAt || null;
-    emitSyncStatus({ state: "synced", updatedAt });
-    return { changed, seededFromLocal: false, updatedAt };
-  } catch (err: any) {
-    emitSyncStatus({
-      state: "error",
-      updatedAt: lastStatus.updatedAt,
-      error: err?.message || "Network error",
-    });
-    return { changed: false, seededFromLocal: false, updatedAt: null };
-  }
+  return inFlightPull;
 }
 
 /**

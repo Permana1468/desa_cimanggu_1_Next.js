@@ -21,6 +21,7 @@ import { GlobalNotificationPanel } from "@/components/dashboard/GlobalNotificati
 import { QuickProfileModal } from "@/components/dashboard/QuickProfileModal";
 import { SystemHelpModal } from "@/components/dashboard/SystemHelpModal";
 import { DisplayPreferencesModal } from "@/components/dashboard/DisplayPreferencesModal";
+import { InstallAppButton } from "@/components/providers/PwaInstallProvider";
 
 interface DesktopDashboardHeaderProps {
   session: any;
@@ -192,6 +193,8 @@ export function DesktopDashboardHeader({ session }: DesktopDashboardHeaderProps)
           >
             <HelpCircle size={18} />
           </button>
+
+          <InstallAppButton variant="desktop-header" />
 
           {/* Settings */}
           <Link

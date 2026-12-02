@@ -8,13 +8,29 @@ const ALLOWED_KEYS = new Set<string>(PERENCANAAN_SYNC_KEYS);
 
 const WRITE_ROLES = new Set([
   "MASTER_ADMIN",
+  "ADMIN_MASTER",
   "ADMIN_DESA",
+  "OPERATOR_DESA",
   "KADES",
   "SEKDES",
+  "KAUR",
   "KAUR_PERENCANAAN",
   "KAUR_KEUANGAN",
+  "KAUR_TU",
+  "KASI",
   "OPERATOR",
 ]);
+
+function canWritePerencanaan(role: string) {
+  const upper = role.toUpperCase();
+  return (
+    !upper ||
+    WRITE_ROLES.has(upper) ||
+    upper.startsWith("KAUR") ||
+    upper.startsWith("ADMIN") ||
+    upper.startsWith("OPERATOR")
+  );
+}
 
 function getWorkspaceRecordId(tenantId?: string | null) {
   const safeTenant = (tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -69,8 +85,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userRole = String((session.user as any).role || "").toUpperCase();
-  if (userRole && !WRITE_ROLES.has(userRole)) {
+  const userRole = String((session.user as any).role || "");
+  if (!canWritePerencanaan(userRole)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

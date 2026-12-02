@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/SessionProvider";
 import SessionTimeoutHandler from "@/components/providers/SessionTimeoutHandler";
 import { ProgressBarProvider } from "@/components/providers/ProgressBarProvider";
+import { PwaInstallProvider } from "@/components/providers/PwaInstallProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -20,10 +21,20 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Desa Cimanggu I",
   description: "Platform digital terpadu untuk mengelola, memonitor, dan menganalisis data pemberdayaan masyarakat.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Desa Cimanggu I",
+  },
   icons: {
     icon: "/images/LOGO-DESA 2026.png",
-    apple: "/images/LOGO-DESA 2026.png",
+    apple: "/images/logo-192.png",
   }
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1120",
 };
 
 export default function RootLayout({
@@ -38,10 +49,12 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#0b1120] font-sans">
         <AuthProvider>
-          <SessionTimeoutHandler />
-          <ProgressBarProvider>
-            {children}
-          </ProgressBarProvider>
+          <PwaInstallProvider>
+            <SessionTimeoutHandler />
+            <ProgressBarProvider>
+              {children}
+            </ProgressBarProvider>
+          </PwaInstallProvider>
         </AuthProvider>
       </body>
     </html>

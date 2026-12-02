@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { InstallAppButton } from '@/components/providers/PwaInstallProvider';
 import { ChevronDown, ChevronRight, ShieldCheck, Sparkles, Sun, Moon, QrCode, Layers } from 'lucide-react';
 import { useLandingTheme } from './LandingThemeProvider';
 
@@ -287,7 +288,8 @@ export const LandingNavbar = ({ siteData }: LandingNavbarProps) => {
                     </div>
 
                     {/* Log In & Sign Up Buttons at Far Right Corner */}
-                    <div className="flex items-center gap-3 pl-2">
+                    <div className="flex items-center gap-2.5 pl-2">
+                        <InstallAppButton variant="landing" />
                         <Link
                             href="/login"
                             className="text-white hover:text-yellow-400 font-extrabold text-xs xl:text-sm tracking-wide uppercase transition-colors px-3 py-1.5 drop-shadow"

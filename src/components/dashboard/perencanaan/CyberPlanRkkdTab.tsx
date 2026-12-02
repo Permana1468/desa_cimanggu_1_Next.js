@@ -28,7 +28,6 @@ import dynamic from "next/dynamic";
 import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
-  pushPerencanaanToCloud,
   getLastPerencanaanSyncStatus,
   type CloudSyncStatusDetail,
 } from "@/lib/perencanaanCloudSync";
@@ -351,38 +350,30 @@ export function CyberPlanRkkdTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center gap-1.5">
-              <CheckCircle2 size={15} />
-              <span>Sinkronisasi Real-Time Aktif</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => void pushPerencanaanToCloud("replace")}
-              disabled={cloudStatus.state === "syncing"}
-              title="Kirim seluruh data RKKD/RKP/APBDes dari browser ini ke PostgreSQL (Supabase)"
-              className={`px-3.5 py-2 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-60 ${
+            <span
+              className={`px-3.5 py-2 rounded-xl border font-bold text-xs flex items-center gap-1.5 ${
                 cloudStatus.state === "error"
-                  ? "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100"
+                  ? "bg-amber-50 border-amber-200 text-amber-700"
                   : cloudStatus.state === "syncing"
-                  ? "bg-blue-50 border-blue-200 text-blue-700"
-                  : "bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100"
+                  ? "bg-sky-50 border-sky-200 text-sky-700"
+                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
               }`}
             >
               {cloudStatus.state === "syncing" ? (
                 <RefreshCw size={14} className="animate-spin" />
-              ) : (
+              ) : cloudStatus.state === "error" ? (
                 <Cloud size={14} />
+              ) : (
+                <CheckCircle2 size={15} />
               )}
               <span>
                 {cloudStatus.state === "syncing"
-                  ? "Menyimpan ke Supabase..."
+                  ? "Menyinkronkan ke Database..."
                   : cloudStatus.state === "error"
-                  ? "Gagal Sync (Klik Ulang)"
-                  : cloudStatus.state === "synced"
-                  ? "Tersinkron Supabase • Sync Ulang"
-                  : "Sync ke Supabase"}
+                  ? "Mode Offline (Menunggu Koneksi DB)"
+                  : "Tersinkron Otomatis ke Supabase"}
               </span>
-            </button>
+            </span>
           </div>
         </div>
       </div>

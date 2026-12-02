@@ -7,6 +7,7 @@ import { signOut, useSession } from "next-auth/react";
 import { useNotifications } from "@/hooks/useNotifications";
 import { GlobalNotificationPanel } from "./GlobalNotificationPanel";
 import { QuickProfileModal } from "./QuickProfileModal";
+import { InstallAppButton } from "@/components/providers/PwaInstallProvider";
 
 export function MobileDashboardHeader({ session: initialSession }: { session: any }) {
   const { data: clientSession } = useSession();
@@ -48,6 +49,7 @@ export function MobileDashboardHeader({ session: initialSession }: { session: an
 
         {/* Right: Notifications & Profile Quick Actions */}
         <div className="flex items-center gap-2">
+          <InstallAppButton variant="mobile-header" />
           {/* Notification Button */}
           <button
             onClick={() => setShowNotifications(true)}

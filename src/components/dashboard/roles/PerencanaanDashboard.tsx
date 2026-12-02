@@ -66,10 +66,25 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   useEffect(() => {
     installPerencanaanStorageHook();
     const onCloudSynced = () => setCloudRevision((r) => r + 1);
+    const onVisibleOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void syncPerencanaanFromCloud();
+      }
+    };
     window.addEventListener("perencanaan-cloud-synced", onCloudSynced);
+    window.addEventListener("focus", onVisibleOrFocus);
+    document.addEventListener("visibilitychange", onVisibleOrFocus);
     void syncPerencanaanFromCloud();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncPerencanaanFromCloud();
+      }
+    }, 15000);
     return () => {
+      clearInterval(interval);
       window.removeEventListener("perencanaan-cloud-synced", onCloudSynced);
+      window.removeEventListener("focus", onVisibleOrFocus);
+      document.removeEventListener("visibilitychange", onVisibleOrFocus);
     };
   }, []);
 
