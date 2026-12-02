@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { InstallAppButton } from '@/components/providers/PwaInstallProvider';
 import { motion } from 'framer-motion';
 import { 
     ShieldCheck, 
@@ -241,13 +242,16 @@ export function CampoSantoHero({ siteData, orgData, uiConfig }: CampoSantoHeroPr
                     })}
                 </nav>
 
-                {/* Mobile Hamburger Button */}
-                <button
-                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                    className="md:hidden p-1 text-white hover:text-amber-300 cursor-pointer"
-                >
-                    {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-                </button>
+                {/* Mobile Right: Install App + Hamburger Button */}
+                <div className="flex items-center gap-2">
+                    <InstallAppButton variant="landing-mobile-top" />
+                    <button
+                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                        className="md:hidden p-1 text-white hover:text-amber-300 cursor-pointer"
+                    >
+                        {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+                    </button>
+                </div>
 
                 {/* Mobile Navigation Drawer */}
                 {isMobileMenuOpen && (

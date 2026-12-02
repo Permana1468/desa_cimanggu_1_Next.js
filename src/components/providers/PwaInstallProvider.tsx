@@ -53,22 +53,36 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       });
     }
 
+    const earlyPrompt = (window as any).__pwaDeferredPrompt as BeforeInstallPromptEvent | undefined;
+    if (earlyPrompt) {
+      setDeferredPrompt(earlyPrompt);
+    }
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      (window as any).__pwaDeferredPrompt = e;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
+    const handlePromptReady = () => {
+      const p = (window as any).__pwaDeferredPrompt as BeforeInstallPromptEvent | undefined;
+      if (p) setDeferredPrompt(p);
+    };
+
     const handleAppInstalled = () => {
+      (window as any).__pwaDeferredPrompt = null;
       setDeferredPrompt(null);
       setIsStandalone(true);
       setShowGuideModal(false);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("pwa-prompt-ready", handlePromptReady);
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("pwa-prompt-ready", handlePromptReady);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
   }, []);
@@ -178,13 +192,41 @@ export function InstallAppButton({
   variant = "desktop-header",
   className = "",
 }: {
-  variant?: "desktop-header" | "mobile-header" | "landing" | "landing-mobile";
+  variant?: "desktop-header" | "mobile-header" | "landing" | "landing-desktop" | "landing-mobile" | "landing-mobile-top";
   className?: string;
 }) {
   const { isStandalone, triggerInstall } = usePwaInstall();
 
   // Jika sudah dibuka sebagai aplikasi standalone, sembunyikan tombol install
   if (isStandalone) return null;
+
+  if (variant === "landing-desktop") {
+    return (
+      <button
+        type="button"
+        onClick={() => void triggerInstall()}
+        title="Install Aplikasi Desa Cimanggu I"
+        className={`px-4 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-300 hover:text-white text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.2)] cursor-pointer shrink-0 ${className}`}
+      >
+        <Download size={13} />
+        <span>Install App</span>
+      </button>
+    );
+  }
+
+  if (variant === "landing-mobile-top") {
+    return (
+      <button
+        type="button"
+        onClick={() => void triggerInstall()}
+        title="Install Aplikasi"
+        className={`px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow-md active:scale-95 transition-all cursor-pointer shrink-0 ${className}`}
+      >
+        <Download size={13} />
+        <span>Install</span>
+      </button>
+    );
+  }
 
   if (variant === "mobile-header") {
     return (

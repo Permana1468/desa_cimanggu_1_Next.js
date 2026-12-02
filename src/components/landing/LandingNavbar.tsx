@@ -306,8 +306,9 @@ export const LandingNavbar = ({ siteData }: LandingNavbarProps) => {
                     </div>
                 </div>
 
-                {/* Mobile Right Hamburger Toggle Only */}
-                <div className="flex xl:hidden items-center">
+                {/* Mobile Right: Simple 1-Tap Install + Hamburger Toggle */}
+                <div className="flex xl:hidden items-center gap-2">
+                    <InstallAppButton variant="landing-mobile-top" />
                     <button
                         className="text-slate-200 hover:text-white p-2 rounded-xl bg-slate-900/80 border border-white/20 backdrop-blur-md active:scale-95 transition-all"
                         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -417,6 +418,7 @@ export const LandingNavbar = ({ siteData }: LandingNavbarProps) => {
                     </div>
 
                     {/* Mobile Absensi Link */}
+                    <InstallAppButton variant="landing-mobile" />
                     <Link
                         href="/absensi"
                         onClick={() => setIsMobileMenuOpen(false)}

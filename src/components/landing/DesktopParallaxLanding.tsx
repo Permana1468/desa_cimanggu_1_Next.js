@@ -39,6 +39,7 @@ import { useLandingTheme } from './LandingThemeProvider';
 import { CampoSantoHero } from './CampoSantoHero';
 import ScrollReveal from '../ScrollReveal';
 import { DEFAULT_PARTNER_LOGOS, type LandingUiConfig } from '@/lib/landingUiTypes';
+import { InstallAppButton } from '@/components/providers/PwaInstallProvider';
 
 interface DesktopParallaxLandingProps {
     siteData: any;
@@ -393,10 +394,13 @@ export function DesktopParallaxLanding({
                         <ShieldCheck size={16} className="group-hover:text-amber-400 transition-colors" />
                     </Link>
 
+                    {/* Install Aplikasi 1-Klik */}
+                    <InstallAppButton variant="landing-desktop" />
+
                     {/* Log In / Daftar Pill Button */}
                     <Link
                         href="/login"
-                        className="px-5 py-1.5 rounded-full border border-amber-500/60 text-amber-400 hover:bg-amber-500/10 text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_10px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.3)] ml-2"
+                        className="px-5 py-1.5 rounded-full border border-amber-500/60 text-amber-400 hover:bg-amber-500/10 text-xs font-black uppercase tracking-wider transition-all shadow-[0_0_10px_rgba(245,158,11,0.15)] hover:shadow-[0_0_20px_rgba(245,158,11,0.3)]"
                     >
                         LOG IN / DAFTAR
                     </Link>
