@@ -497,7 +497,7 @@ export function RkkdAddSection() {
         printColorAdjust: "exact",
       }}
     >
-      <div className="text-left font-extrabold text-[11pt] mb-3 uppercase tracking-wide leading-snug">
+      <div className="text-center font-extrabold text-[11pt] mb-2.5 uppercase tracking-wide leading-snug">
         <div>RENCANA KEGIATAN KERJA DESA (RKKD)</div>
         <div>PENGGUNAAN DANA ALOKASI DANA DESA TAHUN ANGGARAN 2026-INDIKATIF</div>
         <div>DESA CIMANGGU I  KECAMATAN CIBUNGBULANG KABUPATEN BOGOR</div>
@@ -656,7 +656,7 @@ export function RkkdAddSection() {
         __html: `
         @page {
           size: 330.2mm 215.9mm landscape;
-          margin: 0;
+          margin: 6mm 8mm;
         }
         @media screen {
           #rkkd-add-print-mount-root {
@@ -679,6 +679,7 @@ export function RkkdAddSection() {
             position: relative !important;
             width: 100% !important;
             max-width: 100% !important;
+            min-height: auto !important;
             box-sizing: border-box !important;
             margin: 0 auto !important;
             padding: 0 !important;
@@ -686,6 +687,8 @@ export function RkkdAddSection() {
             color: #000000 !important;
             box-shadow: none !important;
             font-family: Cambria, "Times New Roman", Times, serif !important;
+            font-size: 7.5pt !important;
+            line-height: 1.15 !important;
           }
 
           #rkkd-add-print-portal * {
@@ -698,8 +701,11 @@ export function RkkdAddSection() {
             display: table !important;
             width: 100% !important;
             max-width: 100% !important;
+            margin-bottom: 0 !important;
             border-collapse: collapse !important;
             table-layout: auto !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
           }
 
           #rkkd-add-print-portal tr {
@@ -719,8 +725,9 @@ export function RkkdAddSection() {
           #rkkd-add-print-portal td, #rkkd-add-print-portal th {
             display: table-cell !important;
             border-color: #000000 !important;
-            font-size: 7.5pt !important;
-            padding: 3px 4px !important;
+            font-size: 7pt !important;
+            line-height: 1.12 !important;
+            padding: 1.5px 3.5px !important;
             word-break: break-word !important;
           }
         }

@@ -96,53 +96,61 @@ const BIDANG_GROUPS: {
 ];
 
 const defaultBhprdList: RkkdBhprdItem[] = [
-  // I. PENYELENGGARAAN PEMERINTAHAN DESA
-  { id: "bh-1", no: 1, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN KINERJA KEPALA DESA", besarnyaBiaya: 12000000, tahap1: 6000000, tahap2: 3000000, tahap3: 3000000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-2", no: 2, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-3", no: 3, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", besarnyaBiaya: 36000000, tahap1: 18000000, tahap2: 9000000, tahap3: 9000000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-4", no: 4, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", besarnyaBiaya: 17600000, tahap1: 17600000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-5", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", besarnyaBiaya: 19169280, tahap1: 9584640, tahap2: 4792320, tahap3: 4792320, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-5b", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", besarnyaBiaya: 1166400, tahap1: 583200, tahap2: 291600, tahap3: 291600, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-6", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "ATK", besarnyaBiaya: 18483619, tahap1: 9241809, tahap2: 4620905, tahap3: 4620905, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-7", no: 6, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Langganan Listrik Kantor Desa", besarnyaBiaya: 2436000, tahap1: 1218000, tahap2: 609000, tahap3: 609000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-8", no: 7, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Langganan Jaringan Internet (INDIHOME)", besarnyaBiaya: 5220000, tahap1: 2610000, tahap2: 1305000, tahap3: 1305000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-9", no: 8, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", besarnyaBiaya: 19200000, tahap1: 9600000, tahap2: 4800000, tahap3: 4800000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-10", no: 9, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR SOPIR SIAGA DESA", besarnyaBiaya: 10200000, tahap1: 5100000, tahap2: 2550000, tahap3: 2550000, keterangan: "per bulan", sumberDana: "BHPRD" },
-  { id: "bh-10b", no: 10, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAKAIAN DINAS PEMDES", besarnyaBiaya: 5000000, tahap1: 0, tahap2: 5000000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-10c", no: 11, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN ALMANAK/KALENDER 2025", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 0, tahap3: 7000000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-10d", no: 12, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS PUSKESOS (2 org x 12x 300.000)", besarnyaBiaya: 7200000, tahap1: 3600000, tahap2: 1800000, tahap3: 1800000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
-  { id: "bh-10e", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS FASILITATOR", besarnyaBiaya: 4800000, tahap1: 2400000, tahap2: 1200000, tahap3: 1200000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
-  { id: "bh-10f", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", besarnyaBiaya: 18000000, tahap1: 9000000, tahap2: 4500000, tahap3: 4500000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
-  { id: "bh-11", no: 13, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", besarnyaBiaya: 4320000, tahap1: 2160000, tahap2: 1080000, tahap3: 1080000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
-  { id: "bh-12", no: 14, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", besarnyaBiaya: 8000000, tahap1: 4000000, tahap2: 2000000, tahap3: 2000000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
-  { id: "bh-13", no: 16, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", besarnyaBiaya: 7500000, tahap1: 2500000, tahap2: 2500000, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-13b", no: 17, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "MUSRENBANGDES (1 Keg.)", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-13c", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", besarnyaBiaya: 6000000, tahap1: 0, tahap2: 6000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
-  { id: "bh-13d", no: 18, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "THR BPD", besarnyaBiaya: 4500000, tahap1: 4500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
-  { id: "bh-13e", no: 19, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENYUSUNAN RKP DESA", besarnyaBiaya: 2500000, tahap1: 0, tahap2: 2500000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-13f", no: 20, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENYUSUNAN APBDESA", besarnyaBiaya: 2500000, tahap1: 0, tahap2: 0, tahap3: 2500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-13g", no: 21, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "Rapat Laporan akhir Tahun Desa (1 Keg.)", besarnyaBiaya: 5000000, tahap1: 5000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
-  { id: "bh-13h", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN LAPTOP KANTOR DESA", besarnyaBiaya: 39420000, tahap1: 39420000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
-  { id: "bh-13i", no: 22, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN PRINTER", besarnyaBiaya: 5500000, tahap1: 5500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
-  { id: "bh-13j", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENDATAAN POTENSI PAJAK", besarnyaBiaya: 2000000, tahap1: 0, tahap2: 2000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
-  { id: "bh-13k", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAJAK KENDARAAN BERMOTOR", besarnyaBiaya: 2154000, tahap1: 2154000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  // I. PENYELENGGARAAN PEMERINTAHAN DESA (Total = 368.033.289 | T1 = 120.262.073 | T2 = 138.704.143 | T3 = 109.067.073)
+  { id: "bh-1", no: 1, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN KINERJA KEPALA DESA", besarnyaBiaya: 18000000, tahap1: 6000000, tahap2: 7500000, tahap3: 4500000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-2", no: 2, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", besarnyaBiaya: 7500000, tahap1: 7500000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-3", no: 3, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", besarnyaBiaya: 55200000, tahap1: 18400000, tahap2: 23000000, tahap3: 13800000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-4", no: 4, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", besarnyaBiaya: 26000000, tahap1: 26000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-5", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", besarnyaBiaya: 19169280, tahap1: 6389760, tahap2: 7987200, tahap3: 4792320, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-5b", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", besarnyaBiaya: 13478400, tahap1: 4492800, tahap2: 5616000, tahap3: 3369600, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-6", no: 5, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "ATK", besarnyaBiaya: 19126609, tahap1: 2478513, tahap2: 4956943, tahap3: 11691153, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-7", no: 6, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "LANGGANAN LISTRIK KANTOR DESA", besarnyaBiaya: 2436000, tahap1: 812000, tahap2: 1015000, tahap3: 609000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-8", no: 7, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "LANGGANAN JARINGAN INTERNET (INDIHOME)", besarnyaBiaya: 5220000, tahap1: 1740000, tahap2: 2175000, tahap3: 1305000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-9", no: 8, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 ORG X 12 BLN)", besarnyaBiaya: 24000000, tahap1: 8000000, tahap2: 10000000, tahap3: 6000000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-10", no: 9, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR SOPIR SIAGA DESA", besarnyaBiaya: 12000000, tahap1: 4000000, tahap2: 5000000, tahap3: 3000000, keterangan: "per bulan", sumberDana: "BHPRD" },
+  { id: "bh-10b", no: 10, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAKAIAN DINAS PEMDES", besarnyaBiaya: 7500000, tahap1: 0, tahap2: 0, tahap3: 7500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-10c", no: 11, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN ALMANAK/KALENDER 2025", besarnyaBiaya: 9000000, tahap1: 0, tahap2: 0, tahap3: 9000000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-10d", no: 12, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS PUSKESOS (2 ORG X 12 X 300.000)", besarnyaBiaya: 7200000, tahap1: 2400000, tahap2: 3000000, tahap3: 1800000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-10e", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONOR PETUGAS FASILITATOR", besarnyaBiaya: 4800000, tahap1: 1600000, tahap2: 2000000, tahap3: 1200000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-10f", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "HONORARIUM STAFF", besarnyaBiaya: 21000000, tahap1: 7000000, tahap2: 8750000, tahap3: 5250000, keterangan: "PER BULAN", sumberDana: "BHPRD" },
+  { id: "bh-11", no: 13, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", besarnyaBiaya: 6000000, tahap1: 2000000, tahap2: 2500000, tahap3: 1500000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
+  { id: "bh-12", no: 14, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", besarnyaBiaya: 9000000, tahap1: 3000000, tahap2: 3750000, tahap3: 2250000, keterangan: "PER UNIT", sumberDana: "BHPRD" },
+  { id: "bh-13", no: 16, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "RAPAT EVALUASI PERKEMBANGAN DESA (3 KEG.)", besarnyaBiaya: 9000000, tahap1: 3000000, tahap2: 3000000, tahap3: 3000000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13b", no: 17, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "MUSRENBANGDES (1 KEG.)", besarnyaBiaya: 6000000, tahap1: 0, tahap2: 6000000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13c", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", besarnyaBiaya: 6000000, tahap1: 0, tahap2: 0, tahap3: 6000000, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13m", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERBAIKAN MEJA RAPAT DAN VATAKA", besarnyaBiaya: 4500000, tahap1: 0, tahap2: 4500000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13n", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PERBAIKAN SOUND SYSTEM", besarnyaBiaya: 3500000, tahap1: 0, tahap2: 3500000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13o", no: 18, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "SERTIFIKASI TANAH KAS DESA (7 POSYANDU)", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 0, tahap3: 7000000, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13d", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "THR BPD", besarnyaBiaya: 4500000, tahap1: 4500000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13p", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "THR PETUGAS (JALENG, BM, ACENG DAN EPUL)", besarnyaBiaya: 4750000, tahap1: 4750000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13e", no: 19, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENYUSUNAN RKP DESA", besarnyaBiaya: 3500000, tahap1: 0, tahap2: 3500000, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13f", no: 20, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENYUSUNAN APBDESA", besarnyaBiaya: 3500000, tahap1: 0, tahap2: 0, tahap3: 3500000, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13g", no: 21, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "RAPAT LAPORAN AKHIR TAHUN DESA (1 KEG.)", besarnyaBiaya: 6000000, tahap1: 6000000, tahap2: 0, tahap3: 0, keterangan: "PER KEGIATAN", sumberDana: "BHPRD" },
+  { id: "bh-13h", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN TABLET, KAMERA, DRON DAN ALAT SCAN DESA", besarnyaBiaya: 25800000, tahap1: 0, tahap2: 25800000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13i", no: 22, bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN PRINTER", besarnyaBiaya: 12000000, tahap1: 0, tahap2: 0, tahap3: 12000000, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13j", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PENDATAAN POTENSI PAJAK", besarnyaBiaya: 3000000, tahap1: 0, tahap2: 3000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-13k", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAJAK KENDARAAN BERMOTOR", besarnyaBiaya: 2154000, tahap1: 0, tahap2: 2154000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
   { id: "bh-13l", no: "", bidangGroup: "I. PENYELENGGARAAN PEMERINTAHAN DESA", kodeRekening: "", uraianKegiatan: "PAJAK BUMI DAN BANGUNAN", besarnyaBiaya: 199000, tahap1: 199000, tahap2: 0, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
 
-  // II. PEMBANGUNAN DESA
-  { id: "bh-21", no: 3, bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "DASA WISMA", besarnyaBiaya: 3600000, tahap1: 1800000, tahap2: 900000, tahap3: 900000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  // II. PEMBANGUNAN DESA (Total = 34.400.000 | T1 = 0 | T2 = 34.400.000 | T3 = 0)
+  { id: "bh-21", no: 3, bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN ALAT TENSI DARAH (7 POSYANDU)", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 7000000, tahap3: 0, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  { id: "bh-21b", no: "", bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "PENGADAAN ALAT CEK GULA DARAH (7 POSYANDU)", besarnyaBiaya: 7000000, tahap1: 0, tahap2: 7000000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-21c", no: "", bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "TIMBANGAN BAYI DIGITAL (7 POSYANDU)", besarnyaBiaya: 8400000, tahap1: 0, tahap2: 8400000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-21d", no: "", bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "TIMBANGAN BB DEWASA (7 POSYANDU)", besarnyaBiaya: 10500000, tahap1: 0, tahap2: 10500000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
+  { id: "bh-21e", no: "", bidangGroup: "II. PEMBANGUNAN DESA", kodeRekening: "", uraianKegiatan: "ALAT UNTUK BIDES (TERMOGUN, TENSI MANUAL, DEKTSI JANTUNG)", besarnyaBiaya: 1500000, tahap1: 0, tahap2: 1500000, tahap3: 0, keterangan: "-", sumberDana: "BHPRD" },
 
-  // III. PEMBINAAN KEMASYARAKATAN DESA
-  { id: "bh-14", no: 1, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", besarnyaBiaya: 17520000, tahap1: 8100000, tahap2: 4710000, tahap3: 4710000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-15", no: 2, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", besarnyaBiaya: 13395000, tahap1: 6225000, tahap2: 3585000, tahap3: 3585000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-16", no: 3, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHBI/MAULID NABI", besarnyaBiaya: 12000000, tahap1: 0, tahap2: 12000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-17", no: 5, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHBN/HUT RI", besarnyaBiaya: 25000000, tahap1: 0, tahap2: 0, tahap3: 25000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-17b", no: "", bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHJB/HUT BOGOR", besarnyaBiaya: 4000000, tahap1: 0, tahap2: 4000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
-  { id: "bh-18", no: 7, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "KARANG TARUNA", besarnyaBiaya: 3000000, tahap1: 1500000, tahap2: 750000, tahap3: 750000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
-  { id: "bh-19", no: 8, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "LPM", besarnyaBiaya: 28200000, tahap1: 14100000, tahap2: 7050000, tahap3: 7050000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
-  { id: "bh-20", no: 9, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "INSENTIF PKK", besarnyaBiaya: 45840000, tahap1: 22920000, tahap2: 11460000, tahap3: 11460000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  // III. PEMBINAAN KEMASYARAKATAN DESA (Total = 168.035.000 | T1 = 24.855.000 | T2 = 117.130.000 | T3 = 26.050.000)
+  { id: "bh-14", no: 1, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", besarnyaBiaya: 19250000, tahap1: 3500000, tahap2: 12250000, tahap3: 3500000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-15", no: 2, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", besarnyaBiaya: 13145000, tahap1: 1195000, tahap2: 9560000, tahap3: 2390000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-16", no: 3, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHBI/MAULID NABI", besarnyaBiaya: 25000000, tahap1: 0, tahap2: 25000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-17", no: 5, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHBN/HUT RI", besarnyaBiaya: 25000000, tahap1: 0, tahap2: 25000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-17b", no: "", bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "PHJB/HUT BOGOR", besarnyaBiaya: 5000000, tahap1: 0, tahap2: 5000000, tahap3: 0, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  { id: "bh-18", no: 7, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "KARANG TARUNA", besarnyaBiaya: 3000000, tahap1: 750000, tahap2: 1500000, tahap3: 750000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  { id: "bh-19", no: 8, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "LPM", besarnyaBiaya: 30600000, tahap1: 7650000, tahap2: 15300000, tahap3: 7650000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
+  { id: "bh-20", no: 9, bidangGroup: "III. PEMBINAAN KEMASYARAKATAN DESA", kodeRekening: "", uraianKegiatan: "INSENTIF PKK", besarnyaBiaya: 47040000, tahap1: 11760000, tahap2: 23520000, tahap3: 11760000, keterangan: "per bulan/lembaga", sumberDana: "BHPRD" },
 
-  // IV. PEMBERDAYAAN MASYARAKAT
-  { id: "bh-22", no: "", bidangGroup: "IV. PEMBERDAYAAN MASYARAKAT", kodeRekening: "", uraianKegiatan: "Pelatihan Kepala Desa", besarnyaBiaya: 10000000, tahap1: 0, tahap2: 0, tahap3: 10000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
+  // IV. PEMBERDAYAAN MASYARAKAT (Total = 10.000.000 | T1 = 0 | T2 = 0 | T3 = 10.000.000)
+  { id: "bh-22", no: "", bidangGroup: "IV. PEMBERDAYAAN MASYARAKAT", kodeRekening: "", uraianKegiatan: "PELATIHAN KEPALA DESA", besarnyaBiaya: 10000000, tahap1: 0, tahap2: 0, tahap3: 10000000, keterangan: "per kegiatan", sumberDana: "BHPRD" },
 ];
 
 const formatNum = (val: number) => {
@@ -153,9 +161,9 @@ const formatNum = (val: number) => {
 
 export function RkkdBhprdSection() {
   const [items, setItems] = useState<RkkdBhprdItem[]>(defaultBhprdList);
-  const [paguBhprd, setPaguBhprd] = useState<number>(445623299);
+  const [paguBhprd, setPaguBhprd] = useState<number>(580468289);
   const [isEditingPagu, setIsEditingPagu] = useState(false);
-  const [paguInputVal, setPaguInputVal] = useState<number>(445623299);
+  const [paguInputVal, setPaguInputVal] = useState<number>(580468289);
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
@@ -203,9 +211,24 @@ export function RkkdBhprdSection() {
   useEffect(() => {
     skipPersistRef.current = true;
     setMounted(true);
-    const loaded = normalizeBhprdLegacyItems(
+    let loaded = normalizeBhprdLegacyItems(
       loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
     );
+    try {
+      const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") === "1";
+      const isLegacyOrEmpty =
+        loaded.length === 0 ||
+        (loaded[0]?.id === "bh-1" && loaded[0]?.besarnyaBiaya === 12000000);
+      if (!hasSeeded2026 && isLegacyOrEmpty) {
+        loaded = defaultBhprdList;
+        saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
+        updateRkkdPagu("PBH", 580468289);
+        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+        skipPersistRef.current = false;
+      } else if (!hasSeeded2026) {
+        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+      }
+    } catch {}
     setItems(loaded);
     const initial = getRkkdPagus().PBH;
     setPaguBhprd(initial);
@@ -221,9 +244,21 @@ export function RkkdBhprdSection() {
     };
     const handleCloudSync = () => {
       skipPersistRef.current = true;
-      const syncedItems = normalizeBhprdLegacyItems(
+      let syncedItems = normalizeBhprdLegacyItems(
         loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
       );
+      try {
+        if (
+          syncedItems.length === 0 &&
+          localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") !== "1"
+        ) {
+          syncedItems = defaultBhprdList;
+          saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
+          updateRkkdPagu("PBH", 580468289);
+          localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+          skipPersistRef.current = false;
+        }
+      } catch {}
       const syncedPagu = getRkkdPagus().PBH;
       setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
       setPaguBhprd((prev) => (prev === syncedPagu ? prev : syncedPagu));
@@ -417,9 +452,9 @@ export function RkkdBhprdSection() {
     const totalT1 = items.reduce((a, c) => a + (c.tahap1 || 0), 0);
     const totalT2 = items.reduce((a, c) => a + (c.tahap2 || 0), 0);
     const totalT3 = items.reduce((a, c) => a + (c.tahap3 || 0), 0);
-    const paguT1 = Math.floor(paguBhprd * 0.5);
-    const paguT2 = Math.round(paguBhprd * 0.25);
-    const paguT3 = paguBhprd - paguT1 - paguT2;
+    const paguT1 = Math.ceil(paguBhprd * 0.25);
+    const paguT3 = Math.ceil(paguBhprd * 0.25);
+    const paguT2 = paguBhprd - paguT1 - paguT3;
     return {
       totalAnggaran,
       totalT1,
