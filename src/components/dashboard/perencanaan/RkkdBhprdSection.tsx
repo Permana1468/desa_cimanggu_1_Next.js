@@ -216,10 +216,8 @@ export function RkkdBhprdSection() {
     );
     try {
       const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") === "1";
-      const isLegacyOrEmpty =
-        loaded.length === 0 ||
-        (loaded[0]?.id === "bh-1" && loaded[0]?.besarnyaBiaya === 12000000);
-      if (!hasSeeded2026 && isLegacyOrEmpty) {
+      const has2026Items = loaded.some((it) => it.id === "bh-13m" || it.id === "bh-21b");
+      if (!hasSeeded2026 && !has2026Items) {
         loaded = defaultBhprdList;
         saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
         updateRkkdPagu("PBH", 580468289);
@@ -248,10 +246,9 @@ export function RkkdBhprdSection() {
         loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
       );
       try {
-        if (
-          syncedItems.length === 0 &&
-          localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") !== "1"
-        ) {
+        const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") === "1";
+        const has2026Items = syncedItems.some((it) => it.id === "bh-13m" || it.id === "bh-21b");
+        if (!hasSeeded2026 && !has2026Items) {
           syncedItems = defaultBhprdList;
           saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
           updateRkkdPagu("PBH", 580468289);
