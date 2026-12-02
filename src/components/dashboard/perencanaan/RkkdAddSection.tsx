@@ -412,6 +412,74 @@ export function RkkdAddSection() {
       return a.kategoriGroup.localeCompare(b.kategoriGroup);
     }), [items, selectedBidangFilter, selectedCategory, searchQuery]);
 
+  const printBidangGroups = useMemo(() => {
+    const bidangMap = new Map<
+      string,
+      {
+        bidangNo: string;
+        bidangName: string;
+        subBidangList: {
+          subBidangName: string;
+          categories: {
+            kategoriGroup: string;
+            items: RkkdAddItem[];
+            total: number;
+          }[];
+          totalRows: number;
+        }[];
+        totalRows: number;
+      }
+    >();
+
+    for (const item of items) {
+      const bNoClean = String(item.bidangNo || "1").replace(/^0+/, "") || "1";
+      const bNameClean = (item.bidangName || "PENYELENGGARAAN PEMERINTAHAN DESA").trim().toUpperCase();
+      const bKey = `${bNoClean}::${bNameClean}`;
+      if (!bidangMap.has(bKey)) {
+        bidangMap.set(bKey, {
+          bidangNo: bNoClean,
+          bidangName: bNameClean,
+          subBidangList: [],
+          totalRows: 0,
+        });
+      }
+      const bGroup = bidangMap.get(bKey)!;
+      const subNameClean = (item.subBidangName || "-").trim().toUpperCase();
+      let subGroup = bGroup.subBidangList.find((s) => s.subBidangName === subNameClean);
+      if (!subGroup) {
+        subGroup = { subBidangName: subNameClean, categories: [], totalRows: 0 };
+        bGroup.subBidangList.push(subGroup);
+      }
+      const catName = item.kategoriGroup || "KEGIATAN";
+      let catGroup = subGroup.categories.find((c) => c.kategoriGroup === catName);
+      if (!catGroup) {
+        catGroup = { kategoriGroup: catName, items: [], total: 0 };
+        subGroup.categories.push(catGroup);
+      }
+      const rowTotal = (item.volCount || 0) * (item.volMultiplier || 0) * (item.satuanBiaya || 0);
+      catGroup.items.push(item);
+      catGroup.total += rowTotal;
+    }
+
+    const result = Array.from(bidangMap.values()).sort((a, b) =>
+      a.bidangNo.localeCompare(b.bidangNo, undefined, { numeric: true })
+    );
+    for (const bGroup of result) {
+      let bRows = 0;
+      for (const sGroup of bGroup.subBidangList) {
+        let sRows = 0;
+        for (const cGroup of sGroup.categories) {
+          // 1 header kategori + N baris item + 1 baris "Jumlah Per Jenis Kegiatan"
+          sRows += 1 + cGroup.items.length + 1;
+        }
+        sGroup.totalRows = sRows;
+        bRows += sRows;
+      }
+      bGroup.totalRows = bRows;
+    }
+    return result;
+  }, [items]);
+
   const renderAddDocument = (isPortal = false) => (
     <div
       id={isPortal ? "rkkd-add-print-portal" : "rkkd-add-print"}
@@ -419,99 +487,162 @@ export function RkkdAddSection() {
       style={{
         width: "330.2mm",
         minHeight: "215.9mm",
-        padding: "15mm 15mm",
+        padding: "12mm 12mm",
         fontFamily: "Cambria, 'Times New Roman', Georgia, serif",
         color: "#000",
         boxSizing: "border-box",
-        fontSize: "10pt",
-        lineHeight: "1.3"
+        fontSize: "9.5pt",
+        lineHeight: "1.25",
+        WebkitPrintColorAdjust: "exact",
+        printColorAdjust: "exact",
       }}
     >
-      <div className="text-center font-extrabold text-[12pt] mb-4 uppercase tracking-wide leading-snug">
+      <div className="text-left font-extrabold text-[11pt] mb-3 uppercase tracking-wide leading-snug">
         <div>RENCANA KEGIATAN KERJA DESA (RKKD)</div>
         <div>PENGGUNAAN DANA ALOKASI DANA DESA TAHUN ANGGARAN 2026-INDIKATIF</div>
-        <div>DESA CIMANGGU I KECAMATAN CIBUNGBULANG KABUPATEN BOGOR</div>
+        <div>DESA CIMANGGU I  KECAMATAN CIBUNGBULANG KABUPATEN BOGOR</div>
       </div>
 
-      <div className="flex justify-between items-center text-[10pt] font-extrabold mb-3 bg-yellow-100 p-2 border border-black">
-        <div>Pagu ADD: Rp {formatRupiah(paguAdd)}</div>
-        <div>Total Penggunaan: Rp {formatRupiah(totalAnggaran)}</div>
-        <div className={sisaPagu === 0 ? "text-emerald-800" : "text-rose-800"}>Sisa: Rp {formatRupiah(sisaPagu)}</div>
-      </div>
-
-      <table className="w-full border-collapse border border-black text-[9pt] table-fixed mb-6">
+      <table className="w-full border-collapse border-[1.5px] border-black text-[8.5pt] mb-4">
         <thead>
-          <tr className="bg-slate-200 font-extrabold text-center border-b border-black uppercase">
-            <th className="border border-black p-1.5 w-[35px]" rowSpan={2}>NO</th>
-            <th className="border border-black p-1.5 w-[140px]" rowSpan={2}>BIDANG</th>
-            <th className="border border-black p-1.5 w-[140px]" rowSpan={2}>SUB BIDANG</th>
-            <th className="border border-black p-1.5 text-center" rowSpan={2}>JENIS KEGIATAN</th>
-            <th className="border border-black p-1 text-center" colSpan={2}>BIAYA</th>
-            <th className="border border-black p-1 text-center" colSpan={2}>SUMBER DANA ADD</th>
-            <th className="border border-black p-1.5 w-[120px]" rowSpan={2}>JUMLAH (Rp)</th>
+          <tr className="bg-white font-extrabold text-center border-b border-black uppercase">
+            <th className="border border-black px-1 py-1.5 w-[28px] align-middle" rowSpan={3}>NO</th>
+            <th className="border border-black px-1.5 py-1.5 text-center align-middle" colSpan={7}>
+              BIDANG, SUB BIDANG, JENIS KEGIATAN DAN BIAYA
+            </th>
+            <th className="border border-black px-1.5 py-1.5 text-center align-middle" colSpan={2}>
+              SUMBER DANA ADD
+            </th>
+            <th className="border border-black px-1.5 py-1.5 w-[98px] align-middle" rowSpan={3}>JUMLAH</th>
           </tr>
-          <tr className="bg-slate-200 font-extrabold text-center border-b border-black uppercase">
-            <th className="border border-black p-1 w-[80px]">VOLUME</th>
-            <th className="border border-black p-1 w-[90px]">SATUAN</th>
-            <th className="border border-black p-1 w-[100px]">TAHAP I (50%)</th>
-            <th className="border border-black p-1 w-[100px]">TAHAP II (50%)</th>
+          <tr className="bg-white font-extrabold text-center border-b border-black uppercase">
+            <th className="border border-black px-1.5 py-1 w-[140px] align-middle" rowSpan={2}>BIDANG</th>
+            <th className="border border-black px-1.5 py-1 w-[165px] align-middle" rowSpan={2}>SUB BIDANG</th>
+            <th className="border border-black px-1.5 py-1 align-middle" rowSpan={2}>JENIS KEGIATAN</th>
+            <th className="border border-black px-1 py-1 align-middle" colSpan={4}>BIAYA</th>
+            <th className="border border-black px-1.5 py-1 w-[94px] align-middle" rowSpan={2}>TAHAP I (50%)</th>
+            <th className="border border-black px-1.5 py-1 w-[94px] align-middle" rowSpan={2}>TAHAP II (50%)</th>
+          </tr>
+          <tr className="bg-white font-extrabold text-center border-b-2 border-black uppercase text-[8pt]">
+            <th className="border border-black px-1 py-0.5 w-[82px]" colSpan={3}>VOLUME</th>
+            <th className="border border-black px-1 py-0.5 w-[82px]">SATUAN</th>
           </tr>
         </thead>
         <tbody>
-          {categories.map((cat) => {
-            const catItems = items.filter(i => i.kategoriGroup === cat);
-            const catTotal = catItems.reduce((acc, curr) => acc + (curr.volCount * curr.volMultiplier * curr.satuanBiaya), 0);
-            const firstItem = catItems[0];
-            if (!firstItem) return null;
-
-            return (
-              <React.Fragment key={cat}>
-                <tr className="bg-emerald-50 font-bold border-b border-black">
-                  <td className="border border-black p-1 text-center font-bold">{firstItem.bidangNo}</td>
-                  <td className="border border-black p-1 text-[8.5pt] uppercase font-bold">{firstItem.bidangName}</td>
-                  <td className="border border-black p-1 text-[8.5pt] font-semibold">{firstItem.subBidangName}</td>
-                  <td className="border border-black p-1 font-extrabold text-slate-900" colSpan={5}>
-                    {cat}
-                  </td>
-                  <td className="border border-black p-1 text-right font-mono font-bold">{formatRupiah(catTotal)}</td>
-                </tr>
-
-                {catItems.map((item) => {
-                  const itemTotal = item.volCount * item.volMultiplier * item.satuanBiaya;
-                  const tahap = itemTotal / 2;
-
-                  return (
-                    <tr key={item.id} className="border-b border-black h-[28px]">
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1"></td>
-                      <td className="border border-black p-1 pl-4 font-medium">{item.namaKegiatan}</td>
-                      <td className="border border-black p-1 text-center font-mono">
-                        {item.volCount > 1 ? `${item.volCount} x ` : ""}{item.volMultiplier}
+          {printBidangGroups.length === 0 ? (
+            <tr>
+              <td colSpan={11} className="border border-black px-3 py-6 text-center text-slate-600 italic">
+                Belum ada rincian kegiatan RKKD ADD.
+              </td>
+            </tr>
+          ) : (
+            printBidangGroups.map((bGroup) =>
+              bGroup.subBidangList.map((sGroup, sIdx) =>
+                sGroup.categories.map((cGroup, cIdx) => (
+                  <React.Fragment key={`${bGroup.bidangNo}-${sGroup.subBidangName}-${cGroup.kategoriGroup}`}>
+                    {/* Header Kategori (Kuning seperti Excel) */}
+                    <tr className="border-b border-black">
+                      {sIdx === 0 && cIdx === 0 && (
+                        <>
+                          <td
+                            className="border border-black px-1 py-1 text-center font-bold align-middle bg-white"
+                            rowSpan={bGroup.totalRows}
+                          >
+                            {bGroup.bidangNo}
+                          </td>
+                          <td
+                            className="border border-black px-1.5 py-1 text-center font-bold uppercase align-middle bg-white"
+                            rowSpan={bGroup.totalRows}
+                          >
+                            {bGroup.bidangName}
+                          </td>
+                        </>
+                      )}
+                      {cIdx === 0 && (
+                        <td
+                          className="border border-black px-1.5 py-1 text-center font-bold uppercase align-middle bg-white"
+                          rowSpan={sGroup.totalRows}
+                        >
+                          {sGroup.subBidangName}
+                        </td>
+                      )}
+                      <td
+                        className="border border-black px-2 py-1 font-bold text-black bg-[#ffff00] text-left"
+                        colSpan={8}
+                      >
+                        {cGroup.kategoriGroup}
                       </td>
-                      <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(item.satuanBiaya)}</td>
-                      <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(tahap)}</td>
-                      <td className="border border-black p-1 text-right font-mono pr-2">{formatRupiah(tahap)}</td>
-                      <td className="border border-black p-1 text-right font-mono font-bold pr-2">{formatRupiah(itemTotal)}</td>
                     </tr>
-                  );
-                })}
 
-                <tr className="bg-amber-100 font-extrabold border-b border-black text-[9.5pt]">
-                  <td className="border border-black p-1 text-right font-bold" colSpan={8}>
-                    Jumlah {cat.split(".")[0] || ""} :
-                  </td>
-                  <td className="border border-black p-1 text-right font-mono text-emerald-950 font-black">{formatRupiah(catTotal)}</td>
-                </tr>
-              </React.Fragment>
-            );
-          })}
+                    {/* Baris Item Kegiatan */}
+                    {cGroup.items.map((item) => {
+                      const itemTotal = (item.volCount || 0) * (item.volMultiplier || 0) * (item.satuanBiaya || 0);
+                      const tahap = itemTotal / 2;
 
-          <tr className="bg-emerald-600 text-white font-black text-[11pt] border-b border-black">
-            <td className="border border-black p-2 text-center uppercase" colSpan={8}>
-              TOTAL KESELURUHAN RKKD ADD
+                      return (
+                        <tr key={item.id} className="border-b border-black">
+                          <td className="border border-black px-2 py-0.5 font-normal text-left">
+                            {item.namaKegiatan}
+                          </td>
+                          <td className="border border-black px-1 py-0.5 text-center w-[28px]">
+                            {item.volCount}
+                          </td>
+                          <td className="border border-black px-0.5 py-0.5 text-center w-[16px]">
+                            x
+                          </td>
+                          <td className="border border-black px-1 py-0.5 text-center w-[38px]">
+                            {item.volMultiplier}
+                          </td>
+                          <td className="border border-black px-1.5 py-0.5 text-right tabular-nums">
+                            {formatRupiah(item.satuanBiaya)}
+                          </td>
+                          <td className="border border-black px-1.5 py-0.5 text-right tabular-nums">
+                            {formatRupiah(tahap)}
+                          </td>
+                          <td className="border border-black px-1.5 py-0.5 text-right tabular-nums">
+                            {formatRupiah(tahap)}
+                          </td>
+                          <td className="border border-black px-1.5 py-0.5 text-right font-bold tabular-nums">
+                            {formatRupiah(itemTotal)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    {/* Subtotal Per Jenis Kegiatan (Hijau seperti Excel) */}
+                    <tr className="border-b border-black font-bold bg-[#92d050]">
+                      <td className="border border-black px-2 py-0.5 text-center font-bold" colSpan={5}>
+                        Jumlah Per Jenis Kegiatan
+                      </td>
+                      <td className="border border-black px-1.5 py-0.5 text-right tabular-nums">
+                        {formatRupiah(cGroup.total / 2)}
+                      </td>
+                      <td className="border border-black px-1.5 py-0.5 text-right tabular-nums">
+                        {formatRupiah(cGroup.total / 2)}
+                      </td>
+                      <td className="border border-black px-1.5 py-0.5 text-right font-extrabold tabular-nums">
+                        {formatRupiah(cGroup.total)}
+                      </td>
+                    </tr>
+                  </React.Fragment>
+                ))
+              )
+            )
+          )}
+
+          <tr className="bg-[#92d050] text-black font-extrabold text-[9.5pt] border-t-2 border-black">
+            <td className="border border-black px-2 py-1 text-center uppercase" colSpan={8}>
+              TOTAL
             </td>
-            <td className="border border-black p-2 text-right font-mono pr-2 font-black">{formatRupiah(totalAnggaran)}</td>
+            <td className="border border-black px-1.5 py-1 text-right tabular-nums">
+              {formatRupiah(totalAnggaran / 2)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right tabular-nums">
+              {formatRupiah(totalAnggaran / 2)}
+            </td>
+            <td className="border border-black px-1.5 py-1 text-right tabular-nums">
+              {formatRupiah(totalAnggaran)}
+            </td>
           </tr>
         </tbody>
       </table>
