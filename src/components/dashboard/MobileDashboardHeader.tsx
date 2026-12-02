@@ -2,12 +2,12 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Bell, LogOut, Camera, KeyRound } from "lucide-react";
+import { Bell, LogOut, Camera, KeyRound, Download } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useNotifications } from "@/hooks/useNotifications";
 import { GlobalNotificationPanel } from "./GlobalNotificationPanel";
 import { QuickProfileModal } from "./QuickProfileModal";
-import { InstallAppButton } from "@/components/providers/PwaInstallProvider";
+import { usePwaInstall } from "@/components/providers/PwaInstallProvider";
 
 export function MobileDashboardHeader({ session: initialSession }: { session: any }) {
   const { data: clientSession } = useSession();
@@ -16,6 +16,7 @@ export function MobileDashboardHeader({ session: initialSession }: { session: an
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [activeModalTab, setActiveModalTab] = useState<"photo" | "password" | null>(null);
   const { unreadCount } = useNotifications();
+  const { isStandalone, triggerInstall } = usePwaInstall();
 
   const userRole = (session?.user as any)?.role || "ADMIN";
   const userName = session?.user?.name || "Admin Desa";
@@ -49,7 +50,6 @@ export function MobileDashboardHeader({ session: initialSession }: { session: an
 
         {/* Right: Notifications & Profile Quick Actions */}
         <div className="flex items-center gap-2">
-          <InstallAppButton variant="mobile-header" />
           {/* Notification Button */}
           <button
             onClick={() => setShowNotifications(true)}
@@ -124,6 +124,19 @@ export function MobileDashboardHeader({ session: initialSession }: { session: an
                       <KeyRound size={14} className="text-amber-500" />
                       <span>Ganti Password</span>
                     </button>
+                    {!isStandalone && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          void triggerInstall();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors text-left"
+                      >
+                        <Download size={14} className="text-indigo-500" />
+                        <span>Install Aplikasi</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="h-px bg-slate-100 my-1" />

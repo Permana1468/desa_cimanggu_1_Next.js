@@ -13,7 +13,8 @@ import {
   KeyRound, 
   LogOut, 
   ChevronDown, 
-  UserCheck 
+  UserCheck,
+  Download
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -21,7 +22,7 @@ import { GlobalNotificationPanel } from "@/components/dashboard/GlobalNotificati
 import { QuickProfileModal } from "@/components/dashboard/QuickProfileModal";
 import { SystemHelpModal } from "@/components/dashboard/SystemHelpModal";
 import { DisplayPreferencesModal } from "@/components/dashboard/DisplayPreferencesModal";
-import { InstallAppButton } from "@/components/providers/PwaInstallProvider";
+import { usePwaInstall } from "@/components/providers/PwaInstallProvider";
 
 interface DesktopDashboardHeaderProps {
   session: any;
@@ -31,6 +32,7 @@ export function DesktopDashboardHeader({ session }: DesktopDashboardHeaderProps)
   const { data: clientSession } = useSession();
   const currentSession = clientSession || session;
   const { unreadCount } = useNotifications();
+  const { isStandalone, triggerInstall } = usePwaInstall();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
@@ -194,8 +196,6 @@ export function DesktopDashboardHeader({ session }: DesktopDashboardHeaderProps)
             <HelpCircle size={18} />
           </button>
 
-          <InstallAppButton variant="desktop-header" />
-
           {/* Settings */}
           <Link
             href="/dashboard/settings"
@@ -317,6 +317,20 @@ export function DesktopDashboardHeader({ session }: DesktopDashboardHeaderProps)
                       <UserCheck size={15} className="text-emerald-500" />
                       <span>Pengaturan Lengkap</span>
                     </Link>
+
+                    {!isStandalone && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          void triggerInstall();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:text-[#1d64ec] hover:bg-blue-50/80 transition-all cursor-pointer text-left"
+                      >
+                        <Download size={15} className="text-indigo-500" />
+                        <span>Install Aplikasi</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="h-px bg-slate-100 my-1" />
