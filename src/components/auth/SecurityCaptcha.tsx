@@ -6,6 +6,7 @@ import { RefreshCw, ShieldCheck } from "lucide-react";
 interface SecurityCaptchaProps {
   value: string;
   onChange: (val: string) => void;
+  code?: string;
   onRefresh?: () => void;
   isDarkTheme?: boolean;
 }
@@ -24,27 +25,40 @@ export function generateCaptchaCode(length = 5): string {
 export function SecurityCaptcha({
   value,
   onChange,
+  code,
   onRefresh,
   isDarkTheme = false,
 }: SecurityCaptchaProps) {
-  const [captchaCode, setCaptchaCode] = useState("");
+  const [internalCode, setInternalCode] = useState("");
   const [isSpinning, setIsSpinning] = useState(false);
   const elementId = useId();
+  const isControlled = typeof code === "string";
+  const captchaCode = isControlled ? code : internalCode;
 
   const refresh = useCallback(() => {
     setIsSpinning(true);
-    const newCode = generateCaptchaCode();
-    setCaptchaCode(newCode);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("current_captcha_code", newCode);
+    if (isControlled) {
+      if (onRefresh) onRefresh();
+    } else {
+      const newCode = generateCaptchaCode();
+      setInternalCode(newCode);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("current_captcha_code", newCode);
+      }
+      if (onRefresh) onRefresh();
     }
-    if (onRefresh) onRefresh();
     setTimeout(() => setIsSpinning(false), 500);
-  }, [onRefresh]);
+  }, [isControlled, onRefresh]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (!isControlled) {
+      const newCode = generateCaptchaCode();
+      setInternalCode(newCode);
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("current_captcha_code", newCode);
+      }
+    }
+  }, [isControlled]);
 
   return (
     <div className="space-y-2">
@@ -140,7 +154,8 @@ export function SecurityCaptcha({
           maxLength={6}
           autoComplete="off"
           autoCorrect="off"
-          spellCheck="false"
+          autoCapitalize="characters"
+          spellCheck={false}
           required
           className={`flex-1 min-w-0 h-11 px-4 rounded-2xl text-xs font-mono font-black tracking-widest uppercase outline-none transition-all border shadow-md ${
             isDarkTheme 
