@@ -575,7 +575,7 @@ export function RkpDesaTab() {
               onClick={() => window.print()}
               className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
             >
-              <Printer size={15} /> Cetak RKP Desa (F4 Landscape)
+              <Printer size={15} /> Cetak
             </button>
           </div>
         </div>

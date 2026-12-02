@@ -384,7 +384,7 @@ export function BukuKibModal({
               className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/25 flex items-center gap-2 transition-all cursor-pointer"
             >
               <Printer size={16} />
-              <span>Cetak Buku KIB (Print/PDF)</span>
+              <span>Cetak</span>
             </button>
 
             {/* Close */}

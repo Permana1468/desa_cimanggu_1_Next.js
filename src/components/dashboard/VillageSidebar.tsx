@@ -104,6 +104,16 @@ const sekdesMenuGroups = [
     ],
   },
   {
+    category: "RKKD Perencanaan (Preview & Koreksi)",
+    items: [
+      { name: "1. RKKD ADD (Preview)", icon: Banknote, href: "/dashboard?tab=rkkd-add" },
+      { name: "2. RKKD DD (Preview)", icon: Wallet, href: "/dashboard?tab=rkkd-dd" },
+      { name: "3. RKKD BHPRD (Preview)", icon: ShieldCheck, href: "/dashboard?tab=rkkd-bhprd" },
+      { name: "4. RKKD BANKEU (Preview)", icon: BarChart3, href: "/dashboard?tab=rkkd-bankeu" },
+      { name: "5. RKKD BANPROV (Preview)", icon: Award, href: "/dashboard?tab=rkkd-banprov" },
+    ],
+  },
+  {
     category: "Kepegawaian & Kelembagaan",
     items: [
       { name: "Aparatur Desa", icon: Users, href: "/dashboard/aparatur" },

@@ -242,7 +242,7 @@ export function AparaturMobileView({
                     className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer"
                   >
                     <Printer size={14} />
-                    <span>Cetak ID Card</span>
+                    <span>Cetak</span>
                   </button>
 
                   {isAdminMaster && (

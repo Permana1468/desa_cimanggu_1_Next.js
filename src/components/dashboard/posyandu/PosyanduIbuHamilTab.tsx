@@ -277,7 +277,7 @@ export function PosyanduIbuHamilTab({ session, selectedPosyandu }: { session?: a
                           title="Cetak Kartu Kontrol Posyandu"
                         >
                           <QrCode size={14} />
-                          <span>Cetak Kartu</span>
+                          <span>Cetak</span>
                         </button>
 
                         {/* HAPUS BUTTON */}
@@ -676,7 +676,7 @@ function ModalCetakKartuIbuHamil({ ibuHamil, onClose }: { ibuHamil: any; onClose
             onClick={handlePrint}
             className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md cursor-pointer active:scale-95"
           >
-            <Printer size={15} /> Cetak Kartu Kontrol
+            <Printer size={15} /> Cetak
           </button>
         </div>
 

@@ -1791,7 +1791,7 @@ function FinanceTab({ session }: { session?: any }) {
         </div>
         <div className="flex gap-3">
           <button onClick={handlePrint} className="border border-slate-200 hover:bg-slate-50 text-slate-600 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all">
-            <Printer size={15} /> Cetak Laporan
+            <Printer size={15} /> Cetak
           </button>
           <button onClick={() => setShowModal(true)} className="bg-[#1d64ec] hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all">
             <Plus size={15} /> Catat Transaksi
@@ -3087,7 +3087,7 @@ function LampidTab({
             onClick={() => setShowPrintModal(true)}
             className="bg-slate-800 hover:bg-slate-900 text-white px-5 py-3 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Printer size={16} /> Cetak Laporan (Gambar 2)
+            <Printer size={16} /> Cetak
           </button>
           <button
             onClick={() => {
@@ -3437,7 +3437,7 @@ function LampidTab({
                   onClick={() => handlePrint()}
                   className="bg-[#1d64ec] hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
                 >
-                  <Printer size={14} /> Cetak / Print
+                  <Printer size={14} /> Cetak
                 </button>
                 <button onClick={() => setShowPrintModal(false)} className="p-2 hover:bg-slate-100 rounded-xl">
                   <X size={20} />

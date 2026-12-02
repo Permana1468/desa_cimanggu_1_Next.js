@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
+import {
+  usePerencanaanReviews,
+  RkkdSekdesReviewBanner,
+  RkkdRowReviewBadge,
+} from "./RkkdSekdesReviewBadge";
+import { makeReviewKey } from "@/lib/perencanaanReviewStore";
 import { 
   Printer, 
   Plus, 
@@ -64,6 +70,7 @@ export function RkkdBanprovSection() {
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
+  const reviews = usePerencanaanReviews();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"ALL" | "INFRASTRUKTUR" | "NON-INFRASTRUKTUR">("ALL");
 
@@ -440,10 +447,12 @@ export function RkkdBanprovSection() {
             onClick={() => window.print()}
             className="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
           >
-            <Printer size={16} /> Cetak Dokumen BANPROV (F4)
+            <Printer size={16} /> Cetak
           </button>
         </div>
       </div>
+
+      <RkkdSekdesReviewBanner sourceKey="PBP" />
 
       {/* ------------------------------------------------------------- */}
       {/* 4. CONTENT VIEW (TABLE vs PRINT PREVIEW)                      */}
@@ -499,15 +508,21 @@ export function RkkdBanprovSection() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filteredItems.map((item, index) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                {filteredItems.map((item, index) => {
+                  const rev = reviews[makeReviewKey("PBP", item.id)];
+                  const isCorr = rev?.status === "PERLU_KOREKSI" && !rev?.resolvedByPerencanaan;
+                  return (
+                  <tr key={item.id} className={`transition-colors ${isCorr ? "bg-rose-50/70" : "hover:bg-slate-50"}`}>
                     <td className="py-3 px-4 text-center font-bold text-slate-500">{index + 1}</td>
                     <td className="py-3 px-4">
                       <span className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase ${item.categoryGroup === "INFRASTRUKTUR" ? "bg-indigo-100 text-indigo-900 border border-indigo-200" : "bg-purple-100 text-purple-900 border border-purple-200"}`}>
                         {item.categoryGroup}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-extrabold text-slate-900 uppercase">{item.prasarana}</td>
+                    <td className="py-3 px-4 font-extrabold text-slate-900 uppercase">
+                      <div>{item.prasarana}</div>
+                      <RkkdRowReviewBadge sourceKey="PBP" itemId={item.id} itemTitle={item.prasarana} reviews={reviews} />
+                    </td>
                     <td className="py-3 px-4 text-center font-mono font-semibold text-slate-600">{item.vol}</td>
                     <td className="py-3 px-4 text-center font-semibold text-slate-700">{item.lokasi}</td>
                     <td className="py-3 px-4 text-right font-black font-mono text-indigo-700">Rp {formatRupiah(item.anggaran)}</td>
@@ -520,7 +535,8 @@ export function RkkdBanprovSection() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                );
+                })}
               </tbody>
             </table>
           </div>

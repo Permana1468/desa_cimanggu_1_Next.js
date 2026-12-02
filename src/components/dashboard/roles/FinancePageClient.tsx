@@ -57,7 +57,7 @@ export function FinancePageClient({ initialProposals }: { initialProposals: any[
                         <FileSpreadsheet size={16} /> Export ke Excel
                     </button>
                     <button className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl flex items-center gap-2 transition-all">
-                        <Printer size={16} /> Cetak Laporan
+                        <Printer size={16} /> Cetak
                     </button>
                 </div>
             </div>

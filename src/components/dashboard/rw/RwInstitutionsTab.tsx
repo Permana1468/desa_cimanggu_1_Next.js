@@ -287,7 +287,7 @@ export function RwInstitutionsTab({ session }: { session: any }) {
                             className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
                         >
                             <Printer size={15} />
-                            <span>Cetak Direktori Kelembagaan</span>
+                            <span>Cetak</span>
                         </button>
                     )}
                 </div>

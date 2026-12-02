@@ -435,7 +435,7 @@ export function CyberPlanRabTab({ onBack }: { onBack: () => void }) {
                          <Edit2 size={14} /> Edit
                        </button>
                        <button onClick={() => handlePrint(rab)} className="p-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg transition-all shadow-sm flex items-center gap-1 text-xs font-black" title="Cetak F4 PDF">
-                         <Printer size={14} /> Cetak RAB PDF
+                         <Printer size={14} /> Cetak
                        </button>
                        <button onClick={() => handleDelete(rab.id)} className="p-2 bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-slate-400 hover:text-rose-600 rounded-lg transition-all shadow-sm" title="Hapus">
                          <Trash2 size={14} />

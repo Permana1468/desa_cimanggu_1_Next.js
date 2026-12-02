@@ -933,7 +933,7 @@ export function CyberPlanAhspTab({ onBack }: CyberPlanAhspTabProps) {
             onClick={handlePrintAhsp}
             className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer"
           >
-            <Printer size={16} /> <span>Cetak AHSP (F4 Portrait)</span>
+            <Printer size={16} /> <span>Cetak</span>
           </button>
         </div>
       </div>

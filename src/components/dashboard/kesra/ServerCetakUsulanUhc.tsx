@@ -85,7 +85,7 @@ export function ServerCetakUsulanUhc({ data, onBack, isBundle }: { data: any; on
             <ArrowLeft size={18} /> Kembali
           </button>
           <button onClick={() => window.print()} className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold transition-all shadow-sm">
-            <Printer size={18} /> Cetak Form (F4)
+            <Printer size={18} /> Cetak
           </button>
         </div>
       )}

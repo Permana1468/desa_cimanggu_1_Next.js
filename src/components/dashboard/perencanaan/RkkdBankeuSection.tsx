@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
+import {
+  usePerencanaanReviews,
+  RkkdSekdesReviewBanner,
+  RkkdRowReviewBadge,
+} from "./RkkdSekdesReviewBadge";
+import { makeReviewKey } from "@/lib/perencanaanReviewStore";
 import { 
   Printer, 
   Plus, 
@@ -70,6 +76,7 @@ export function RkkdBankeuSection() {
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
+  const reviews = usePerencanaanReviews();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"ALL" | "INFRASTRUKTUR" | "NON-INFRASTRUKTUR">("ALL");
 
@@ -536,10 +543,12 @@ export function RkkdBankeuSection() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-sky-600/20 transition-all cursor-pointer min-h-[40px]"
           >
             <Printer size={16} />
-            <span>Cetak Dokumen BANKEU (F4)</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>
+
+      <RkkdSekdesReviewBanner sourceKey="PBK" />
 
       {/* FRONT VIEW: INTERACTIVE DATA TABLE VS PRINT PREVIEW */}
       {viewMode === "table" ? (
@@ -591,8 +600,11 @@ export function RkkdBankeuSection() {
                     </td>
                   </tr>
                 ) : (
-                  filteredItems.map((item, idx) => (
-                    <tr key={item.id} className="hover:bg-cyan-50/40 transition-colors">
+                  filteredItems.map((item, idx) => {
+                    const rev = reviews[makeReviewKey("PBK", item.id)];
+                    const isCorr = rev?.status === "PERLU_KOREKSI" && !rev?.resolvedByPerencanaan;
+                    return (
+                    <tr key={item.id} className={`transition-colors ${isCorr ? "bg-rose-50/70" : "hover:bg-cyan-50/40"}`}>
                       <td className="p-3.5 text-center font-bold text-slate-500">{idx + 1}</td>
                       <td className="p-3.5">
                         <span className={`inline-block px-2.5 py-1 rounded font-bold text-[11px] ${
@@ -603,7 +615,10 @@ export function RkkdBankeuSection() {
                           {item.categoryGroup}
                         </span>
                       </td>
-                      <td className="p-3.5 font-bold text-slate-900">{item.prasarana}</td>
+                      <td className="p-3.5 font-bold text-slate-900">
+                        <div>{item.prasarana}</div>
+                        <RkkdRowReviewBadge sourceKey="PBK" itemId={item.id} itemTitle={item.prasarana} reviews={reviews} />
+                      </td>
                       <td className="p-3.5 text-center font-mono font-semibold">{item.vol}</td>
                       <td className="p-3.5 text-center font-medium">{item.lokasi}</td>
                       <td className="p-3.5 text-right font-mono font-black text-cyan-600 text-sm">
@@ -628,7 +643,8 @@ export function RkkdBankeuSection() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                  );
+                  })
                 )}
               </tbody>
               <tfoot>

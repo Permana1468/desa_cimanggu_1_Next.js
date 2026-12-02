@@ -210,7 +210,7 @@ export function CetakRabDesa({
           </div>
 
           <button onClick={() => window.print()} className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold transition-all shadow-sm">
-            <Printer size={18} /> Cetak RAB Desa
+            <Printer size={18} /> Cetak
           </button>
         </div>
       </div>

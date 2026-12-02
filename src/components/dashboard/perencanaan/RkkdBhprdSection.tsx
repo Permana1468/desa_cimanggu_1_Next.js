@@ -3,6 +3,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
 import {
+  usePerencanaanReviews,
+  RkkdSekdesReviewBanner,
+  RkkdRowReviewBadge,
+} from "./RkkdSekdesReviewBadge";
+import { makeReviewKey } from "@/lib/perencanaanReviewStore";
+import {
   Printer,
   Plus,
   Trash2,
@@ -143,6 +149,7 @@ export function RkkdBhprdSection() {
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
+  const reviews = usePerencanaanReviews();
   const [searchQuery, setSearchQuery] = useState("");
 
   // Modal & Form State (Tahap I, II, III manual sepenuhnya!)
@@ -649,10 +656,12 @@ export function RkkdBhprdSection() {
             onClick={() => window.print()}
             className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
-            <Printer size={15} /> Cetak RKKD BHPRD (F4 Landscape)
+            <Printer size={15} /> Cetak
           </button>
         </div>
       </div>
+
+      <RkkdSekdesReviewBanner sourceKey="PBH" />
 
       {/* VIEW CONTENT */}
       {viewMode === "table" ? (
@@ -672,12 +681,18 @@ export function RkkdBhprdSection() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredItems.map((it) => (
-                <tr key={it.id} className="hover:bg-slate-50">
+              {filteredItems.map((it) => {
+                const rev = reviews[makeReviewKey("PBH", it.id)];
+                const isCorr = rev?.status === "PERLU_KOREKSI" && !rev?.resolvedByPerencanaan;
+                return (
+                <tr key={it.id} className={`transition-colors ${isCorr ? "bg-rose-50/70" : "hover:bg-slate-50"}`}>
                   <td className="p-3.5 text-center font-bold text-slate-500">{it.no}</td>
                   <td className="p-3.5 font-semibold text-slate-600 max-w-[160px] truncate">{it.bidangGroup}</td>
                   <td className="p-3.5 text-center font-mono font-bold text-purple-700">{it.kodeRekening || "-"}</td>
-                  <td className="p-3.5 font-bold text-slate-900">{it.uraianKegiatan}</td>
+                  <td className="p-3.5 font-bold text-slate-900">
+                    <div>{it.uraianKegiatan}</div>
+                    <RkkdRowReviewBadge sourceKey="PBH" itemId={it.id} itemTitle={it.uraianKegiatan} reviews={reviews} />
+                  </td>
                   <td className="p-3.5 text-right font-mono font-black text-slate-900">
                     {it.besarnyaBiaya.toLocaleString("id-ID")}
                   </td>
@@ -703,7 +718,8 @@ export function RkkdBhprdSection() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              );
+              })}
             </tbody>
           </table>
         </div>

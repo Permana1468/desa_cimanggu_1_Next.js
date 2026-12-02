@@ -180,7 +180,7 @@ export function CetakTosDpt({
           </div>
 
           <button onClick={() => window.print()} className="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 px-5 py-2.5 rounded-xl font-black transition-all shadow-sm">
-            <Printer size={18} /> Cetak Lembar TOS
+            <Printer size={18} /> Cetak
           </button>
         </div>
       </div>

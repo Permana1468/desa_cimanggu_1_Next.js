@@ -150,7 +150,7 @@ export function KesraPengangguranTab({ _session }: any) {
             onClick={handlePrintList}
             className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all font-semibold text-xs"
           >
-            <Printer className="w-4 h-4" /> Cetak Rekap
+            <Printer className="w-4 h-4" /> Cetak
           </button>
           <button
             onClick={() => setShowModal(true)}

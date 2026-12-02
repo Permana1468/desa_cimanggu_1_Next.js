@@ -97,7 +97,7 @@ export function PuskesosUhcTab({ session }: any) {
             onClick={handlePrint}
             className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all shadow-xs"
           >
-            <Printer size={15} /> Cetak Rekapitulasi UHC
+            <Printer size={15} /> Cetak
           </button>
         </div>
       </div>

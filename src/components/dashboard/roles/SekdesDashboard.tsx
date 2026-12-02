@@ -2,10 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import { fastNavigateUrl } from "@/lib/fastTabNav";
 import {
     FileText, CheckCircle2, Clock, Users, Banknote,
     RefreshCw, ArrowRight, Archive, QrCode, UserCheck,
-    FileCheck2, Loader2, Sparkles, Database, TrendingUp, BarChart3
+    FileCheck2, Loader2, Sparkles, Database, TrendingUp, BarChart3,
+    Eye, AlertTriangle
 } from "lucide-react";
 import {
     ResponsiveContainer, AreaChart, Area, BarChart, Bar,
@@ -13,6 +17,34 @@ import {
 } from "recharts";
 import { getSekdesCommandCenterData, verifySuratBySekdes } from "@/actions/sekdes";
 import { triggerNotificationRefresh } from "@/hooks/useNotifications";
+import type { RkkdSourceKey } from "@/lib/rkkdStore";
+import {
+    installPerencanaanStorageHook,
+    syncPerencanaanFromCloud,
+} from "@/lib/perencanaanCloudSync";
+import { fetchRkkdReviews } from "@/lib/perencanaanReviewStore";
+import { usePerencanaanReviews } from "../perencanaan/RkkdSekdesReviewBadge";
+
+const SekdesRkkdPreviewTab = dynamic(
+    () => import("../sekdes/SekdesRkkdPreviewTab").then((m) => m.SekdesRkkdPreviewTab),
+    {
+        loading: () => (
+            <div className="p-10 flex flex-col items-center justify-center min-h-[300px] gap-2">
+                <Loader2 className="w-7 h-7 text-blue-600 animate-spin" />
+                <span className="text-xs font-bold text-slate-400">Memuat Preview RKKD...</span>
+            </div>
+        ),
+    }
+);
+
+const TAB_TO_SOURCE: Record<string, RkkdSourceKey> = {
+    "sekdes-rkkd": "ADD",
+    "rkkd-add": "ADD",
+    "rkkd-dd": "DDS",
+    "rkkd-bhprd": "PBH",
+    "rkkd-bankeu": "PBK",
+    "rkkd-banprov": "PBP",
+};
 
 const formatRp = (val: number) =>
     new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(val || 0);
@@ -25,6 +57,12 @@ const formatJuta = (val: number) => {
 };
 
 export function SekdesDashboard({ session }: { session: any }) {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const tabParam = searchParams.get("tab") || "";
+    const activeRkkdSource = TAB_TO_SOURCE[tabParam];
+    const reviews = usePerencanaanReviews();
+
     const [data, setData] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
     const [syncing, setSyncing] = useState(false);
@@ -47,6 +85,9 @@ export function SekdesDashboard({ session }: { session: any }) {
     }, []);
 
     useEffect(() => {
+        installPerencanaanStorageHook();
+        void syncPerencanaanFromCloud();
+        void fetchRkkdReviews();
         loadData(true);
 
         const handleRefresh = () => {
@@ -96,6 +137,16 @@ export function SekdesDashboard({ session }: { session: any }) {
             setVerifyingId(null);
         }
     };
+
+    if (activeRkkdSource) {
+        return (
+            <SekdesRkkdPreviewTab
+                initialSource={activeRkkdSource}
+                sekdesName={session?.user?.name || "Fajar Tri Apriana"}
+                onBack={() => fastNavigateUrl("/dashboard?tab=overview", router)}
+            />
+        );
+    }
 
     if (loading && !data) {
         return (
@@ -409,6 +460,51 @@ export function SekdesDashboard({ session }: { session: any }) {
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            {/* PANEL PREVIEW & VERIFIKASI RKKD (REAL-TIME DARI KAUR PERENCANAAN) */}
+            <div className="bg-white rounded-[2rem] p-6 border border-slate-200/80 shadow-xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                            <Eye size={18} className="text-blue-600" /> Preview, Verifikasi &amp; Koreksi RKKD Perencanaan (Real-Time)
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            Tinjau seluruh inputan RKKD dari Kaur Perencanaan secara real-time, beri tanda verifikasi atau catatan koreksi, dan cetak hasil.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black">
+                            {Object.values(reviews).filter((r) => r.status === "TERVERIFIKASI").length} Terverifikasi
+                        </span>
+                        <span className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black flex items-center gap-1">
+                            <AlertTriangle size={12} />
+                            {Object.values(reviews).filter((r) => r.status === "PERLU_KOREKSI" && !r.resolvedByPerencanaan).length} Koreksi
+                        </span>
+                    </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {[
+                        { slug: "rkkd-add", title: "1. RKKD ADD", desc: "Alokasi Dana Desa" },
+                        { slug: "rkkd-dd", title: "2. RKKD DD", desc: "Dana Desa APBN" },
+                        { slug: "rkkd-bhprd", title: "3. RKKD BHPRD", desc: "Bagi Hasil Pajak" },
+                        { slug: "rkkd-bankeu", title: "4. RKKD BANKEU", desc: "Bantuan Kabupaten" },
+                        { slug: "rkkd-banprov", title: "5. RKKD BANPROV", desc: "Bantuan Provinsi" },
+                    ].map((card) => (
+                        <button
+                            key={card.slug}
+                            type="button"
+                            onClick={() => fastNavigateUrl(`/dashboard?tab=${card.slug}`, router)}
+                            className="p-3.5 rounded-2xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/60 text-left transition-all cursor-pointer group"
+                        >
+                            <div className="text-xs font-black text-slate-900 group-hover:text-blue-700 flex items-center justify-between">
+                                <span>{card.title}</span>
+                                <ArrowRight size={13} className="text-slate-400 group-hover:text-blue-600" />
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">{card.desc}</div>
+                        </button>
+                    ))}
                 </div>
             </div>
 

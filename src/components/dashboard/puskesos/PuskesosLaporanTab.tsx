@@ -125,7 +125,7 @@ export function PuskesosLaporanTab({ session }: { session: any }) {
             onClick={handlePrint}
             className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition-all"
           >
-            <Printer size={16} /> Cetak Laporan / LPJ Resmi
+            <Printer size={16} /> Cetak
           </button>
         </div>
       </div>

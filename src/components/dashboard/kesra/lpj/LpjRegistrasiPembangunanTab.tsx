@@ -81,7 +81,7 @@ export function LpjRegistrasiPembangunanTab({ session }: { session: any }) {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
           >
             <Printer size={16} />
-            <span>Cetak LPJ</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>

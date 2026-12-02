@@ -814,7 +814,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all"
                       >
                         <Printer size={14} />
-                        <span>Cetak Absensi (F4)</span>
+                        <span>Cetak</span>
                       </button>
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -1093,7 +1093,7 @@ export function LpjDaftarHadirPekerjaTab({ session }: { session: any }) {
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20"
               >
                 <Printer size={15} />
-                <span>Cetak Absensi Ber-TTD (F4)</span>
+                <span>Cetak</span>
               </button>
 
               <button

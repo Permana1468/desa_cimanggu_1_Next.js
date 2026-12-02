@@ -242,7 +242,7 @@ export function RwSecurityTab({ session }: { session: any }) {
                                 onClick={handlePrintPatrol}
                                 className="px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-xs"
                             >
-                                <Printer size={15} /> Cetak Jadwal Ronda
+                                <Printer size={15} /> Cetak
                             </button>
                         )}
                         <button

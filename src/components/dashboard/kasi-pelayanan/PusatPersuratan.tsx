@@ -497,7 +497,7 @@ export function PusatPersuratan({ tab }: { session?: any, tab: string }) {
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5"
               >
                 <Printer size={14} />
-                <span>Cetak / Print Langsung</span>
+                <span>Cetak</span>
               </button>
             </div>
           </div>
@@ -1164,7 +1164,7 @@ export function PusatPersuratan({ tab }: { session?: any, tab: string }) {
                     className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-xs font-black rounded-xl shadow flex items-center gap-1.5"
                   >
                     <Printer size={15} />
-                    <span>Cetak Dokumen Sekarang</span>
+                    <span>Cetak</span>
                   </button>
                 </div>
               </div>

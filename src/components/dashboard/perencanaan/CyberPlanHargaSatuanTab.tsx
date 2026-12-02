@@ -235,7 +235,7 @@ export function CyberPlanHargaSatuanTab({ onBack }: { onBack: () => void }) {
             onClick={() => setIsPrinting(true)}
             className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-2xl flex items-center gap-2 text-xs sm:text-sm transition-all"
           >
-            <Printer size={16} /> Cetak / Export
+            <Printer size={16} /> Cetak
           </button>
 
           {data.length > 0 && (

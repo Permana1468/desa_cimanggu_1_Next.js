@@ -473,7 +473,7 @@ export function PosyanduBalitaTab({ session, selectedPosyandu }: { session?: any
                               title="Cetak Kartu Anggota Posyandu Digital"
                             >
                               <QrCode size={14} />
-                              <span>Cetak Kartu</span>
+                              <span>Cetak</span>
                             </button>
                             <button
                               onClick={() => handleDelete(b.id)}
@@ -1427,7 +1427,7 @@ function ModalCetakKartuBalita({ balita, onClose }: { balita: any; onClose: () =
             onClick={handlePrint}
             className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md cursor-pointer active:scale-95"
           >
-            <Printer size={15} /> Cetak Kartu Anggota
+            <Printer size={15} /> Cetak
           </button>
         </div>
 

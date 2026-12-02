@@ -1122,7 +1122,7 @@ export function BukuAgendaTuTab() {
                 className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer size={15} />
-                <span>Cetak Lembar Disposisi</span>
+                <span>Cetak</span>
               </button>
             </div>
           </div>
@@ -1154,7 +1154,7 @@ export function BukuAgendaTuTab() {
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow flex items-center gap-2 cursor-pointer"
               >
                 <Printer size={16} />
-                <span>Cetak Dokumen Sekarang (Print / PDF)</span>
+                <span>Cetak</span>
               </button>
               <button
                 type="button"
@@ -1262,7 +1262,7 @@ export function BukuAgendaTuTab() {
                 className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-xl shadow flex items-center gap-2 cursor-pointer"
               >
                 <Printer size={16} />
-                <span>Cetak Dokumen Sekarang (Print / PDF)</span>
+                <span>Cetak</span>
               </button>
               <button
                 type="button"
@@ -1371,7 +1371,7 @@ export function BukuAgendaTuTab() {
                 className="px-5 py-2.5 bg-cyan-700 hover:bg-cyan-800 text-white font-black text-xs rounded-xl shadow flex items-center gap-2 cursor-pointer"
               >
                 <Printer size={16} />
-                <span>Cetak Dokumen Sekarang (Print / PDF)</span>
+                <span>Cetak</span>
               </button>
               <button
                 type="button"

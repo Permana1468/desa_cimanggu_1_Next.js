@@ -319,7 +319,7 @@ export function UndanganMuslingRw({
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer min-h-[44px]"
               >
                 <Printer size={16} />
-                <span>Cetak Surat Undangan (F4)</span>
+                <span>Cetak</span>
               </button>
             </div>
           )}

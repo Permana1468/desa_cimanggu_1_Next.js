@@ -823,7 +823,7 @@ export function DraftUsulanRw({
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer min-h-[44px]"
           >
             <Printer size={16} />
-            <span>Cetak Form Usulan (F4 Landscape)</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>

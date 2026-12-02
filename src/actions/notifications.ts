@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { detectUserPosyanduUnit, normalizeRwList, getRWsForPosyandu } from "@/lib/posyandu";
 import { resolveEffectiveRole } from "@/lib/roleResolver";
+import { getSourceLabel, getSourceTabSlug, type RkkdReviewMap } from "@/lib/perencanaanReviewStore";
 
 export interface LiveNotification {
   id: string;
@@ -667,6 +668,31 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
     // ==========================================
     if (["KAUR_PERENCANAAN", "KASI_KESEJAHTERAAN", "LPM", "BPD"].includes(role)) {
       try {
+        const safeTenant = String(tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const reviewRow = await prisma.systemSetting.findUnique({
+          where: { id: `perencanaan_review_${safeTenant}` },
+        });
+        const reviews = ((reviewRow?.settings as any)?.reviews || {}) as RkkdReviewMap;
+        for (const rev of Object.values(reviews)) {
+          if (rev.status === "PERLU_KOREKSI" && !rev.resolvedByPerencanaan) {
+            notifications.push({
+              id: `sekdes-koreksi-${rev.sourceKey}-${rev.itemId}-${rev.reviewedAt}`,
+              type: "pengaduan",
+              title: `Koreksi Sekdes (${getSourceLabel(rev.sourceKey)}): ${rev.itemTitle}`,
+              description: `Catatan ${rev.reviewerName || "Sekdes"}: "${rev.note}"`,
+              time: rev.reviewedAt || new Date().toISOString(),
+              read: false,
+              actionUrl: `/dashboard?tab=${getSourceTabSlug(rev.sourceKey)}`,
+              badgeColor: "text-rose-700 bg-rose-50 border-rose-300",
+              priority: "high",
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Notification error perencanaan review:", err);
+      }
+
+      try {
         const musrenbangProposals = await prisma.financeProposal.findMany({
           where: { tenantId, category: "PEMBANGUNAN", status: "PENDING" },
           take: 5,
@@ -849,6 +875,34 @@ export async function getLiveNotifications(): Promise<LiveNotification[]> {
         }
       } catch (err) {
         console.warn("Notification error complaint query:", err);
+      }
+    }
+
+    // Notifikasi khusus SEKDES ketika Kaur Perencanaan menandai koreksi sudah diperbaiki
+    if (role === "SEKDES" || role === "KADES" || role === "ADMIN_DESA") {
+      try {
+        const safeTenant = String(tenantId || "default").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const reviewRow = await prisma.systemSetting.findUnique({
+          where: { id: `perencanaan_review_${safeTenant}` },
+        });
+        const reviews = ((reviewRow?.settings as any)?.reviews || {}) as RkkdReviewMap;
+        for (const rev of Object.values(reviews)) {
+          if (rev.status === "PERLU_KOREKSI" && rev.resolvedByPerencanaan) {
+            notifications.push({
+              id: `sekdes-resolved-${rev.sourceKey}-${rev.itemId}-${rev.resolvedAt || rev.reviewedAt}`,
+              type: "info",
+              title: `Koreksi Diperbaiki (${getSourceLabel(rev.sourceKey)}): ${rev.itemTitle}`,
+              description: `Kaur Perencanaan telah menandai item ini selesai diperbaiki. Silakan cek ulang & verifikasi.`,
+              time: rev.resolvedAt || rev.reviewedAt || new Date().toISOString(),
+              read: false,
+              actionUrl: `/dashboard?tab=${getSourceTabSlug(rev.sourceKey)}`,
+              badgeColor: "text-emerald-700 bg-emerald-50 border-emerald-200",
+              priority: "high",
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Notification error sekdes resolved review:", err);
       }
     }
 

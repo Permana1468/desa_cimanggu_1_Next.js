@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { SafePrintPortal } from "./SafePrintPortal";
+import {
+  usePerencanaanReviews,
+  RkkdSekdesReviewBanner,
+  RkkdRowReviewBadge,
+} from "./RkkdSekdesReviewBadge";
+import { makeReviewKey } from "@/lib/perencanaanReviewStore";
 import { 
   Printer, 
   Plus, 
@@ -92,6 +98,7 @@ export function RkkdAddSection() {
   
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
+  const reviews = usePerencanaanReviews();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
 
@@ -607,10 +614,12 @@ export function RkkdAddSection() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/20 transition-all cursor-pointer min-h-[40px]"
           >
             <Printer size={16} />
-            <span>Cetak Dokumen RKKD ADD (F4 Landscape)</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>
+
+      <RkkdSekdesReviewBanner sourceKey="ADD" />
 
       {/* FRONT VIEW: INTERACTIVE DATA TABLE VS PRINT PREVIEW */}
       {viewMode === "table" ? (
@@ -668,15 +677,20 @@ export function RkkdAddSection() {
                   filteredItems.map((item, idx) => {
                     const total = item.volCount * item.volMultiplier * item.satuanBiaya;
                     const t50 = total / 2;
+                    const rev = reviews[makeReviewKey("ADD", item.id)];
+                    const isCorr = rev?.status === "PERLU_KOREKSI" && !rev?.resolvedByPerencanaan;
                     return (
-                      <tr key={item.id} className="hover:bg-blue-50/40 transition-colors">
+                      <tr key={item.id} className={`transition-colors ${isCorr ? "bg-rose-50/70" : "hover:bg-blue-50/40"}`}>
                         <td className="p-3.5 text-center font-bold text-slate-500">{idx + 1}</td>
                         <td className="p-3.5">
                           <span className="inline-block px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px] border border-slate-200">
                             {item.kategoriGroup}
                           </span>
                         </td>
-                        <td className="p-3.5 font-bold text-slate-900">{item.namaKegiatan}</td>
+                        <td className="p-3.5 font-bold text-slate-900">
+                          <div>{item.namaKegiatan}</div>
+                          <RkkdRowReviewBadge sourceKey="ADD" itemId={item.id} itemTitle={item.namaKegiatan} reviews={reviews} />
+                        </td>
                         <td className="p-3.5 text-center font-mono font-semibold">
                           {item.volCount > 1 ? `${item.volCount} x ` : ""}{item.volMultiplier}
                         </td>

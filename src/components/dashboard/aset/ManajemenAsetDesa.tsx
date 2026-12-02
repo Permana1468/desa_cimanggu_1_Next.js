@@ -265,7 +265,7 @@ export function ManajemenAsetDesa() {
               className="px-4 py-2.5 bg-slate-900 hover:bg-black text-white font-extrabold text-xs rounded-2xl shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <Printer size={15} />
-              <span>Cetak Buku KIB</span>
+              <span>Cetak</span>
             </button>
           </div>
         </div>

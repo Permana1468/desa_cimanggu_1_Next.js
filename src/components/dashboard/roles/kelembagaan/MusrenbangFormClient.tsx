@@ -144,7 +144,7 @@ export default function MusrenbangFormClient({ desaName }: { desaName: string })
             className="flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
           >
             <Printer size={16} />
-            <span>Cetak Rekapan RW {selectedRw}</span>
+            <span>Cetak</span>
           </button>
         </div>
       </div>

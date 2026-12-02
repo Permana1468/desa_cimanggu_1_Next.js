@@ -266,7 +266,7 @@ export function LabelAsetModal({
               ) : (
                 <Printer size={16} />
               )}
-              <span>Cetak Label Stiker Ini</span>
+              <span>Cetak</span>
             </button>
           </div>
         </div>

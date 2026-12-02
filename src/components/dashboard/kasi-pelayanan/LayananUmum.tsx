@@ -276,7 +276,7 @@ export function LayananUmum({ session, tab }: { session: any, tab: string }) {
                 className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-2"
               >
                 <Download size={16} />
-                <span>Cetak / Ekspor Rekap Bulanan</span>
+                <span>Cetak</span>
               </button>
             </div>
           </div>

@@ -57,7 +57,7 @@ export function KesraUhcTab({ session }: any) {
           onClick={handlePrintTable}
           className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all font-semibold text-xs shadow-sm"
         >
-          <Printer className="w-4 h-4" /> Cetak Format Tabel
+          <Printer className="w-4 h-4" /> Cetak
         </button>
       </div>
 

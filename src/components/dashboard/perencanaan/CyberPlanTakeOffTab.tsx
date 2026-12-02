@@ -394,7 +394,7 @@ export function CyberPlanTakeOffTab({
               }}
               className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl text-sm flex items-center gap-2 transition-all shadow-sm"
             >
-              <Printer size={18} /> Cetak TOS PDF Standard
+              <Printer size={18} /> Cetak
             </button>
             {onNavigateToRab && (
               <button
@@ -713,7 +713,7 @@ export function CyberPlanTakeOffTab({
                         onClick={() => setView("print_tos")}
                         className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-sm font-black flex items-center gap-2 transition-all shadow-sm"
                       >
-                        <Printer size={16} /> Cetak TOS PDF
+                        <Printer size={16} /> Cetak
                       </button>
                       {onNavigateToRab && (
                         <button 

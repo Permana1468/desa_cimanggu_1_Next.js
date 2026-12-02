@@ -80,7 +80,7 @@ export function ModalCetakRujukan({ rujukan, onClose, onStatusUpdated }: ModalCe
               onClick={handlePrint}
               className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition-all"
             >
-              <Printer size={15} /> Cetak Lembar Rujukan
+              <Printer size={15} /> Cetak
             </button>
             <button
               onClick={onClose}

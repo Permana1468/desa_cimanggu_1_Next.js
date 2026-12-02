@@ -441,7 +441,7 @@ export function EAbsensiTab({ session }: { session?: any }) {
 </head>
 <body>
   <div class="no-print" style="margin-bottom: 20px; text-align: right;">
-    <button onclick="window.print()" style="padding: 10px 20px; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ Cetak Laporan Presensi</button>
+    <button onclick="window.print()" style="padding: 10px 20px; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">🖨️ Cetak</button>
   </div>
 
   <!-- KOP SURAT RESMI -->
@@ -739,7 +739,7 @@ export function EAbsensiTab({ session }: { session?: any }) {
             title="Cetak Format Laporan Presensi Resmi (Kop Surat & TTD)"
           >
             <Printer size={14} />
-            <span>Cetak Format Laporan</span>
+            <span>Cetak</span>
           </button>
 
           <button

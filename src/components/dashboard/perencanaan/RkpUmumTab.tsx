@@ -576,7 +576,7 @@ export function RkpUmumTab() {
               onClick={() => window.print()}
               className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
             >
-              <Printer size={15} /> Cetak RKP Umum + SDGs (F4 Landscape)
+              <Printer size={15} /> Cetak
             </button>
           </div>
         </div>
