@@ -173,37 +173,60 @@ export function suggestRekeningBelanjaFromText(
     };
   };
 
-  if (bidangNo === "05" || k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT")) {
+  if (bidangNo === "05" || k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT") || k.includes("DESTANA")) {
     return findByCode("5.4.1.01.", "Belanja Tidak Terduga (Bencana, Darurat & Mendesak / BLT)");
   }
+  if (k.includes("PELATIHAN KEPALA DESA") || (k.includes("PELATIHAN") && bidangNo === "04")) {
+    return findByCode("5.2.3.03.", "Belanja Kursus / Pelatihan / Bimbingan Teknis");
+  }
   if (bidangNo === "01") {
-    if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL")) {
-      if (k.includes("KEPALA DESA") || k.includes("KADES")) return findByCode("5.1.3.01.", "Jaminan Sosial Kepala Desa (BPJS)");
-      if (k.includes("BPD")) return findByCode("5.1.4.02.", "Jaminan Sosial Ketenagakerjaan BPD");
-      return findByCode("5.1.3.02.", "Jaminan Sosial Perangkat Desa (BPJS)");
+    if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL") || k.includes("JAMINAN KES")) {
+      if (k.includes("BPD")) return findByCode("5.1.4.02.", "Tunjangan Kinerja / Jaminan Ketenagakerjaan BPD");
+      if (k.includes("KES.") || k.includes("KESEHATAN")) return findByCode("5.1.3.01.", "Jaminan Kesehatan Kepala Desa dan Perangkat Desa (Iuran BPJS Kesehatan)");
+      return findByCode("5.1.3.02.", "Jaminan Ketenagakerjaan Kepala Desa dan Perangkat Desa (JKK, JKM, JHT BPJS TK)");
     }
     if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
       if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.1.99.", "Penerimaan Lain-Lain Kepala Desa yang Sah (THR)");
-      if (k.includes("TUNJANGAN")) return findByCode("5.1.1.02.", "Tunjangan Kepala Desa");
+      if (k.includes("TUNJANGAN") || k.includes("PERANGKAT DESA - KADES")) return findByCode("5.1.1.02.", "Tunjangan Kepala Desa (Tunjangan Jabatan, Kinerja, Kesejahteraan, Purnabakti)");
       return findByCode("5.1.1.01.", "Penghasilan Tetap Kepala Desa");
     }
-    if (k.includes("PERANGKAT") || k.includes("SEKRETARIS") || /\bKASI\b/.test(k) || /\bKAUR\b/.test(k) || k.includes("DUSUN") || /\bKADUS\b/.test(k)) {
+    if (k.includes("PERANGKAT") || k.includes("SEKRETARIS") || k.includes("SEKDES") || /\bKASI\b/.test(k) || /\bKAUR\b/.test(k) || k.includes("DUSUN") || /\bKADUS\b/.test(k)) {
+      if (k.includes("BPD")) {
+        if (k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+        if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.4.99.", "Tunjangan Hari Raya / Penerimaan Lain BPD");
+        return findByCode("5.1.4.01.", "Tunjangan Kedudukan BPD");
+      }
       if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.2.99.", "Penerimaan Lain-Lain Perangkat Desa yang Sah (THR)");
-      if (k.includes("TUNJANGAN")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa");
-      return findByCode("5.1.2.01.", "Penghasilan Tetap Perangkat Desa");
+      if (k.includes("TUNJANGAN")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa (Tunjangan Jabatan, Kinerja, Tambahan Tunjangan)");
+      return findByCode("5.1.2.01.", "Penghasilan Tetap Perangkat Desa (Sekdes, Kaur, Kasi, Kepala Dusun)");
     }
     if (k.includes("BPD")) {
       if (k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
-      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.4.99.", "Tunjangan Kinerja / Penerimaan Lain BPD");
-      return findByCode("5.1.4.01.", "Tunjangan Kedudukan BPD");
+      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.4.99.", "Tunjangan Hari Raya / Penerimaan Lain BPD");
+      return findByCode("5.1.4.01.", "Tunjangan Kedudukan BPD (Ketua, Wakil Ketua, Sekretaris, Ketua Bidang, Anggota BPD)");
     }
     if (/\bRT\b/.test(k) || /\bRW\b/.test(k) || k.includes("RT/RW")) {
-      return findByCode("5.2.5.07.", "Belanja Insentif / Operasional RT / RW");
+      return findByCode("5.2.5.07.", "Belanja Insentif / Operasional RT / RW (Insentif Ketua RT & Ketua RW Kab. Bogor)");
     }
     if (k.includes("ATK")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+    if (k.includes("ALMANAK") || k.includes("KALENDER")) return findByCode("5.2.1.05.", "Belanja Perlengkapan Cetak / Penggandaan");
+    if (k.includes("RAPAT") || k.includes("MUSRENBANG")) return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan dan Minum Rapat)");
+    if (k.includes("PENYUSUNAN RKP") || k.includes("PENYUSUNAN APB")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+    if (k.includes("PAKAIAN") || k.includes("SERAGAM")) return findByCode("5.2.1.09.", "Belanja Pakaian Dinas / Seragam / Atribut");
+    if (k.includes("STAFF") || k.includes("STAF")) return findByCode("5.2.2.02.", "Belanja Jasa Honorarium Pembantu Tugas Umum Desa / Operator Siskeudes / Staf Administrasi Desa");
+    if (k.includes("KEBERSIHAN") || k.includes("SOPIR") || k.includes("PUSKESOS") || k.includes("FASILITATOR") || k.includes("THR PETUGAS")) {
+      return findByCode("5.2.2.05.", "Belanja Jasa Honorarium Petugas Kebersihan / Penjaga Kantor / Keamanan Kantor Desa");
+    }
     if (k.includes("LISTRIK")) return findByCode("5.2.5.01.", "Belanja Jasa Langganan Listrik");
     if (k.includes("INTERNET") || k.includes("INDIHOME") || k.includes("WIFI")) return findByCode("5.2.5.04.", "Belanja Jasa Langganan Telepon / Internet / Paket Data");
-    if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER")) return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
+    if (k.includes("PAJAK KENDARAAN")) return findByCode("5.2.5.06.", "Belanja Jasa Perpanjangan Izin / Pajak Kendaraan Dinas Desa");
+    if (k.includes("PAJAK BUMI") || k.includes("POTENSI PAJAK") || k.includes("PBB")) return findByCode("5.2.5.90.", "Belanja Operasional Perkantoran Lainnya");
+    if (k.includes("PERAWATAN KENDARAAN")) return findByCode("5.2.6.02.", "Belanja Pemeliharaan Kendaraan Bermotor");
+    if (k.includes("PERBAIKAN")) return findByCode("5.2.6.01.", "Belanja Pemeliharaan Mesin dan Peralatan");
+    if (k.includes("SERTIFIKASI TANAH")) return findByCode("5.3.1.02.", "Belanja Modal Pengurusan Sertifikat / Pembuatan Patok Batas Tanah Desa");
+    if (k.includes("KAMERA") || k.includes("DRON") || k.includes("SOUND SYSTEM")) return findByCode("5.3.2.02.", "Belanja Modal Peralatan Elektronik dan Studio");
+    if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("TABLET") || k.includes("SCAN")) return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
+    if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA")) return findByCode("5.3.2.09.", "Belanja Modal Peralatan Olahraga dan Kesenian");
     if (k.includes("GEDUNG") || k.includes("KANTOR") || k.includes("REHAB")) return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
     return findByCode("5.2.5.90.", "Belanja Operasional Perkantoran Lainnya");
   }
@@ -219,16 +242,43 @@ export function suggestRekeningBelanjaFromText(
   if (k.includes("JALAN") || k.includes("JALING") || k.includes("HOTMIX") || k.includes("BETON") || k.includes("ASPAL") || k.includes("RABAT") || kodeKegiatan === "02.03.10" || kodeKegiatan === "02.03.11") {
     return findByCode("5.3.5.03.", "Belanja Modal Jalan / Prasarana Jalan - Bahan Baku/Material");
   }
-  if (k.includes("GEDUNG") || k.includes("POSYANDU") && (k.includes("BANGUN") || k.includes("REHAB")) || k.includes("MCK") || k.includes("RUTILAHU") || k.includes("RTLH") || k.includes("MADRASAH") && (k.includes("BANGUN") || k.includes("REHAB"))) {
+  if (k.includes("TENSI") || k.includes("GULA DARAH") || k.includes("TIMBANGAN") || k.includes("ALAT UNTUK BIDES")) {
+    return findByCode("5.3.2.06.", "Belanja Modal Peralatan Alat Ukur / Alat Kesehatan");
+  }
+  if (k.includes("GEDUNG") || (k.includes("POSYANDU") && (k.includes("BANGUN") || k.includes("REHAB"))) || k.includes("MCK") || (k.includes("MADRASAH") && (k.includes("BANGUN") || k.includes("REHAB")))) {
     return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan dan Taman - Bahan Baku/Material");
   }
-  if (k.includes("INSENTIF") || k.includes("KADER") || k.includes("KPM") || k.includes("GURU NGAJI") || k.includes("LINMAS")) {
+  if (k.includes("RTLH") || k.includes("RUTILAHU")) {
+    return findByCode("5.2.7.03.", "Belanja Bantuan Bangunan / Rehab Rumah (Material RTLH) yang Diserahkan kepada Masyarakat");
+  }
+  if (k.includes("SARJANA") || k.includes("BEASISWA")) {
+    return findByCode("5.2.7.05.", "Belanja Beasiswa / Bantuan Pendidikan Siswa Miskin / Berprestasi");
+  }
+  if (k.includes("KETAHANAN PANGAN")) {
+    return findByCode("5.2.7.04.", "Belanja Bantuan Bibit Tanaman / Hewan Ternak / Ikan yang Diserahkan kepada Masyarakat");
+  }
+  if (k.includes("GERAKAN PANGAN MURAH") || k.includes("GPM")) {
+    return findByCode("5.2.7.01.", "Belanja Bahan Perlengkapan yang Diserahkan kepada Masyarakat");
+  }
+  if (k.includes("DATA DIGITAL")) {
+    return findByCode("5.2.5.04.", "Belanja Jasa Langganan Telepon / Internet / Paket Data / Hosting Website Desa");
+  }
+  if (k.includes("SAMPAH")) {
+    return findByCode("5.2.2.05.", "Belanja Jasa Honorarium Petugas Kebersihan / Penjaga Kantor / Keamanan Kantor Desa");
+  }
+  if (k.includes("BPJS")) {
     return findByCode("5.2.2.03.", "Belanja Jasa Honorarium / Insentif Pelayanan Masyarakat");
   }
-  if (k.includes("STUNTING") || k.includes("PMT") || k.includes("MAKAN")) {
+  if (k.includes("TBC") || k.includes("SIAGA")) {
+    return findByCode("5.2.1.10.", "Belanja Obat-obatan / Bahan Medis Habis Pakai");
+  }
+  if (k.includes("PHBI") || k.includes("PHBN") || k.includes("PHJB") || k.includes("PENGAJIAN") || k.includes("STUNTING") || k.includes("PMT") || k.includes("MAKAN")) {
     return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan dan Minum)");
   }
-  if (k.includes("PELATIHAN") || k.includes("BIMTEK") || k.includes("PENYULUHAN")) {
+  if (k.includes("INSENTIF") || k.includes("KADER") || k.includes("KPM") || k.includes("GURU NGAJI") || k.includes("LINMAS") || k.includes("KARANG TARUNA") || k.includes("LPM") || k.includes("PKK") || k.includes("DASA WISMA") || k.includes("OPERASIONAL POSYANDU")) {
+    return findByCode("5.2.2.03.", "Belanja Jasa Honorarium / Insentif Pelayanan Masyarakat");
+  }
+  if (k.includes("PEMBERDAYAAN") || k.includes("PELATIHAN") || k.includes("BIMTEK") || k.includes("PENYULUHAN")) {
     return findByCode("5.2.2.04.", "Belanja Jasa Honorarium Ahli / Profesi / Konsultan / Narasumber");
   }
   if (k.includes("PENGADAAN") || k.includes("SARANA")) {
@@ -339,10 +389,40 @@ export function classifyRkkdToSiskeudes(
     );
   }
 
+  // 04. Pelatihan Kepala Desa & Kapasitas Aparatur (prioritaskan sebelum cek KEPALA DESA agar Pelatihan Kades tidak masuk Siltap!)
+  if (k.includes("PELATIHAN KEPALA DESA") || k.includes("KAPASITAS") || k.includes("BIMTEK") || k.includes("PELATIHAN LKD")) {
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      k.includes("PELATIHAN LKD") ? "04.04" : "04.03",
+      k.includes("PELATIHAN LKD")
+        ? "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga"
+        : "Sub Bidang Peningkatan Kapasitas Aparatur Desa",
+      k.includes("PELATIHAN LKD") ? "04.04.03" : "04.03.01",
+      k.includes("PELATIHAN LKD")
+        ? "Pelatihan / Penguatan Lembaga Kemasyarakatan Desa (LKD)"
+        : "Peningkatan Kapasitas Kepala Desa, Perangkat Desa dan BPD",
+      "Meningkatkan Kapasitas SDM Desa",
+      "1 Bulan"
+    );
+  }
+  if (k.includes("PEMBERDAYAAN KEMASYARAKATAN")) {
+    return buildResult(
+      "04",
+      "BIDANG PEMBERDAYAAN MASYARAKAT",
+      "04.04",
+      "Sub Bidang Pemberdayaan Perempuan, Perlindungan Anak dan Keluarga",
+      "04.04.02",
+      "Peningkatan Kapasitas dan Pemberdayaan Masyarakat Desa",
+      "Meningkatkan Kemandirian Masyarakat Desa",
+      "1 Tahun"
+    );
+  }
+
   // 01. BIDANG PENYELENGGARAAN PEMERINTAHAN DESA
   if (
-    k.includes("BPJS") ||
-    k.includes("JAMINAN SOSIAL")
+    sumberDana !== "PBK" &&
+    (k.includes("BPJS") || k.includes("JAMINAN SOSIAL") || k.includes("JAMINAN KES"))
   ) {
     const isBpd = k.includes("BPD");
     return buildResult(
@@ -355,6 +435,18 @@ export function classifyRkkdToSiskeudes(
         ? "Penyediaan Operasional BPD"
         : "Penyediaan Jaminan Sosial bagi Kepala Desa dan Perangkat Desa",
       "Jaminan Sosial Aparatur Desa",
+      "12 Bulan"
+    );
+  }
+  if (sumberDana === "PBK" && k.includes("BPJS")) {
+    return buildResult(
+      "02",
+      "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
+      "02.02",
+      "Sub Bidang Kesehatan",
+      "02.02.03",
+      "Penyelenggaraan Desa Siaga Kesehatan & Jaminan Sosial Pekerja Rentan",
+      "Melindungi Kesehatan & Ketenagakerjaan Masyarakat",
       "12 Bulan"
     );
   }
@@ -373,12 +465,25 @@ export function classifyRkkdToSiskeudes(
   if (
     k.includes("PERANGKAT") ||
     k.includes("SEKRETARIS") ||
+    k.includes("SEKDES") ||
     /\bKASI\b/.test(k) ||
     /\bKAUR\b/.test(k) ||
     k.includes("KEPALA DUSUN") ||
     /\bKADUS\b/.test(k) ||
     k.includes("SILTAP")
   ) {
+    if (k.includes("BPD")) {
+      return buildResult(
+        "01",
+        "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+        "01.01",
+        "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+        "01.01.05",
+        "Penyediaan Tunjangan BPD",
+        "Meningkatkan Kinerja BPD",
+        "12 Bulan"
+      );
+    }
     return buildResult(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
@@ -415,7 +520,7 @@ export function classifyRkkdToSiskeudes(
       "12 Bulan"
     );
   }
-  if (k.includes("OPERASIONAL PEMERINTAH") || k.includes("OPERASIONAL PEMDES")) {
+  if (k.includes("OPERASIONAL PEMERINTAH") || k.includes("OPERASIONAL PEMDES") || k.includes("THR PETUGAS") || k.includes("HONOR KEBERSIHAN") || k.includes("HONOR SOPIR") || k.includes("HONOR PETUGAS") || k.includes("HONORARIUM STAFF") || k.includes("PAKAIAN DINAS") || k.includes("ALMANAK") || k.includes("KALENDER")) {
     return buildResult(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
@@ -434,18 +539,29 @@ export function classifyRkkdToSiskeudes(
     k.includes("KEBERSIHAN") ||
     k.includes("SOPIR") ||
     k.includes("PERAWATAN KENDARAAN") ||
+    k.includes("PAJAK KENDARAAN") ||
     k.includes("KANTOR DESA") ||
+    k.includes("MEJA RAPAT") ||
+    k.includes("SOUND SYSTEM") ||
+    k.includes("TABLET") ||
+    k.includes("LAPTOP") ||
+    k.includes("PRINTER") ||
     k.includes("SARANA PRASARANA PEMERINTAH")
   ) {
     const isRehab = k.includes("REHAB") || k.includes("PEMBANGUNAN");
-    const isPeralatan = k.includes("ATK") || k.includes("KOMPUTER") || k.includes("LISTRIK") || k.includes("INTERNET");
+    const isPeralatan = k.includes("ATK") || k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("TABLET") || k.includes("LISTRIK") || k.includes("INTERNET");
+    const isOperasional = k.includes("ATK") || k.includes("LISTRIK") || k.includes("INTERNET") || k.includes("PAJAK KENDARAAN");
     return buildResult(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      "01.02",
-      "Penyediaan Sarana Prasarana Pemerintahan Desa",
-      isRehab ? "01.02.03" : isPeralatan ? "01.02.01" : "01.02.02",
-      "Penyediaan / Pemeliharaan Sarana Prasarana Kantor Desa",
+      isOperasional ? "01.01" : "01.02",
+      isOperasional
+        ? "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa"
+        : "Penyediaan Sarana Prasarana Pemerintahan Desa",
+      isOperasional ? "01.01.04" : isRehab ? "01.02.03" : isPeralatan ? "01.02.01" : "01.02.02",
+      isOperasional
+        ? "Penyediaan Operasional Pemerintah Desa"
+        : "Penyediaan / Pemeliharaan Sarana Prasarana Kantor Desa",
       "Mendukung Sarana dan Prasarana Kantor Desa",
       "12 Bulan"
     );
@@ -480,14 +596,14 @@ export function classifyRkkdToSiskeudes(
       "1 Tahun"
     );
   }
-  if (k.includes("PERTANAHAN") || k.includes("TANAH KAS") || k.includes("PBB")) {
+  if (k.includes("PERTANAHAN") || k.includes("TANAH KAS") || k.includes("SERTIFIKASI TANAH") || k.includes("PAJAK BUMI") || k.includes("POTENSI PAJAK") || k.includes("PBB")) {
     return buildResult(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
       "01.05",
       "Sub Bidang Pertanahan",
-      "01.05.01",
-      "Administrasi PBB & Sertifikasi Tanah Kas Desa",
+      k.includes("SERTIFIKASI") ? "01.05.01" : "01.05.06",
+      k.includes("SERTIFIKASI") ? "Sertifikasi Tanah Kas Desa" : "Administrasi Pajak Bumi dan Bangunan (PBB)",
       "Tertib Administrasi Pertanahan Desa",
       "12 Bulan"
     );
@@ -506,7 +622,7 @@ export function classifyRkkdToSiskeudes(
       "12 Bulan"
     );
   }
-  if (k.includes("GURU NGAJI") || k.includes("PENGAJIAN") || k.includes("KEAGAMAAN") || k.includes("FESTIVAL") || k.includes("KESENIAN") || k.includes("PHBI") || k.includes("MAULID") || k.includes("PHBN") || k.includes("HUT RI") || k.includes("ISRA") || k.includes("MTQ")) {
+  if (k.includes("GURU NGAJI") || k.includes("PENGAJIAN") || k.includes("KEAGAMAAN") || k.includes("FESTIVAL") || k.includes("KESENIAN") || k.includes("PHBI") || k.includes("MAULID") || k.includes("PHBN") || k.includes("PHJB") || k.includes("BOGOR") || k.includes("HUT RI") || k.includes("ISRA") || k.includes("MTQ")) {
     return buildResult(
       "03",
       "BIDANG PEMBINAAN KEMASYARAKATAN",
@@ -631,9 +747,9 @@ export function classifyRkkdToSiskeudes(
       "12 Bulan"
     );
   }
-  if (k.includes("POSYANDU") || k.includes("PMT") || k.includes("BUMIL") || k.includes("STUNTING") || k.includes("KPM") || k.includes("KESEHATAN") || k.includes("TBC") || k.includes("SIAGA") || k.includes("DASA WISMA") || k.includes("POLINDES")) {
-    const isBuild = k.includes("BANGUN") || k.includes("REHAB");
-    const kegCode = isBuild ? "02.02.09" : k.includes("STUNTING") || k.includes("PENYULUHAN") ? "02.02.03" : k.includes("POLINDES") || k.includes("PKD") ? "02.02.01" : "02.02.02";
+  if (k.includes("POSYANDU") || k.includes("PMT") || k.includes("BUMIL") || k.includes("STUNTING") || k.includes("KPM") || k.includes("KESEHATAN") || k.includes("TBC") || k.includes("SIAGA") || k.includes("DASA WISMA") || k.includes("POLINDES") || k.includes("BIDES") || k.includes("TENSI") || k.includes("TIMBANGAN")) {
+    const isBuildOrAlkes = k.includes("BANGUN") || k.includes("REHAB") || k.includes("TENSI") || k.includes("TIMBANGAN") || k.includes("GULA DARAH") || k.includes("ALAT UNTUK BIDES");
+    const kegCode = isBuildOrAlkes ? "02.02.09" : k.includes("STUNTING") || k.includes("PENYULUHAN") || k.includes("TBC") ? "02.02.03" : k.includes("POLINDES") || k.includes("PKD") ? "02.02.01" : "02.02.02";
     return buildResult(
       "02",
       "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
@@ -782,15 +898,31 @@ function buildSeededSource(
 export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
   return {
     ADD: buildSeededSource("ADD", [
-      { id: "add-siltap-kades", kegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa", anggaran: 57000000, volume: "1 OB" },
-      { id: "add-siltap-perangkat", kegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa", anggaran: 374700000, volume: "11 OB" },
-      { id: "add-ops-pemdes", kegiatan: "Penyediaan Operasional Pemerintah Desa", anggaran: 12000000, volume: "1 Paket" },
-      { id: "add-bpd-tunjangan", kegiatan: "Penyediaan Tunjangan BPD", anggaran: 92400000, volume: "9 OB" },
-      { id: "add-bpd-ops", kegiatan: "Penyediaan Operasional BPD", anggaran: 18000000, volume: "1 Paket" },
-      { id: "add-insentif-rtrw", kegiatan: "Penyediaan Insentif/Operasional RT/RW", anggaran: 295200000, volume: "41 OB" },
-      { id: "add-posyandu", kegiatan: "Penyelenggaraan Posyandu (Insentif Posyandu ADD)", anggaran: 21000000, volume: "7 Paket" },
-      { id: "add-guru-ngaji", kegiatan: "Penyuluhan dan Pendampingan Keagamaan (Insentif Guru Ngaji)", anggaran: 60000000, volume: "25 OB" },
-      { id: "add-linmas", kegiatan: "Penyediaan Insentif/Operasional Linmas Desa", anggaran: 36000000, volume: "10 OB" },
+      { id: "add-1", kegiatan: "KEPALA DESA", anggaran: 57000000, volume: "1 OB" },
+      { id: "add-2", kegiatan: "SEKRETARIS DESA", anggaran: 45000000, volume: "1 OB" },
+      { id: "add-3", kegiatan: "KASI PELAYANAN", anggaran: 36000000, volume: "1 OB" },
+      { id: "add-4", kegiatan: "KASI PEMERINTAHAN", anggaran: 36000000, volume: "1 OB" },
+      { id: "add-5", kegiatan: "KASI KESEJAHTERAAN", anggaran: 36000000, volume: "1 OB" },
+      { id: "add-6", kegiatan: "KAUR PERENCANAAN", anggaran: 34200000, volume: "1 OB" },
+      { id: "add-7", kegiatan: "KAUR KEUANGAN", anggaran: 34200000, volume: "1 OB" },
+      { id: "add-8", kegiatan: "KAUR TU & UMUM", anggaran: 34200000, volume: "1 OB" },
+      { id: "add-9", kegiatan: "KEPALA DUSUN I", anggaran: 24300000, volume: "1 OB" },
+      { id: "add-10", kegiatan: "KEPALA DUSUN II", anggaran: 24300000, volume: "1 OB" },
+      { id: "add-11", kegiatan: "KEPALA DUSUN III", anggaran: 24300000, volume: "1 OB" },
+      { id: "add-12", kegiatan: "KEPALA DUSUN IV", anggaran: 24300000, volume: "1 OB" },
+      { id: "add-13", kegiatan: "OPERASIONAL PEMDES", anggaran: 500000, volume: "1 Paket" },
+      { id: "add-24", kegiatan: "JAMINAN KES. KEPALA DESA", anggaran: 2477664, volume: "1 OB" },
+      { id: "add-25", kegiatan: "JAMINAN KES. PERANGKAT", anggaran: 27254304, volume: "1 OB" },
+      { id: "add-14", kegiatan: "KETUA BPD", anggaran: 12600000, volume: "1 OB" },
+      { id: "add-15", kegiatan: "WAKIL KETUA BPD", anggaran: 11400000, volume: "1 OB" },
+      { id: "add-16", kegiatan: "SEKRETARIS BPD", anggaran: 10800000, volume: "1 OB" },
+      { id: "add-17", kegiatan: "ANGGOTA BPD", anggaran: 57600000, volume: "6 OB" },
+      { id: "add-18", kegiatan: "OPERASIONAL BPD", anggaran: 1500000, volume: "1 Paket" },
+      { id: "add-19", kegiatan: "RT", anggaran: 230400000, volume: "32 OB" },
+      { id: "add-20", kegiatan: "RW", anggaran: 64800000, volume: "9 OB" },
+      { id: "add-21", kegiatan: "OPERASIONAL POSYANDU", anggaran: 21000000, volume: "7 Paket" },
+      { id: "add-22", kegiatan: "INSENTIF GURU NGAJI", anggaran: 60000000, volume: "25 OB" },
+      { id: "add-23", kegiatan: "INTENSIF LINMAS DESA", anggaran: 36000000, volume: "10 OB" },
     ]),
     DDS: buildSeededSource("DDS", [
       { id: "dd-1", kegiatan: "PMT BALITA", anggaran: 28140000, volume: "7 Pos" },
@@ -817,46 +949,54 @@ export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
       { id: "dd-22", kegiatan: "PENINGKATAN KAPASITAS DESTANA", anggaran: 10000000, volume: "1 Paket" },
     ]),
     PBH: buildSeededSource("PBH", [
-      { id: "bh-1", kegiatan: "TUNJANGAN KINERJA KEPALA DESA", anggaran: 12000000, volume: "1 OB" },
-      { id: "bh-2", kegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", anggaran: 5000000, volume: "1 OB" },
-      { id: "bh-3", kegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", anggaran: 36000000, volume: "6 OB" },
-      { id: "bh-4", kegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", anggaran: 17600000, volume: "6 OB" },
-      { id: "bh-5", kegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", anggaran: 19169280, volume: "8 OB" },
-      { id: "bh-5b", kegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", anggaran: 1166400, volume: "1 OB" },
-      { id: "bh-6", kegiatan: "ATK", anggaran: 18483619, volume: "1 Paket" },
-      { id: "bh-7", kegiatan: "Langganan Listrik Kantor Desa", anggaran: 2436000, volume: "1 OB" },
-      { id: "bh-8", kegiatan: "Langganan Jaringan Internet (INDIHOME)", anggaran: 5220000, volume: "1 OB" },
-      { id: "bh-9", kegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 Org x 12 bln)", anggaran: 19200000, volume: "2 OB" },
-      { id: "bh-10", kegiatan: "HONOR SOPIR SIAGA DESA", anggaran: 10200000, volume: "1 OB" },
-      { id: "bh-10b", kegiatan: "PAKAIAN DINAS PEMDES", anggaran: 5000000, volume: "1 Paket" },
-      { id: "bh-10c", kegiatan: "PENGADAAN ALMANAK/KALENDER 2025", anggaran: 7000000, volume: "1 Paket" },
-      { id: "bh-10d", kegiatan: "HONOR PETUGAS PUSKESOS (2 org x 12x 300.000)", anggaran: 7200000, volume: "2 OB" },
+      { id: "bh-1", kegiatan: "TUNJANGAN KINERJA KEPALA DESA", anggaran: 18000000, volume: "1 OB" },
+      { id: "bh-2", kegiatan: "TUNJANGAN HARI RAYA KEPALA DESA", anggaran: 7500000, volume: "1 Paket" },
+      { id: "bh-3", kegiatan: "TUNJANGAN KINERJA PERANGKAT DESA", anggaran: 55200000, volume: "6 OB" },
+      { id: "bh-4", kegiatan: "TUNJANGAN HARI RAYA PERANGKAT DESA", anggaran: 26000000, volume: "6 OB" },
+      { id: "bh-5", kegiatan: "IURAN BPJS KETENAGA KERJAAN PERANGKAT DESA", anggaran: 19169280, volume: "1 OB" },
+      { id: "bh-5b", kegiatan: "IURAN BPJS KETENAGA KERJAAN BPD", anggaran: 13478400, volume: "1 OB" },
+      { id: "bh-6", kegiatan: "ATK", anggaran: 19126609, volume: "1 Paket" },
+      { id: "bh-7", kegiatan: "LANGGANAN LISTRIK KANTOR DESA", anggaran: 2436000, volume: "1 OB" },
+      { id: "bh-8", kegiatan: "LANGGANAN JARINGAN INTERNET (INDIHOME)", anggaran: 5220000, volume: "1 OB" },
+      { id: "bh-9", kegiatan: "HONOR KEBERSIHAN KANTOR DESA (2 ORG X 12 BLN)", anggaran: 24000000, volume: "2 OB" },
+      { id: "bh-10", kegiatan: "HONOR SOPIR SIAGA DESA", anggaran: 12000000, volume: "1 OB" },
+      { id: "bh-10b", kegiatan: "PAKAIAN DINAS PEMDES", anggaran: 7500000, volume: "1 Paket" },
+      { id: "bh-10c", kegiatan: "PENGADAAN ALMANAK/KALENDER 2025", anggaran: 9000000, volume: "1 Paket" },
+      { id: "bh-10d", kegiatan: "HONOR PETUGAS PUSKESOS (2 ORG X 12 X 300.000)", anggaran: 7200000, volume: "2 OB" },
       { id: "bh-10e", kegiatan: "HONOR PETUGAS FASILITATOR", anggaran: 4800000, volume: "1 OB" },
-      { id: "bh-10f", kegiatan: "HONORARIUM STAFF (KAUR KEUANGAN)", anggaran: 18000000, volume: "1 OB" },
-      { id: "bh-11", kegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", anggaran: 4320000, volume: "3 Unit" },
-      { id: "bh-12", kegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", anggaran: 8000000, volume: "2 Unit" },
-      { id: "bh-13", kegiatan: "Rapat Evaluasi Perkembangan Desa (3 Keg.)", anggaran: 7500000, volume: "1 Paket" },
-      { id: "bh-13b", kegiatan: "MUSRENBANGDES (1 Keg.)", anggaran: 5000000, volume: "1 Paket" },
+      { id: "bh-10f", kegiatan: "HONORARIUM STAFF", anggaran: 21000000, volume: "1 OB" },
+      { id: "bh-11", kegiatan: "PERAWATAN KENDARAAN RODA DUA (3 UNIT)", anggaran: 6000000, volume: "3 Unit" },
+      { id: "bh-12", kegiatan: "PERAWATAN KENDARAAN RODA EMPAT (2 UNIT)", anggaran: 9000000, volume: "2 Unit" },
+      { id: "bh-13", kegiatan: "RAPAT EVALUASI PERKEMBANGAN DESA (3 KEG.)", anggaran: 9000000, volume: "1 Paket" },
+      { id: "bh-13b", kegiatan: "MUSRENBANGDES (1 KEG.)", anggaran: 6000000, volume: "1 Paket" },
       { id: "bh-13c", kegiatan: "PENGADAAN SARANA OLAHRAGA (TENIS MEJA)", anggaran: 6000000, volume: "1 Paket" },
+      { id: "bh-13m", kegiatan: "PERBAIKAN MEJA RAPAT DAN VATAKA", anggaran: 4500000, volume: "1 Paket" },
+      { id: "bh-13n", kegiatan: "PERBAIKAN SOUND SYSTEM", anggaran: 3500000, volume: "1 Paket" },
+      { id: "bh-13o", kegiatan: "SERTIFIKASI TANAH KAS DESA (7 POSYANDU)", anggaran: 7000000, volume: "1 Paket" },
       { id: "bh-13d", kegiatan: "THR BPD", anggaran: 4500000, volume: "1 Paket" },
-      { id: "bh-13e", kegiatan: "PENYUSUNAN RKP DESA", anggaran: 2500000, volume: "1 Paket" },
-      { id: "bh-13f", kegiatan: "PENYUSUNAN APBDESA", anggaran: 2500000, volume: "1 Paket" },
-      { id: "bh-13g", kegiatan: "Rapat Laporan akhir Tahun Desa (1 Keg.)", anggaran: 5000000, volume: "1 Paket" },
-      { id: "bh-13h", kegiatan: "PENGADAAN LAPTOP KANTOR DESA", anggaran: 39420000, volume: "1 Paket" },
-      { id: "bh-13i", kegiatan: "PENGADAAN PRINTER", anggaran: 5500000, volume: "1 Paket" },
-      { id: "bh-13j", kegiatan: "PENDATAAN POTENSI PAJAK", anggaran: 2000000, volume: "1 Paket" },
+      { id: "bh-13p", kegiatan: "THR PETUGAS (JALENG, BM, ACENG DAN EPUL)", anggaran: 4750000, volume: "1 Paket" },
+      { id: "bh-13e", kegiatan: "PENYUSUNAN RKP DESA", anggaran: 3500000, volume: "1 Paket" },
+      { id: "bh-13f", kegiatan: "PENYUSUNAN APBDESA", anggaran: 3500000, volume: "1 Paket" },
+      { id: "bh-13g", kegiatan: "RAPAT LAPORAN AKHIR TAHUN DESA (1 KEG.)", anggaran: 6000000, volume: "1 Paket" },
+      { id: "bh-13h", kegiatan: "PENGADAAN TABLET, KAMERA, DRON DAN ALAT SCAN DESA", anggaran: 25800000, volume: "1 Paket" },
+      { id: "bh-13i", kegiatan: "PENGADAAN PRINTER", anggaran: 12000000, volume: "1 Paket" },
+      { id: "bh-13j", kegiatan: "PENDATAAN POTENSI PAJAK", anggaran: 3000000, volume: "1 Paket" },
       { id: "bh-13k", kegiatan: "PAJAK KENDARAAN BERMOTOR", anggaran: 2154000, volume: "1 Paket" },
       { id: "bh-13l", kegiatan: "PAJAK BUMI DAN BANGUNAN", anggaran: 199000, volume: "1 Paket" },
-      { id: "bh-21", kegiatan: "DASA WISMA", anggaran: 3600000, volume: "1 Paket" },
-      { id: "bh-14", kegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", anggaran: 17520000, volume: "1 Paket" },
-      { id: "bh-15", kegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", anggaran: 13395000, volume: "1 Paket" },
-      { id: "bh-16", kegiatan: "PHBI/MAULID NABI", anggaran: 12000000, volume: "1 Paket" },
+      { id: "bh-21", kegiatan: "PENGADAAN ALAT TENSI DARAH (7 POSYANDU)", anggaran: 7000000, volume: "1 Paket" },
+      { id: "bh-21b", kegiatan: "PENGADAAN ALAT CEK GULA DARAH (7 POSYANDU)", anggaran: 7000000, volume: "1 Paket" },
+      { id: "bh-21c", kegiatan: "TIMBANGAN BAYI DIGITAL (7 POSYANDU)", anggaran: 8400000, volume: "1 Paket" },
+      { id: "bh-21d", kegiatan: "TIMBANGAN BB DEWASA (7 POSYANDU)", anggaran: 10500000, volume: "1 Paket" },
+      { id: "bh-21e", kegiatan: "ALAT UNTUK BIDES (TERMOGUN, TENSI MANUAL, DEKTSI JANTUNG)", anggaran: 1500000, volume: "1 Paket" },
+      { id: "bh-14", kegiatan: "PENGAJIAN RUTIN KAUM IBU (11 BULAN)", anggaran: 19250000, volume: "1 Paket" },
+      { id: "bh-15", kegiatan: "PENGAJIAN RUTIN KAUM BAPAK (11 BULAN)", anggaran: 13145000, volume: "1 Paket" },
+      { id: "bh-16", kegiatan: "PHBI/MAULID NABI", anggaran: 25000000, volume: "1 Paket" },
       { id: "bh-17", kegiatan: "PHBN/HUT RI", anggaran: 25000000, volume: "1 Paket" },
-      { id: "bh-17b", kegiatan: "PHJB/HUT BOGOR", anggaran: 4000000, volume: "1 Paket" },
+      { id: "bh-17b", kegiatan: "PHJB/HUT BOGOR", anggaran: 5000000, volume: "1 Paket" },
       { id: "bh-18", kegiatan: "KARANG TARUNA", anggaran: 3000000, volume: "1 Paket" },
-      { id: "bh-19", kegiatan: "LPM", anggaran: 28200000, volume: "14 OB" },
-      { id: "bh-20", kegiatan: "INSENTIF PKK", anggaran: 45840000, volume: "19 OB" },
-      { id: "bh-22", kegiatan: "Pelatihan Kepala Desa", anggaran: 10000000, volume: "1 Kali" },
+      { id: "bh-19", kegiatan: "LPM", anggaran: 30600000, volume: "1 Paket" },
+      { id: "bh-20", kegiatan: "INSENTIF PKK", anggaran: 47040000, volume: "1 Paket" },
+      { id: "bh-22", kegiatan: "PELATIHAN KEPALA DESA", anggaran: 10000000, volume: "1 Kali" },
     ]),
     PBK: buildSeededSource("PBK", [
       { id: "bk-1", kegiatan: "BETONISASI JALAN DESA DAN PELENGKAP (TPT)", lokasi: "003/007", anggaran: 222984000, volume: "170 Meter" },
@@ -872,11 +1012,27 @@ export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
       { id: "bk-11", kegiatan: "GERAKAN PANGAN MURAH (GPM)", anggaran: 22416000, volume: "3 Kegiatan" },
     ]),
     PBP: buildSeededSource("PBP", [
-      { id: "bp-1", kegiatan: "REHABILITASI GEDUNG & RUANG PELAYANAN PUBLIK DESA", anggaran: 60000000, volume: "1 Paket" },
-      { id: "bp-2", kegiatan: "PEMBANGUNAN SARANA PRASARANA POSYANDU & KESEHATAN DESA", lokasi: "RT 02/RW 04", anggaran: 35000000, volume: "1 Unit" },
-      { id: "bp-3", kegiatan: "BIAYA OPERASIONAL POSYANDU SE-DESA (BANTUAN PROVINSI JABAR)", anggaran: 17500000, volume: "7 Pos" },
-      { id: "bp-4", kegiatan: "OPERASIONAL TP-PKK DESA BANTUAN PROVINSI", anggaran: 7500000, volume: "1 Thn" },
-      { id: "bp-5", kegiatan: "DUKUNGAN DESA DIGITAL & APARATUR DESA PROVINSI", anggaran: 10000000, volume: "1 Paket" },
+      { id: "bp-1", kegiatan: "PERANGKAT DESA - KADES (HERNAWAN M. SODIK)", anggaran: 22000000, volume: "1 Orang x 11 Bulan" },
+      { id: "bp-2", kegiatan: "PERANGKAT DESA - SEKDES (FAJAR TRI APRIANA)", anggaran: 2200000, volume: "1 Orang x 11 Bulan" },
+      { id: "bp-3", kegiatan: "PERANGKAT DESA - KAUR KEUANGAN (ENJEN NURDIN)", anggaran: 1350000, volume: "1 Orang x 9 Bulan" },
+      { id: "bp-4", kegiatan: "PERANGKAT DESA - KAUR TU (IYAN SURYANI)", anggaran: 1350000, volume: "1 Orang x 9 Bulan" },
+      { id: "bp-5", kegiatan: "PERANGKAT DESA - KAUR PERENCANAAN (MUHAMAD ALDIANSYAH)", anggaran: 1350000, volume: "1 Orang x 9 Bulan" },
+      { id: "bp-6", kegiatan: "PERANGKAT DESA - KASI PEMERINTAHAN (ANGGA HARJADIPURA)", anggaran: 1050000, volume: "1 Orang x 7 Bulan" },
+      { id: "bp-7", kegiatan: "PERANGKAT DESA - KASI KESEJAHTERAAN (ABDUL AZIZ)", anggaran: 1050000, volume: "1 Orang x 7 Bulan" },
+      { id: "bp-8", kegiatan: "PERANGKAT DESA - KASI PELAYANAN (NURJANAH)", anggaran: 1050000, volume: "1 Orang x 7 Bulan" },
+      { id: "bp-9", kegiatan: "PERANGKAT DESA - KADUS I (SUHENDRI)", anggaran: 900000, volume: "1 Orang x 6 Bulan" },
+      { id: "bp-10", kegiatan: "PERANGKAT DESA - KADUS II (HASANUDIN)", anggaran: 900000, volume: "1 Orang x 6 Bulan" },
+      { id: "bp-11", kegiatan: "PERANGKAT DESA - KADUS III (DERIS SETIAWAN)", anggaran: 900000, volume: "1 Orang x 6 Bulan" },
+      { id: "bp-12", kegiatan: "PERANGKAT DESA - KADUS IV (IRFAN SAFARUDIN)", anggaran: 900000, volume: "1 Orang x 6 Bulan" },
+      { id: "bp-13", kegiatan: "BPD - KETUA BPD (ABDUROHIM)", anggaran: 800000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-14", kegiatan: "BPD - WAKIL KETUA BPD (MOH. YUSUP)", anggaran: 720000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-15", kegiatan: "BPD - SEKRETARIS BPD (DEDI SUPRIADI)", anggaran: 600000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-16", kegiatan: "BPD - KETUA BIDANG (RAY NANDI)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-17", kegiatan: "BPD - KETUA BIDANG (ISAK SUGIANA)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-18", kegiatan: "BPD - ANGGOTA (ASEP MULYANA)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-19", kegiatan: "BPD - ANGGOTA (TOLIB)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-20", kegiatan: "BPD - ANGGOTA (OTIH SARTIKAH)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
+      { id: "bp-21", kegiatan: "BPD - ANGGOTA (SUMINTA)", anggaran: 480000, volume: "1 Orang x 8 Bulan" },
     ]),
   };
 }
@@ -916,26 +1072,135 @@ function normalizeBelanjaItems(sourceKey: RkkdSourceKey, list: RkkdSyncedBelanja
   });
 }
 
+let belanjaStoreCacheKey: string | null = null;
+let belanjaStoreCacheVal: RkkdBelanjaStoreData | null = null;
+
+function mapSectionArrayToSynced(
+  sourceKey: RkkdSourceKey,
+  rawArr: any[]
+): RkkdSyncedBelanjaItem[] {
+  return rawArr.map((it: any) => {
+    const rawTitle = String(
+      it.namaKegiatan || it.uraianKegiatan || it.prasarana || it.kegiatan || ""
+    );
+    const auto = classifyRkkdToSiskeudes(
+      it.kategoriGroup && sourceKey === "ADD" ? `${rawTitle} ${it.kategoriGroup}` : rawTitle,
+      sourceKey
+    );
+    const computedAnggaran =
+      typeof it.besarnyaBiaya === "number"
+        ? Math.round(it.besarnyaBiaya)
+        : typeof it.anggaran === "number"
+        ? Math.round(it.anggaran)
+        : Math.round((it.volCount || 0) * (it.volMultiplier || 0) * (it.satuanBiaya || 0));
+    const computedVol =
+      it.vol ||
+      it.volume ||
+      (typeof it.volCount === "number"
+        ? `${it.volCount || 1} ${(it.volMultiplier || 1) === 12 ? "OB" : "Paket"}`
+        : "1 Paket");
+
+    const isLegacySub = !it.subBidangName || LEGACY_SUB_BIDANG.has(String(it.subBidangName).toUpperCase().trim());
+    return {
+      id: String(it.id || `${sourceKey.toLowerCase()}-${Math.random()}`),
+      bidangNo: isLegacySub ? auto.bidangNo : String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
+      bidangName: isLegacySub ? auto.bidangName : (it.bidangName || auto.bidangName),
+      subBidangCode: it.subBidangCode || auto.subBidangCode,
+      subBidangName: isLegacySub ? auto.subBidangName : it.subBidangName,
+      kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
+      namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
+      kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
+      uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+      kegiatan: rawTitle,
+      lokasi: it.lokasi || "Desa Cimanggu I",
+      volume: computedVol,
+      sasaranManfaat: it.sasaranManfaat || auto.sasaranManfaat,
+      waktuPelaksanaan: it.waktuPelaksanaan || auto.waktuPelaksanaan,
+      polaPelaksanaan: it.polaPelaksanaan || auto.polaPelaksanaan,
+      anggaran: computedAnggaran,
+      sumberDana: sourceKey,
+    };
+  });
+}
+
 export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
   if (typeof window === "undefined") return getDefaultRkkdBelanjaStore();
   try {
-    const raw = localStorage.getItem(BELANJA_STORAGE_KEY);
-    if (!raw) return getDefaultRkkdBelanjaStore();
-    const parsed = JSON.parse(raw);
-    const hasAll =
-      Array.isArray(parsed.ADD) &&
-      Array.isArray(parsed.DDS) &&
-      Array.isArray(parsed.PBH) &&
-      Array.isArray(parsed.PBK) &&
-      Array.isArray(parsed.PBP);
-    const defaults = hasAll ? null : getDefaultRkkdBelanjaStore();
-    return {
-      ADD: Array.isArray(parsed.ADD) ? normalizeBelanjaItems("ADD", parsed.ADD) : defaults!.ADD,
-      DDS: Array.isArray(parsed.DDS) ? normalizeBelanjaItems("DDS", parsed.DDS) : defaults!.DDS,
-      PBH: Array.isArray(parsed.PBH) ? normalizeBelanjaItems("PBH", parsed.PBH) : defaults!.PBH,
-      PBK: Array.isArray(parsed.PBK) ? normalizeBelanjaItems("PBK", parsed.PBK) : defaults!.PBK,
-      PBP: Array.isArray(parsed.PBP) ? normalizeBelanjaItems("PBP", parsed.PBP) : defaults!.PBP,
+    const rawBelanja = localStorage.getItem(BELANJA_STORAGE_KEY) || "";
+    const rawAdd = localStorage.getItem("rkkd_items_add_v1") || "";
+    const rawDd = localStorage.getItem("rkkd_items_dd_v1") || "";
+    const rawPbh = localStorage.getItem("rkkd_items_bhprd_v2") || "";
+    const rawPbk = localStorage.getItem("rkkd_items_bankeu_v1") || "";
+    const rawPbp = localStorage.getItem("rkkd_items_banprov_v1") || "";
+    const flagAdd = localStorage.getItem("rkkd_add_2026_excel_seed_v1") || "";
+    const flagPbh = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v2") || "";
+    const flagPbp = localStorage.getItem("rkkd_banprov_2026_excel_seed_v1") || "";
+    const masterRekSig =
+      (localStorage.getItem("desa_cimanggu_rekening_apbdes_list_v1") || "").length +
+      ":" +
+      (localStorage.getItem("desa_cimanggu_kode_kegiatan_list_v1") || "").length;
+
+    const cacheKey = `${rawBelanja}|${rawAdd}|${rawDd}|${rawPbh}|${rawPbk}|${rawPbp}|${flagAdd}|${flagPbh}|${flagPbp}|${masterRekSig}`;
+    if (belanjaStoreCacheKey === cacheKey && belanjaStoreCacheVal) {
+      return belanjaStoreCacheVal;
+    }
+
+    const defaults = getDefaultRkkdBelanjaStore();
+    const parsedStore = rawBelanja ? JSON.parse(rawBelanja) : {};
+
+    const resolveLiveSource = (
+      sourceKey: RkkdSourceKey,
+      sectionRaw: string,
+      shouldUseSeedOverride: (arr: any[]) => boolean
+    ): RkkdSyncedBelanjaItem[] => {
+      if (sectionRaw) {
+        try {
+          const parsedSection = JSON.parse(sectionRaw);
+          if (Array.isArray(parsedSection)) {
+            if (shouldUseSeedOverride(parsedSection)) {
+              return defaults[sourceKey];
+            }
+            return mapSectionArrayToSynced(sourceKey, parsedSection);
+          }
+        } catch {}
+      }
+      if (Array.isArray(parsedStore[sourceKey])) {
+        const storedArr = parsedStore[sourceKey];
+        if (shouldUseSeedOverride(storedArr)) {
+          return defaults[sourceKey];
+        }
+        return normalizeBelanjaItems(sourceKey, storedArr);
+      }
+      return defaults[sourceKey];
     };
+
+    const result: RkkdBelanjaStoreData = {
+      ADD: resolveLiveSource("ADD", rawAdd, (arr) => {
+        if (flagAdd === "1") return false;
+        return (
+          arr.length === 0 ||
+          (arr[0]?.id === "add-1" &&
+            (arr[0]?.namaKegiatan === "1. Kepala Desa" ||
+              arr[0]?.kegiatan === "1. Kepala Desa") &&
+            !arr.some((it) => it.id === "add-24")) ||
+          arr[0]?.id === "add-siltap-kades"
+        );
+      }),
+      DDS: resolveLiveSource("DDS", rawDd, () => false),
+      PBH: resolveLiveSource("PBH", rawPbh, (arr) => {
+        if (flagPbh === "1") return false;
+        return !arr.some((it) => it.id === "bh-13m" || it.id === "bh-21b");
+      }),
+      PBK: resolveLiveSource("PBK", rawPbk, () => false),
+      PBP: resolveLiveSource("PBP", rawPbp, (arr) => {
+        if (flagPbp === "1") return false;
+        return !arr.some((it) => it.id === "bp-21");
+      }),
+    };
+
+    belanjaStoreCacheKey = cacheKey;
+    belanjaStoreCacheVal = result;
+    return result;
   } catch {
     return getDefaultRkkdBelanjaStore();
   }
@@ -1020,6 +1285,8 @@ export function saveRkkdSectionItems<T>(storageKey: string, items: T[]) {
     const nextJson = JSON.stringify(items);
     if (localStorage.getItem(storageKey) === nextJson) return;
     localStorage.setItem(storageKey, nextJson);
+    belanjaStoreCacheKey = null;
+    belanjaStoreCacheVal = null;
   } catch {}
 }
 
@@ -1177,26 +1444,44 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
   kodeRekeningRincian: string;
   uraian: string;
 } {
-  const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
-  const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
+  const autoCls = classifyRkkdToSiskeudes(
+    it.kegiatan,
+    it.sumberDana === "PAD" ? "ADD" : it.sumberDana
+  );
+  const kegUpper = (it.kegiatan || "").toUpperCase();
+  const rekList = getSavedRekeningApbdesList();
+  const kegList = getSavedKodeKegiatanList();
 
-  // Jika item RKKD sudah membawa klasifikasi eksplisit dari Master Parameter Kode Rekening, prioritaskan langsung!
-  if (it.kodeKegiatan && it.kodeRekeningBelanja) {
-    const kegList = getSavedKodeKegiatanList();
-    const rekList = getSavedRekeningApbdesList();
-    const matchedKeg = kegList.find((item) => item.kodeKegiatan === it.kodeKegiatan);
+  const resolveRek = (rawKode: string, fallbackUraian: string) => {
+    let cleanKode = rawKode.endsWith(".") ? rawKode : `${rawKode}.`;
+    // Koreksi otomatis kode perangkat ADD/Banprov jika masih membawa seed awal
+    if (
+      cleanKode === "5.1.1.02." &&
+      (kegUpper.includes("SEKRETARIS") ||
+        /\bKASI\b/.test(kegUpper) ||
+        /\bKAUR\b/.test(kegUpper) ||
+        kegUpper.includes("KEPALA DUSUN") ||
+        /\bKADUS\b/.test(kegUpper))
+    ) {
+      cleanKode = "5.1.2.01.";
+    } else if (
+      cleanKode === "5.1.2.01." &&
+      (kegUpper.includes("- KADES") || kegUpper === "KEPALA DESA")
+    ) {
+      cleanKode = kegUpper.includes("- KADES") ? "5.1.1.02." : "5.1.1.01.";
+    } else if (cleanKode === "5.1.3.02." && kegUpper.includes("KES.")) {
+      cleanKode = "5.1.3.01.";
+    }
     const matchedRek = rekList.find(
-      (r) =>
-        r.kode === it.kodeRekeningBelanja ||
-        r.kode.replace(/\.$/, "") === it.kodeRekeningBelanja?.replace(/\.$/, "")
+      (r) => r.kode === cleanKode || r.kode.replace(/\.$/, "") === cleanKode.replace(/\.$/, "")
     );
-    const rekCode = matchedRek?.kode || (it.kodeRekeningBelanja.endsWith(".") ? it.kodeRekeningBelanja : `${it.kodeRekeningBelanja}.`);
+    const finalKode = matchedRek?.kode || cleanKode;
     const jbKode = (
-      rekCode.startsWith("5.1")
+      finalKode.startsWith("5.1")
         ? "5.1."
-        : rekCode.startsWith("5.3")
+        : finalKode.startsWith("5.3")
         ? "5.3."
-        : rekCode.startsWith("5.4")
+        : finalKode.startsWith("5.4")
         ? "5.4."
         : "5.2."
     ) as "5.1." | "5.2." | "5.3." | "5.4.";
@@ -1208,202 +1493,55 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
         : jbKode === "5.4."
         ? "Belanja Tidak Terduga"
         : "Belanja Barang dan Jasa";
-    const subBidCode = it.subBidangCode
-      ? formatKodeKegiatanForApbdes(it.subBidangCode)
-      : formatKodeKegiatanForApbdes(it.kodeKegiatan.split(".").slice(0, 2).join(".")) || `${bCode}.1`;
 
+    // Hilangkan detail contoh dalam tanda kurung agar nama rekening APBDes Konsolidasi rapi
+    const officialTitle = (matchedRek?.uraian || fallbackUraian).trim();
     return {
-      bidangCode: bCode,
-      subBidangCode: subBidCode,
-      subBidangName: it.subBidangName || matchedKeg?.namaSubBidang || `Sub Bidang ${subBidCode}`,
-      kodeRekeningKegiatan: formatKodeKegiatanForApbdes(it.kodeKegiatan) || `${subBidCode}.1`,
-      uraianSubKegiatan: it.namaKegiatanSiskeudes || matchedKeg?.namaKegiatan || formatKegiatanTitleCase(it.kegiatan),
+      kodeRekeningRincian: finalKode,
+      uraian: officialTitle,
       jenisBelanjaKode: jbKode,
       jenisBelanjaName: jbName,
-      kodeRekeningRincian: rekCode,
-      uraian: it.uraianRekeningBelanja || matchedRek?.uraian || formatKegiatanTitleCase(it.kegiatan),
     };
-  }
+  };
 
-  const k = (it.kegiatan || "").toUpperCase();
-  const subUpper = (it.subBidangName || "").toUpperCase();
+  // Pastikan bidang mengikuti hasil klasifikasi SiskeuDes bila item merupakan kegiatan lintas bidang (mis. Guru Ngaji 03.02 / Pelatihan Kades 04.03)
+  const effectiveBidangRaw =
+    it.kodeKegiatan && it.kodeKegiatan.startsWith("0")
+      ? it.kodeKegiatan.split(".")[0]
+      : autoCls.bidangNo || it.bidangNo || "02";
+  const normBidang = String(parseInt(effectiveBidangRaw, 10) || 2);
+  const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
 
-  let subCode = `${bCode}.1`;
-  if (subUpper.includes("SARANA PRASARANA PEMERINTAHAN")) subCode = "1.2";
-  else if (subUpper.includes("ADMINISTRASI KEPENDUDUKAN")) subCode = "1.3";
-  else if (subUpper.includes("TATA PRAJA")) subCode = "1.4";
-  else if (subUpper.includes("PERTANAHAN")) subCode = "1.5";
-  else if (subUpper.includes("PENDIDIKAN")) subCode = "2.1";
-  else if (subUpper.includes("KESEHATAN")) subCode = "2.2";
-  else if (subUpper.includes("PEKERJAAN UMUM")) subCode = "2.3";
-  else if (subUpper.includes("KAWASAN PERMUKIMAN") || subUpper.includes("KAWASAN PEMUKIMAN")) subCode = "2.4";
-  else if (subUpper.includes("KEHUTANAN")) subCode = "2.5";
-  else if (subUpper.includes("PERHUBUNGAN")) subCode = "2.6";
-  else if (subUpper.includes("ENERGI")) subCode = "2.7";
-  else if (subUpper.includes("PARIWISATA")) subCode = "2.8";
-  else if (subUpper.includes("KEBUDAYAAN")) subCode = "3.2";
-  else if (subUpper.includes("KEPEMUDAAN")) subCode = "3.3";
-  else if (subUpper.includes("KELEMBAGAAN")) subCode = "3.4";
-  else if (subUpper.includes("PERTANIAN")) subCode = "4.2";
-  else if (subUpper.includes("KAPASITAS APARATUR")) subCode = "4.3";
-  else if (subUpper.includes("PEREMPUAN")) subCode = "4.4";
-  else if (subUpper.includes("KOPERASI") || subUpper.includes("UMKM")) subCode = "4.5";
-  else if (subUpper.includes("PENANAMAN MODAL") || subUpper.includes("BUMDES")) subCode = "4.6";
-  else if (subUpper.includes("PERDAGANGAN") || subUpper.includes("PERINDUSTRIAN")) subCode = "4.7";
-  else if (subUpper.includes("KEADAAN MENDESAK")) subCode = "5.3";
+  const rawKegCode = it.kodeKegiatan || autoCls.kodeKegiatan;
+  const matchedKeg = kegList.find((item) => item.kodeKegiatan === rawKegCode);
+  const apbdesKegCode = formatKodeKegiatanForApbdes(rawKegCode) || `${bCode}.1.1`;
+  const rawSubCode = it.subBidangCode || rawKegCode.split(".").slice(0, 2).join(".") || `${bCode}.1`;
+  const apbdesSubCode = formatKodeKegiatanForApbdes(rawSubCode) || `${bCode}.1`;
+  const resolvedSubName =
+    matchedKeg?.namaSubBidang ||
+    autoCls.subBidangName ||
+    it.subBidangName ||
+    `Sub Bidang ${apbdesSubCode}`;
+  const resolvedKegName =
+    matchedKeg?.namaKegiatan ||
+    autoCls.namaKegiatanSiskeudes ||
+    it.namaKegiatanSiskeudes ||
+    formatKegiatanTitleCase(it.kegiatan);
 
-  // BIDANG 1 — Sub Bidang 1.1 (Siltap, Tunjangan, BPJS, Operasional Pemdes, BPD, RT/RW)
-  if (bCode === "1" && subCode === "1.1") {
-    if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL")) {
-      const isKades = k.includes("KEPALA DESA");
-      const isBpd = k.includes("BPD");
-      return {
-        bidangCode: "1",
-        subBidangCode: "1.1",
-        subBidangName: it.subBidangName,
-        kodeRekeningKegiatan: isBpd ? "1.1.6" : "1.1.3",
-        uraianSubKegiatan: isBpd
-          ? "Penyediaan Operasional BPD (Rapat, ATK, Makan Minum, Seragam, BPJS)"
-          : "Penyediaan Jaminan Sosial bagi Kepala Desa dan Perangkat Desa",
-        jenisBelanjaKode: "5.1.",
-        jenisBelanjaName: "Belanja Pegawai",
-        kodeRekeningRincian: isKades ? "5.1.3.01." : isBpd ? "5.1.4.02." : "5.1.3.02.",
-        uraian: isKades
-          ? "Jaminan Sosial Kepala Desa"
-          : isBpd
-          ? "Jaminan Sosial Ketenagakerjaan BPD"
-          : "Jaminan Sosial Perangkat Desa",
-      };
-    }
-
-    if (k.includes("KEPALA DESA") && (k.includes("SILTAP") || k.includes("PENGHASILAN") || k.includes("TUNJANGAN") || k.includes("THR") || k.includes("HARI RAYA"))) {
-      const isThr = k.includes("THR") || k.includes("HARI RAYA");
-      const isTunj = k.includes("TUNJANGAN") && !isThr;
-      return {
-        bidangCode: "1",
-        subBidangCode: "1.1",
-        subBidangName: it.subBidangName,
-        kodeRekeningKegiatan: "1.1.1",
-        uraianSubKegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa",
-        jenisBelanjaKode: "5.1.",
-        jenisBelanjaName: "Belanja Pegawai",
-        kodeRekeningRincian: isThr ? "5.1.1.99." : isTunj ? "5.1.1.02." : "5.1.1.01.",
-        uraian: isThr
-          ? "Penerimaan Lain-Lain Kepala Desa yang Sah (THR)"
-          : isTunj
-          ? "Tunjangan Kepala Desa"
-          : "Penghasilan Tetap Kepala Desa",
-      };
-    }
-
-    if (
-      k.includes("PERANGKAT") ||
-      k.includes("SEKRETARIS") ||
-      /\bKASI\b/.test(k) ||
-      /\bKAUR\b/.test(k) ||
-      k.includes("KEPALA DUSUN") ||
-      /\bKADUS\b/.test(k)
-    ) {
-      const isThr = k.includes("THR") || k.includes("HARI RAYA");
-      const isTunj = k.includes("TUNJANGAN") && !isThr;
-      return {
-        bidangCode: "1",
-        subBidangCode: "1.1",
-        subBidangName: it.subBidangName,
-        kodeRekeningKegiatan: "1.1.2",
-        uraianSubKegiatan: "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa",
-        jenisBelanjaKode: "5.1.",
-        jenisBelanjaName: "Belanja Pegawai",
-        kodeRekeningRincian: isThr ? "5.1.2.99." : isTunj ? "5.1.2.02." : "5.1.2.01.",
-        uraian: isThr
-          ? "Tunjangan Hari Raya Perangkat Desa"
-          : isTunj
-          ? "Tunjangan Kinerja Perangkat Desa"
-          : "Penghasilan Tetap Perangkat Desa",
-      };
-    }
-
-    if (k.includes("BPD")) {
-      const isOps = k.includes("OPERASIONAL") || k.includes("ATK") || k.includes("RAPAT");
-      const isThr = k.includes("THR") || k.includes("HARI RAYA");
-      return {
-        bidangCode: "1",
-        subBidangCode: "1.1",
-        subBidangName: it.subBidangName,
-        kodeRekeningKegiatan: isOps ? "1.1.6" : "1.1.5",
-        uraianSubKegiatan: isOps
-          ? "Penyediaan Operasional BPD"
-          : "Penyediaan Tunjangan BPD",
-        jenisBelanjaKode: isOps ? "5.2." : "5.1.",
-        jenisBelanjaName: isOps ? "Belanja Barang dan Jasa" : "Belanja Pegawai",
-        kodeRekeningRincian: isOps ? "5.2.1.01." : isThr ? "5.1.4.99." : "5.1.4.01.",
-        uraian: isOps
-          ? "Operasional BPD (Rapat, ATK, Seragam)"
-          : isThr
-          ? "Tunjangan Hari Raya BPD"
-          : "Tunjangan Kedudukan Anggota BPD",
-      };
-    }
-
-    if (/\bRT\b/.test(k) || /\bRW\b/.test(k) || k.includes("RT/RW") || k.includes("RT / RW")) {
-      return {
-        bidangCode: "1",
-        subBidangCode: "1.1",
-        subBidangName: it.subBidangName,
-        kodeRekeningKegiatan: "1.1.7",
-        uraianSubKegiatan: "Penyediaan Insentif/Operasional RT/RW",
-        jenisBelanjaKode: "5.2.",
-        jenisBelanjaName: "Belanja Barang dan Jasa",
-        kodeRekeningRincian: "5.2.5.07.",
-        uraian: "Insentif Ketua RT/RW",
-      };
-    }
-
-    return {
-      bidangCode: "1",
-      subBidangCode: "1.1",
-      subBidangName: it.subBidangName,
-      kodeRekeningKegiatan: "1.1.4",
-      uraianSubKegiatan: "Penyediaan Operasional Pemerintah Desa (ATK, Honor, Operasional Pemdes)",
-      jenisBelanjaKode: "5.2.",
-      jenisBelanjaName: "Belanja Barang dan Jasa",
-      kodeRekeningRincian: "5.2.2.01.",
-      uraian: formatKegiatanTitleCase(it.kegiatan),
-    };
-  }
-
-  // BIDANG 2–5: Jenis Belanja 5.1 / 5.2 / 5.3
-  const isPegawai = k.includes("INSENTIF") || k.includes("HONOR") || k.includes("TUNJANGAN");
-  const isModal =
-    k.includes("JALAN") ||
-    k.includes("JALING") ||
-    k.includes("HOTMIX") ||
-    k.includes("BETON") ||
-    k.includes("DRAINASE") ||
-    k.includes("TPT") ||
-    k.includes("DPT") ||
-    k.includes("PJU") ||
-    k.includes("GEDUNG") ||
-    k.includes("REHAB") ||
-    k.includes("PEMBANGUNAN") ||
-    k.includes("PENGADAAN");
-  const isMendesak = bCode === "5" && (k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT"));
-  const jenisKode: "5.1." | "5.2." | "5.3." | "5.4." = isMendesak ? "5.4." : isPegawai && bCode === "1" ? "5.1." : isModal ? "5.3." : "5.2.";
-  const jenisName =
-    jenisKode === "5.1." ? "Belanja Pegawai" : jenisKode === "5.3." ? "Belanja Modal" : jenisKode === "5.4." ? "Belanja Tidak Terduga" : "Belanja Barang dan Jasa";
-  const suggested = suggestRekeningBelanjaFromText(it.kegiatan, it.bidangNo.padStart(2, "0"));
-  const rincianKode = suggested.kodeRekeningBelanja || (jenisKode === "5.1." ? "5.1.2.01." : jenisKode === "5.3." ? "5.3.5.01." : jenisKode === "5.4." ? "5.4.1.01." : "5.2.2.01.");
-  const cleanTitle = formatKegiatanTitleCase(it.kegiatan);
+  const rekInfo = resolveRek(
+    it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
+    it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja
+  );
 
   return {
     bidangCode: bCode,
-    subBidangCode: subCode,
-    subBidangName: it.subBidangName || `Kegiatan ${it.sumberDana}`,
-    kodeRekeningKegiatan: `${subCode}.1`,
-    uraianSubKegiatan: it.subBidangName || cleanTitle,
-    jenisBelanjaKode: jenisKode,
-    jenisBelanjaName: jenisName,
-    kodeRekeningRincian: rincianKode,
-    uraian: cleanTitle,
+    subBidangCode: apbdesSubCode,
+    subBidangName: resolvedSubName,
+    kodeRekeningKegiatan: apbdesKegCode,
+    uraianSubKegiatan: resolvedKegName,
+    jenisBelanjaKode: rekInfo.jenisBelanjaKode,
+    jenisBelanjaName: rekInfo.jenisBelanjaName,
+    kodeRekeningRincian: rekInfo.kodeRekeningRincian,
+    uraian: rekInfo.uraian,
   };
 }

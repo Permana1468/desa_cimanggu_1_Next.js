@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { 
   Printer, 
   Edit3, 
@@ -290,7 +290,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   } | null>(null);
   const [verifyingCpp, setVerifyingCpp] = useState(false);
 
-  const syncFromRkkdStore = () => {
+  const syncFromRkkdStore = useCallback(() => {
     const pagus = getRkkdPagus();
     const rkkdMap: Record<string, { kode: string; nama: string; pagu: number }> = {
       ADD: { kode: "4.2.3.01.", nama: "Alokasi Dana Desa", pagu: pagus.ADD },
@@ -311,7 +311,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           };
         } else {
           updated.push({
-            id: `pen-rkkd-${sumber.toLowerCase()}-${Date.now()}`,
+            id: `pen-rkkd-${sumber.toLowerCase()}`,
             kode: itemData.kode,
             nama: itemData.nama,
             sumberDana: sumber,
@@ -319,96 +319,103 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           });
         }
       });
-      return updated;
+      return JSON.stringify(prev) === JSON.stringify(updated) ? prev : updated;
     });
 
     // Sinkronkan juga Belanja RKKD (ADD, DDS, PBH, PBK, PBP) ke belanjaList & Bidang 06 ke pembiayaanList APBDes
+    // Mode Konsolidasi: gabungkan semua sumber dana pada Bidang, Sub Bidang, Kegiatan, & Kode Rekening yang sama
     const rkkdBelanja = getRkkdBelanjaStore();
     const activeSources = (Object.keys(rkkdBelanja) as RkkdSourceKey[]).filter(
       (k) => rkkdBelanja[k] && rkkdBelanja[k].length > 0
     );
     const pembiayaanRkkdItems: PembiayaanApbdesItem[] = [];
 
+    const mergedMap = new Map<string, { item: BelanjaApbdesItem; sources: Set<string> }>();
+    let seq = 1;
+    activeSources.forEach((src) => {
+      rkkdBelanja[src].forEach((it) => {
+        const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
+        if (normBidang === "6") {
+          pembiayaanRkkdItems.push({
+            id: `pem-rkkd-${it.id}`,
+            type: "PENGELUARAN",
+            kode: it.kodeRekeningBelanja || "6.2.2.01.",
+            nama: it.kegiatan || "Penyertaan Modal Desa",
+            anggaran: Math.round(it.anggaran || 0),
+          });
+          return;
+        }
+
+        const mapped = mapRkkdToApbdesRekening(it);
+        // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang, Sub Bidang, Kegiatan & Kode Rekening yang sama
+        const mergeKey = `${mapped.bidangCode}::${mapped.subBidangCode}::${mapped.kodeRekeningKegiatan}::${mapped.jenisBelanjaKode}::${mapped.kodeRekeningRincian}`;
+        const existing = mergedMap.get(mergeKey);
+        if (existing) {
+          existing.item.anggaran += Math.round(it.anggaran || 0);
+          existing.sources.add(src);
+          existing.item.sumberDana = Array.from(existing.sources).join(", ");
+        } else {
+          const sources = new Set<string>([src]);
+          mergedMap.set(mergeKey, {
+            sources,
+            item: {
+              id: `bel-rkkd-${mapped.bidangCode}-${mapped.kodeRekeningKegiatan}-${seq++}`,
+              bidangCode: mapped.bidangCode,
+              bidangName:
+                mapped.bidangCode === "1"
+                  ? "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA"
+                  : mapped.bidangCode === "2"
+                  ? "BIDANG PELAKSANAAN PEMBANGUNAN DESA"
+                  : mapped.bidangCode === "3"
+                  ? "BIDANG PEMBINAAN KEMASYARAKATAN DESA"
+                  : mapped.bidangCode === "4"
+                  ? "BIDANG PEMBERDAYAAN MASYARAKAT DESA"
+                  : "BIDANG PENANGGULANGAN BENCANA, KEADAAN DARURAT DAN MENDESAK DESA",
+              subBidangCode: mapped.subBidangCode,
+              subBidangName: mapped.subBidangName,
+              kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
+              jenisBelanjaKode: mapped.jenisBelanjaKode,
+              jenisBelanjaName: mapped.jenisBelanjaName,
+              kodeRekeningRincian: mapped.kodeRekeningRincian,
+              uraianSubKegiatan: mapped.uraianSubKegiatan,
+              uraian: mapped.uraian,
+              anggaran: Math.round(it.anggaran || 0),
+              sumberDana: src,
+            },
+          });
+        }
+      });
+    });
+
+    const syncedItems = Array.from(mergedMap.values())
+      .map((entry) => entry.item)
+      .sort((a, b) => {
+        const kCmp = a.kodeRekeningKegiatan.localeCompare(b.kodeRekeningKegiatan, undefined, { numeric: true });
+        if (kCmp !== 0) return kCmp;
+        return a.kodeRekeningRincian.localeCompare(b.kodeRekeningRincian, undefined, { numeric: true });
+      });
+
     setBelanjaList((prev) => {
       // Pertahankan item manual (`bel-custom-*`) dan item non-RKKD yang tidak tumpang tindih dengan sumber RKKD aktif
       const kept = prev.filter((item) => {
         if (item.id.startsWith("bel-custom-")) return true;
-        if (item.id.startsWith("bel-rkkd-")) {
-          return false;
-        }
+        if (item.id.startsWith("bel-rkkd-")) return false;
         const itemSources = (item.sumberDana || "")
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
         return !itemSources.some((s) => activeSources.includes(s as RkkdSourceKey));
       });
-
-      const mergedMap = new Map<string, { item: BelanjaApbdesItem; sources: Set<string> }>();
-      let seq = 1;
-      activeSources.forEach((src) => {
-        rkkdBelanja[src].forEach((it) => {
-          const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
-          if (normBidang === "6") {
-            pembiayaanRkkdItems.push({
-              id: `pem-rkkd-${it.id}`,
-              type: "PENGELUARAN",
-              kode: it.kodeRekeningBelanja || "6.2.2.01.",
-              nama: it.kegiatan || "Penyertaan Modal Desa",
-              anggaran: Math.round(it.anggaran || 0),
-            });
-            return;
-          }
-
-          const mapped = mapRkkdToApbdesRekening(it);
-          // Gabungkan pos sejenis lintas semua sumber anggaran dalam Bidang, Sub Bidang, Kegiatan & Rekening yang sama
-          const mergeKey = `${mapped.bidangCode}::${mapped.subBidangCode}::${mapped.kodeRekeningKegiatan}::${mapped.jenisBelanjaKode}::${mapped.kodeRekeningRincian}::${mapped.uraian.toUpperCase()}`;
-          const existing = mergedMap.get(mergeKey);
-          if (existing) {
-            existing.item.anggaran += Math.round(it.anggaran || 0);
-            existing.sources.add(src);
-            existing.item.sumberDana = Array.from(existing.sources).join(", ");
-          } else {
-            const sources = new Set<string>([src]);
-            mergedMap.set(mergeKey, {
-              sources,
-              item: {
-                id: `bel-rkkd-${mapped.bidangCode}-${mapped.subBidangCode}-${seq++}`,
-                bidangCode: mapped.bidangCode,
-                bidangName:
-                  mapped.bidangCode === "1"
-                    ? "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA"
-                    : mapped.bidangCode === "2"
-                    ? "BIDANG PELAKSANAAN PEMBANGUNAN DESA"
-                    : mapped.bidangCode === "3"
-                    ? "BIDANG PEMBINAAN KEMASYARAKATAN DESA"
-                    : mapped.bidangCode === "4"
-                    ? "BIDANG PEMBERDAYAAN MASYARAKAT DESA"
-                    : "BIDANG PENANGGULANGAN BENCANA, KEADAAN DARURAT DAN MENDESAK DESA",
-                subBidangCode: mapped.subBidangCode,
-                subBidangName: mapped.subBidangName,
-                kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
-                jenisBelanjaKode: mapped.jenisBelanjaKode,
-                jenisBelanjaName: mapped.jenisBelanjaName,
-                kodeRekeningRincian: mapped.kodeRekeningRincian,
-                uraianSubKegiatan: mapped.uraianSubKegiatan,
-                uraian: mapped.uraian,
-                anggaran: Math.round(it.anggaran || 0),
-                sumberDana: src,
-              },
-            });
-          }
-        });
-      });
-      const syncedItems = Array.from(mergedMap.values()).map((entry) => entry.item);
-
-      return [...kept, ...syncedItems];
+      const next = [...kept, ...syncedItems];
+      return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
     });
 
     setPembiayaanList((prev) => {
       const manualPem = prev.filter((p) => !p.id.startsWith("pem-rkkd-"));
-      return [...manualPem, ...pembiayaanRkkdItems];
+      const nextPem = [...manualPem, ...pembiayaanRkkdItems];
+      return JSON.stringify(prev) === JSON.stringify(nextPem) ? prev : nextPem;
     });
-  };
+  }, []);
 
   useEffect(() => {
     setMounted(true);
@@ -585,16 +592,139 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     setTimeout(() => setShowSyncSuccessNotice(false), 5000);
   };
 
-  // Dynamic Totals Calculations (Anggaran Murni)
-  const totalAnggaranPendapatan = pendapatanList.reduce((acc, curr) => acc + curr.paguAnggaran, 0);
-  const totalAnggaranBelanja = belanjaList.reduce((acc, curr) => acc + curr.anggaran, 0);
+  // Dynamic Totals Calculations (Anggaran Murni - memoized)
+  const totalAnggaranPendapatan = useMemo(
+    () => pendapatanList.reduce((acc, curr) => acc + curr.paguAnggaran, 0),
+    [pendapatanList]
+  );
+  const totalAnggaranBelanja = useMemo(
+    () => belanjaList.reduce((acc, curr) => acc + curr.anggaran, 0),
+    [belanjaList]
+  );
   const surplusDefisitAnggaran = totalAnggaranPendapatan - totalAnggaranBelanja;
 
-  const totalPenerimaanPembiayaan = pembiayaanList.filter(p => p.type === "PENERIMAAN").reduce((a, b) => a + b.anggaran, 0);
-  const totalPengeluaranPembiayaan = pembiayaanList.filter(p => p.type === "PENGELUARAN").reduce((a, b) => a + b.anggaran, 0);
-  const netPembiayaan = totalPenerimaanPembiayaan - totalPengeluaranPembiayaan;
+  const { totalPenerimaanPembiayaan, totalPengeluaranPembiayaan, netPembiayaan } = useMemo(() => {
+    const penerimaan = pembiayaanList
+      .filter((p) => p.type === "PENERIMAAN")
+      .reduce((a, b) => a + b.anggaran, 0);
+    const pengeluaran = pembiayaanList
+      .filter((p) => p.type === "PENGELUARAN")
+      .reduce((a, b) => a + b.anggaran, 0);
+    return {
+      totalPenerimaanPembiayaan: penerimaan,
+      totalPengeluaranPembiayaan: pengeluaran,
+      netPembiayaan: penerimaan - pengeluaran,
+    };
+  }, [pembiayaanList]);
 
   const silpaTahunBerjalan = surplusDefisitAnggaran + netPembiayaan;
+
+  // Struktur Konsolidasi untuk Tabel Data (Bidang -> Kegiatan -> Obyek Belanja gabungan lintas sumber)
+  const consolidatedBelanjaByBidang = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    const bidangOrder = ["1", "2", "3", "4", "5"] as const;
+    return bidangOrder
+      .map((bCode) => {
+        const bItemsAll = belanjaList.filter((b) => b.bidangCode === bCode);
+        if (bItemsAll.length === 0) return null;
+
+        const kegMap = new Map<
+          string,
+          {
+            kodeKegiatan: string;
+            uraianSubKegiatan: string;
+            subBidangName: string;
+            obyekMap: Map<
+              string,
+              {
+                obCode: string;
+                obName: string;
+                anggaran: number;
+                sources: Set<string>;
+                customItems: BelanjaApbdesItem[];
+              }
+            >;
+          }
+        >();
+
+        for (const it of bItemsAll) {
+          const kegKey = it.kodeRekeningKegiatan;
+          if (!kegMap.has(kegKey)) {
+            kegMap.set(kegKey, {
+              kodeKegiatan: it.kodeRekeningKegiatan,
+              uraianSubKegiatan: it.uraianSubKegiatan,
+              subBidangName: it.subBidangName,
+              obyekMap: new Map(),
+            });
+          }
+          const kegGroup = kegMap.get(kegKey)!;
+          const obCode = getObyekCode(it.kodeRekeningRincian) || it.kodeRekeningRincian;
+          const obName = obyekNameMap[obCode] || it.uraian || it.jenisBelanjaName;
+          if (!kegGroup.obyekMap.has(obCode)) {
+            kegGroup.obyekMap.set(obCode, {
+              obCode,
+              obName,
+              anggaran: 0,
+              sources: new Set(),
+              customItems: [],
+            });
+          }
+          const obEntry = kegGroup.obyekMap.get(obCode)!;
+          obEntry.anggaran += it.anggaran || 0;
+          (it.sumberDana || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .forEach((s) => obEntry.sources.add(s));
+          if (it.id.startsWith("bel-custom-")) {
+            obEntry.customItems.push(it);
+          }
+        }
+
+        const kegList = Array.from(kegMap.values())
+          .sort((a, b) => a.kodeKegiatan.localeCompare(b.kodeKegiatan, undefined, { numeric: true }))
+          .map((kg) => {
+            const obyekList = Array.from(kg.obyekMap.values())
+              .sort((a, b) => a.obCode.localeCompare(b.obCode, undefined, { numeric: true }))
+              .map((ob) => ({
+                ...ob,
+                sumberDana: Array.from(ob.sources).join(", "),
+              }))
+              .filter(
+                (ob) =>
+                  !q ||
+                  ob.obName.toLowerCase().includes(q) ||
+                  ob.obCode.includes(q) ||
+                  kg.uraianSubKegiatan.toLowerCase().includes(q) ||
+                  kg.kodeKegiatan.includes(q) ||
+                  ob.sumberDana.toLowerCase().includes(q)
+              );
+
+            const kegSources = Array.from(
+              new Set(obyekList.flatMap((o) => Array.from(o.sources)))
+            ).join(", ");
+            const kegTotal = obyekList.reduce((acc, o) => acc + o.anggaran, 0);
+            return {
+              kodeKegiatan: kg.kodeKegiatan,
+              uraianSubKegiatan: kg.uraianSubKegiatan,
+              subBidangName: kg.subBidangName,
+              obyekList,
+              kegSources,
+              kegTotal,
+            };
+          })
+          .filter((kg) => kg.obyekList.length > 0);
+
+        if (kegList.length === 0) return null;
+        return {
+          bidangCode: bCode,
+          bidangName: bItemsAll[0].bidangName,
+          bidangTotal: kegList.reduce((acc, k) => acc + k.kegTotal, 0),
+          kegiatanList: kegList,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [belanjaList, searchQuery]);
 
   // Handlers
   const handleCreateBelanjaItem = (e: React.FormEvent) => {
@@ -665,17 +795,28 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
   // Helper renderer for Source of Fund badge
   const renderSumberDanaBadge = (sumber: string) => {
-    let bgClass = "bg-slate-100 text-slate-800 font-bold";
-    if (sumber.includes("ADD")) bgClass = "bg-emerald-100 text-emerald-900 font-bold border border-emerald-300";
-    else if (sumber.includes("DDS") || sumber.includes("DD")) bgClass = "bg-green-100 text-green-900 font-bold border border-green-300";
-    else if (sumber.includes("PBH")) bgClass = "bg-amber-100 text-amber-900 font-bold border border-amber-300";
-    else if (sumber.includes("PBK")) bgClass = "bg-blue-100 text-blue-900 font-bold border border-blue-300";
-    else if (sumber.includes("PBP") || sumber.includes("BANPROV")) bgClass = "bg-indigo-100 text-indigo-900 font-bold border border-indigo-300";
-
+    const tokens = (sumber || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (tokens.length === 0) return <span className="text-slate-400 text-[10px]">-</span>;
     return (
-      <span className={`px-2 py-0.5 rounded text-[10px] ${bgClass}`}>
-        {sumber}
-      </span>
+      <div className="flex flex-wrap gap-1">
+        {tokens.map((tok) => {
+          let bgClass = "bg-slate-100 text-slate-800 font-bold border border-slate-200";
+          if (tok === "ADD") bgClass = "bg-emerald-100 text-emerald-900 font-bold border border-emerald-300";
+          else if (tok === "DDS" || tok === "DD") bgClass = "bg-green-100 text-green-900 font-bold border border-green-300";
+          else if (tok === "PBH" || tok === "BHPRD") bgClass = "bg-amber-100 text-amber-900 font-bold border border-amber-300";
+          else if (tok === "PBK" || tok === "BANKEU") bgClass = "bg-blue-100 text-blue-900 font-bold border border-blue-300";
+          else if (tok === "PBP" || tok === "BANPROV") bgClass = "bg-indigo-100 text-indigo-900 font-bold border border-indigo-300";
+          else if (tok === "PAD") bgClass = "bg-teal-100 text-teal-900 font-bold border border-teal-300";
+          return (
+            <span key={tok} className={`px-2 py-0.5 rounded text-[10px] ${bgClass}`}>
+              {tok}
+            </span>
+          );
+        })}
+      </div>
     );
   };
 
@@ -896,7 +1037,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                           )
                         ).join(", ");
 
-                        const jenisCodes = Array.from(new Set(kegItems.map(i => i.jenisBelanjaKode)));
+                        const jenisCodes = Array.from(new Set(kegItems.map(i => i.jenisBelanjaKode))).sort((a, b) =>
+                          a.localeCompare(b, undefined, { numeric: true })
+                        );
 
                         return (
                           <React.Fragment key={`keg-${kegCode}`}>
@@ -914,7 +1057,9 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                               const jbName = jbItems[0].jenisBelanjaName;
                               const jbAnggaran = jbItems.reduce((a, b) => a + b.anggaran, 0);
 
-                              const obyekCodes = Array.from(new Set(jbItems.map(i => getObyekCode(i.kodeRekeningRincian))));
+                              const obyekCodes = Array.from(new Set(jbItems.map(i => getObyekCode(i.kodeRekeningRincian)))).sort((a, b) =>
+                                a.localeCompare(b, undefined, { numeric: true })
+                              );
 
                               return (
                                 <React.Fragment key={`jb-${kegCode}-${jbCode}`}>
@@ -927,33 +1072,28 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                                     <td className="border border-black p-1"></td>
                                   </tr>
 
+                                  {/* Level 5: OBYEK BELANJA KONSOLIDASI (Gabungan seluruh sumber dana, bukan APBDes Penjabaran) */}
                                   {obyekCodes.map(obCode => {
                                     const obItems = jbItems.filter(i => getObyekCode(i.kodeRekeningRincian) === obCode);
                                     const obName = obyekNameMap[obCode] || obItems[0]?.uraian || jbName;
                                     const obAnggaran = obItems.reduce((a, b) => a + b.anggaran, 0);
+                                    const obSources = Array.from(
+                                      new Set(
+                                        obItems
+                                          .flatMap(i => i.sumberDana.split(","))
+                                          .map(s => s.trim())
+                                          .filter(Boolean)
+                                      )
+                                    ).join(", ");
 
                                     return (
-                                      <React.Fragment key={`ob-${kegCode}-${obCode}`}>
-                                        {/* Level 5: OBYEK BELANJA */}
-                                        <tr className="font-semibold border-b border-slate-200">
-                                          <td className="border border-black p-1 font-mono text-[7.5pt]">{kegCode}</td>
-                                          <td className="border border-black p-1 font-mono">{obCode}</td>
-                                          <td className="border border-black p-1">{obName}</td>
-                                          <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(obAnggaran)}</td>
-                                          <td className="border border-black p-1"></td>
-                                        </tr>
-
-                                        {/* Level 6: RINCIAN OBYEK BELANJA */}
-                                        {obItems.map(item => (
-                                          <tr key={item.id} className="border-b border-slate-200">
-                                            <td className="border border-black p-1 font-mono text-[7.5pt]">{item.kodeRekeningKegiatan}</td>
-                                            <td className="border border-black p-1 font-mono">{item.kodeRekeningRincian}</td>
-                                            <td className="border border-black p-1 pl-4 font-normal">{item.uraian}</td>
-                                            <td className="border border-black p-1 text-right font-mono font-semibold">{formatAnggaranVal(item.anggaran)}</td>
-                                            <td className="border border-black p-1 text-center font-bold text-[7.5pt]">{item.sumberDana}</td>
-                                          </tr>
-                                        ))}
-                                      </React.Fragment>
+                                      <tr key={`ob-${kegCode}-${obCode}`} className="font-semibold border-b border-slate-200">
+                                        <td className="border border-black p-1 font-mono text-[7.5pt]">{kegCode}</td>
+                                        <td className="border border-black p-1 font-mono">{obCode}</td>
+                                        <td className="border border-black p-1">{obName}</td>
+                                        <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(obAnggaran)}</td>
+                                        <td className="border border-black p-1 text-center font-bold text-[7pt]">{obSources}</td>
+                                      </tr>
                                     );
                                   })}
                                 </React.Fragment>
@@ -1402,39 +1542,71 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   </>
                 )}
 
-                {/* Render Belanja Rows */}
+                {/* Render Belanja Rows (APBDes Konsolidasi: Bidang -> Kegiatan -> Obyek Gabungan Lintas Sumber) */}
                 {(activeFilterCategory === "ALL" || activeFilterCategory === "BELANJA") && (
                   <>
                     <tr className="bg-rose-50/70 font-bold text-rose-900 border-t-2 border-rose-200">
                       <td className="py-2.5 px-4 font-mono font-black">5.</td>
-                      <td className="py-2.5 px-4">BELANJA DESA</td>
+                      <td className="py-2.5 px-4">BELANJA DESA (KONSOLIDASI GABUNGAN SEMUA SUMBER RKKD)</td>
                       <td className="py-2.5 px-4 text-right font-black">Rp {totalAnggaranBelanja.toLocaleString("id-ID")}</td>
                       <td className="py-2.5 px-4">---</td>
                       <td className="py-2.5 px-4 text-center">---</td>
                     </tr>
 
-                    {belanjaList
-                      .filter(b => !searchQuery || b.uraian.toLowerCase().includes(searchQuery.toLowerCase()) || b.uraianSubKegiatan.toLowerCase().includes(searchQuery.toLowerCase()) || b.kodeRekeningKegiatan.includes(searchQuery) || (b.kodeRekeningRincian || "").includes(searchQuery))
-                      .map(b => (
-                        <tr key={b.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-2.5 px-4 font-mono">
-                            <span className="font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                              {b.kodeRekeningRincian || b.kodeRekeningKegiatan}
-                            </span>
-                          </td>
-                          <td className="py-2.5 px-4">
-                            <p className="font-bold text-slate-900 text-xs">{b.uraian}</p>
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">Kegiatan {b.kodeRekeningKegiatan}: {b.uraianSubKegiatan}</p>
-                          </td>
-                          <td className="py-2.5 px-4 text-right font-bold text-slate-900 font-mono">Rp {b.anggaran.toLocaleString("id-ID")}</td>
-                          <td className="py-2.5 px-4">{renderSumberDanaBadge(b.sumberDana)}</td>
-                          <td className="py-2.5 px-4 text-center">
-                            <button onClick={() => handleDeleteBelanjaItem(b.id)} className="text-rose-400 hover:text-rose-600 p-1 cursor-pointer">
-                              <Trash2 size={14} />
-                            </button>
-                          </td>
+                    {consolidatedBelanjaByBidang.map((bidGroup) => (
+                      <React.Fragment key={`tbl-bid-${bidGroup.bidangCode}`}>
+                        <tr className="bg-amber-50/80 font-extrabold text-amber-950 border-t border-amber-200/80">
+                          <td className="py-2 px-4 font-mono font-black">0{bidGroup.bidangCode}.</td>
+                          <td className="py-2 px-4 uppercase tracking-tight text-xs">{bidGroup.bidangName}</td>
+                          <td className="py-2 px-4 text-right font-mono font-black text-amber-950">Rp {bidGroup.bidangTotal.toLocaleString("id-ID")}</td>
+                          <td className="py-2 px-4 text-[10px] font-bold text-amber-700">{bidGroup.kegiatanList.length} Kegiatan</td>
+                          <td className="py-2 px-4 text-center">---</td>
                         </tr>
-                      ))}
+
+                        {bidGroup.kegiatanList.map((keg) => (
+                          <React.Fragment key={`tbl-keg-${keg.kodeKegiatan}`}>
+                            <tr className="bg-slate-50/90 font-bold text-slate-800 border-t border-slate-200/70">
+                              <td className="py-2 px-4 font-mono text-[11px] text-slate-600">{keg.kodeKegiatan}</td>
+                              <td className="py-2 px-4">
+                                <p className="text-xs font-extrabold text-slate-900">{keg.uraianSubKegiatan}</p>
+                                <p className="text-[10px] font-medium text-slate-500">{keg.subBidangName}</p>
+                              </td>
+                              <td className="py-2 px-4 text-right font-mono font-extrabold text-slate-900">Rp {keg.kegTotal.toLocaleString("id-ID")}</td>
+                              <td className="py-2 px-4">{renderSumberDanaBadge(keg.kegSources)}</td>
+                              <td className="py-2 px-4 text-center text-[10px] text-slate-400">Otomatis</td>
+                            </tr>
+
+                            {keg.obyekList.map((ob) => (
+                              <tr key={`tbl-ob-${keg.kodeKegiatan}-${ob.obCode}`} className="hover:bg-slate-50 transition-colors">
+                                <td className="py-2 px-4 pl-7 font-mono">
+                                  <span className="font-extrabold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                                    {ob.obCode}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-4 pl-6">
+                                  <p className="font-semibold text-slate-800 text-xs">{ob.obName}</p>
+                                </td>
+                                <td className="py-2 px-4 text-right font-bold text-slate-900 font-mono">Rp {ob.anggaran.toLocaleString("id-ID")}</td>
+                                <td className="py-2 px-4">{renderSumberDanaBadge(ob.sumberDana)}</td>
+                                <td className="py-2 px-4 text-center">
+                                  {ob.customItems.length > 0 ? (
+                                    <button
+                                      onClick={() => handleDeleteBelanjaItem(ob.customItems[0].id)}
+                                      className="text-rose-400 hover:text-rose-600 p-1 cursor-pointer"
+                                      title="Hapus Item Tambahan Manual"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  ) : (
+                                    <span className="text-[10px] text-emerald-700 font-bold">RKKD</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </React.Fragment>
+                        ))}
+                      </React.Fragment>
+                    ))}
                   </>
                 )}
 

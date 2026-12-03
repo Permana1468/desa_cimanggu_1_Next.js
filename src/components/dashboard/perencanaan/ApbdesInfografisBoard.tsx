@@ -25,7 +25,7 @@ import {
   Zap,
   Activity
 } from "lucide-react";
-import { getRkkdPagus } from "@/lib/rkkdStore";
+import { getRkkdPagus, getRkkdBelanjaStore, mapRkkdToApbdesRekening, type RkkdSourceKey } from "@/lib/rkkdStore";
 
 interface ApbdesInfografisBoardProps {
   onNavigateToApbdes?: () => void;
@@ -135,28 +135,45 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
         updatedPendapatan.bankab = rkkdPagus.PBK ?? 1500000000;
       }
 
+      const rkkdStore = getRkkdBelanjaStore();
+      let b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
+      (Object.keys(rkkdStore) as RkkdSourceKey[]).forEach((src) => {
+        (rkkdStore[src] || []).forEach((it) => {
+          const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
+          if (normBidang === "6") return;
+          const mapped = mapRkkdToApbdesRekening(it);
+          const val = Math.round(it.anggaran || 0);
+          if (mapped.bidangCode === "1") b1 += val;
+          else if (mapped.bidangCode === "2") b2 += val;
+          else if (mapped.bidangCode === "3") b3 += val;
+          else if (mapped.bidangCode === "4") b4 += val;
+          else if (mapped.bidangCode === "5") b5 += val;
+        });
+      });
+
       const savedBelStr = localStorage.getItem("apbdes_belanja_list_v1");
       if (savedBelStr) {
         const belItems: any[] = JSON.parse(savedBelStr);
-        let b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
-        belItems.forEach(b => {
-          const code = String(b.bidangCode || "1");
-          const val = Number(b.anggaran) || 0;
-          if (code === "1") b1 += val;
-          else if (code === "2") b2 += val;
-          else if (code === "3") b3 += val;
-          else if (code === "4") b4 += val;
-          else if (code === "5") b5 += val;
-        });
-
-        updatedBelanja = {
-          bidang1: b1,
-          bidang2: b2,
-          bidang3: b3,
-          bidang4: b4,
-          bidang5: b5
-        };
+        belItems
+          .filter((b) => String(b.id || "").startsWith("bel-custom-"))
+          .forEach((b) => {
+            const code = String(b.bidangCode || "1");
+            const val = Number(b.anggaran) || 0;
+            if (code === "1") b1 += val;
+            else if (code === "2") b2 += val;
+            else if (code === "3") b3 += val;
+            else if (code === "4") b4 += val;
+            else if (code === "5") b5 += val;
+          });
       }
+
+      updatedBelanja = {
+        bidang1: b1,
+        bidang2: b2,
+        bidang3: b3,
+        bidang4: b4,
+        bidang5: b5,
+      };
 
       const savedPemStr = localStorage.getItem("apbdes_pembiayaan_list_v1");
       let nextPembiayaan = updatedPembiayaan;
@@ -189,9 +206,11 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
     syncLiveData();
 
     window.addEventListener("rkkd_pagu_updated", syncLiveData);
+    window.addEventListener("perencanaan-cloud-synced", syncLiveData);
     window.addEventListener("storage", syncLiveData);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", syncLiveData);
+      window.removeEventListener("perencanaan-cloud-synced", syncLiveData);
       window.removeEventListener("storage", syncLiveData);
     };
   }, []);
