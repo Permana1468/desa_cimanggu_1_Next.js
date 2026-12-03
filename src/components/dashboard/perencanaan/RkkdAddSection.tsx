@@ -99,7 +99,7 @@ const defaultAddList: RkkdAddItem[] = [
   { id: "add-21", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "02.02", subBidangName: "KESEHATAN", kodeKegiatan: "02.02.02", kodeRekeningBelanja: "5.2.2.03.", kategoriGroup: "F. INSENTIF POSYANDU (ADD KHUSUS)", namaKegiatan: "OPERASIONAL POSYANDU", volCount: 7, volMultiplier: 1, satuanBiaya: 3000000, sumberDana: "ADD" },
 
   // H. Insentif Guru Ngaji
-  { id: "add-22", bidangNo: "2", bidangName: "PELAKSANAAN PEMBANGUNAN DESA", subBidangCode: "03.02", subBidangName: "KEBUDAYAAN DAN KEAGAMAAN", kodeKegiatan: "03.02.03", kodeRekeningBelanja: "5.2.2.03.", kategoriGroup: "H. INSENTIF GURU NGAJI", namaKegiatan: "INSENTIF GURU NGAJI", volCount: 25, volMultiplier: 12, satuanBiaya: 200000, sumberDana: "ADD" },
+  { id: "add-22", bidangNo: "3", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.02", subBidangName: "KEBUDAYAAN DAN KEAGAMAAN", kodeKegiatan: "03.02.03", kodeRekeningBelanja: "5.2.2.03.", kategoriGroup: "H. INSENTIF GURU NGAJI", namaKegiatan: "INSENTIF GURU NGAJI", volCount: 25, volMultiplier: 12, satuanBiaya: 200000, sumberDana: "ADD" },
 
   // G. Insentif Linmas Desa
   { id: "add-23", bidangNo: "3", bidangName: "BIDANG PEMBINAAN KEMASYARAKATAN", subBidangCode: "03.01", subBidangName: "KETENTRAMAN, KETERTIBAN UMUM DAN PERLINDUNGAN MASYARAKAT", kodeKegiatan: "03.01.01", kodeRekeningBelanja: "5.2.2.03.", kategoriGroup: "G. INTENSIF LINMAS DESA", namaKegiatan: "INTENSIF LINMAS DESA", volCount: 10, volMultiplier: 12, satuanBiaya: 300000, sumberDana: "ADD" }
@@ -133,10 +133,9 @@ export function RkkdAddSection() {
   const [newVolMultiplier, setNewVolMultiplier] = useState<number>(12);
   const [newSatuanBiaya, setNewSatuanBiaya] = useState<number>(0);
 
-  const skipPersistRef = useRef(true);
+  const hydratedSnapRef = useRef<{ items?: string; pagu?: number }>({});
 
   useEffect(() => {
-    skipPersistRef.current = true;
     setMounted(true);
     let loaded = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
     try {
@@ -151,26 +150,23 @@ export function RkkdAddSection() {
         saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
         updateRkkdPagu("ADD", 946131968);
         localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
-        skipPersistRef.current = false;
       } else if (!hasSeeded2026) {
         localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
       }
     } catch {}
+    hydratedSnapRef.current.items = JSON.stringify(loaded);
     setItems(loaded);
     const initial = getRkkdPagus().ADD;
+    hydratedSnapRef.current.pagu = initial;
     setPaguAdd(initial);
     setPaguInputVal(initial);
 
     const handlePaguSync = () => {
       const current = getRkkdPagus().ADD;
-      setPaguAdd((prev) => {
-        if (prev === current) return prev;
-        skipPersistRef.current = true;
-        return current;
-      });
+      hydratedSnapRef.current.pagu = current;
+      setPaguAdd((prev) => (prev === current ? prev : current));
     };
     const handleCloudSync = () => {
-      skipPersistRef.current = true;
       let syncedItems = loadRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
       try {
         if (syncedItems.length === 0 && localStorage.getItem("rkkd_add_2026_excel_seed_v1") !== "1") {
@@ -178,48 +174,63 @@ export function RkkdAddSection() {
           saveRkkdSectionItems("rkkd_items_add_v1", defaultAddList);
           updateRkkdPagu("ADD", 946131968);
           localStorage.setItem("rkkd_add_2026_excel_seed_v1", "1");
-          skipPersistRef.current = false;
         }
       } catch {}
       const syncedPagu = getRkkdPagus().ADD;
-      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      const syncedItemsJson = JSON.stringify(syncedItems);
+      hydratedSnapRef.current.items = syncedItemsJson;
+      hydratedSnapRef.current.pagu = syncedPagu;
+      setItems((prev) => (JSON.stringify(prev) === syncedItemsJson ? prev : syncedItems));
       setPaguAdd((prev) => (prev === syncedPagu ? prev : syncedPagu));
       setPaguInputVal(syncedPagu);
     };
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "rkkd_items_add_v1" || e.key === "rkkd_pagu_store_v1") {
+        handleCloudSync();
+      }
+    };
     window.addEventListener("rkkd_pagu_updated", handlePaguSync);
     window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
-    window.addEventListener("storage", handleCloudSync);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
       window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
-      window.removeEventListener("storage", handleCloudSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipPersistRef.current) {
-      skipPersistRef.current = false;
-      return;
-    }
+    if (hydratedSnapRef.current.pagu === paguAdd) return;
+    hydratedSnapRef.current.pagu = paguAdd;
     if (getRkkdPagus().ADD !== paguAdd) {
       updateRkkdPagu("ADD", paguAdd);
     }
+  }, [paguAdd, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const nextJson = JSON.stringify(items);
+    if (hydratedSnapRef.current.items === nextJson) return;
+    hydratedSnapRef.current.items = nextJson;
     saveRkkdSectionItems("rkkd_items_add_v1", items);
     updateRkkdBelanja(
       "ADD",
       items.map((it) => {
-        const auto = classifyRkkdToSiskeudes(`${it.namaKegiatan} ${it.kategoriGroup}`, "ADD");
+        const auto =
+          it.kodeKegiatan && it.kodeRekeningBelanja && it.bidangNo && it.subBidangName
+            ? null
+            : classifyRkkdToSiskeudes(`${it.namaKegiatan} ${it.kategoriGroup}`, "ADD");
         return {
           id: it.id,
-          bidangNo: String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
-          bidangName: it.bidangName || auto.bidangName,
-          subBidangCode: it.subBidangCode || auto.subBidangCode,
-          subBidangName: it.subBidangName || auto.subBidangName,
-          kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
-          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
-          kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
-          uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+          bidangNo: String(it.bidangNo || auto?.bidangNo || "01").padStart(2, "0"),
+          bidangName: it.bidangName || auto?.bidangName || "",
+          subBidangCode: it.subBidangCode || auto?.subBidangCode,
+          subBidangName: it.subBidangName || auto?.subBidangName || "",
+          kodeKegiatan: it.kodeKegiatan || auto?.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto?.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || auto?.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || auto?.uraianRekeningBelanja,
           kegiatan: it.namaKegiatan,
           lokasi: "Desa Cimanggu I",
           volume: `${it.volCount || 1} ${(it.volMultiplier || 1) === 12 ? "OB" : "Paket"}`,
@@ -1168,7 +1179,7 @@ export function RkkdAddSection() {
       )}
 
       {/* PRINT CONTAINER */}
-      <SafePrintPortal portalId="rkkd-add-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkkd-add-print-mount-root" enablePageFrame lazyOnPrintOnly>
         {renderAddDocument(true)}
       </SafePrintPortal>
     </div>

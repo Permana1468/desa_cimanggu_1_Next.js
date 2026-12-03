@@ -191,6 +191,7 @@ export function restoreAnnualArchiveToWorkspace(archive: PerencanaanAnnualArchiv
     } catch {}
   }
   window.dispatchEvent(new Event("rkkd_pagu_updated"));
+  window.dispatchEvent(new Event("perencanaan-cloud-synced"));
   window.dispatchEvent(new Event("storage"));
 }
 

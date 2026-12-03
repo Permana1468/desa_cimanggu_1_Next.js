@@ -113,10 +113,9 @@ export function RkkdBanprovSection() {
   const [newLokasi, setNewLokasi] = useState("Cimanggu I");
   const [newAnggaran, setNewAnggaran] = useState<number>(0);
 
-  const skipPersistRef = useRef(true);
+  const hydratedSnapRef = useRef<{ items?: string; pagu?: number }>({});
 
   useEffect(() => {
-    skipPersistRef.current = true;
     setMounted(true);
     let loaded = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
     try {
@@ -127,26 +126,23 @@ export function RkkdBanprovSection() {
         saveRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
         updateRkkdPagu("PBP", 40000000);
         localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
-        skipPersistRef.current = false;
       } else if (!hasSeeded2026) {
         localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
       }
     } catch {}
+    hydratedSnapRef.current.items = JSON.stringify(loaded);
     setItems(loaded);
     const initial = getRkkdPagus().PBP;
+    hydratedSnapRef.current.pagu = initial;
     setPaguBanprov(initial);
     setPaguInputVal(initial);
 
     const handlePaguSync = () => {
       const current = getRkkdPagus().PBP;
-      setPaguBanprov((prev) => {
-        if (prev === current) return prev;
-        skipPersistRef.current = true;
-        return current;
-      });
+      hydratedSnapRef.current.pagu = current;
+      setPaguBanprov((prev) => (prev === current ? prev : current));
     };
     const handleCloudSync = () => {
-      skipPersistRef.current = true;
       let syncedItems = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
       try {
         const hasSeeded2026 = localStorage.getItem("rkkd_banprov_2026_excel_seed_v1") === "1";
@@ -156,48 +152,63 @@ export function RkkdBanprovSection() {
           saveRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
           updateRkkdPagu("PBP", 40000000);
           localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
-          skipPersistRef.current = false;
         }
       } catch {}
       const syncedPagu = getRkkdPagus().PBP;
-      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      const nextJson = JSON.stringify(syncedItems);
+      hydratedSnapRef.current.items = nextJson;
+      hydratedSnapRef.current.pagu = syncedPagu;
+      setItems((prev) => (JSON.stringify(prev) === nextJson ? prev : syncedItems));
       setPaguBanprov((prev) => (prev === syncedPagu ? prev : syncedPagu));
       setPaguInputVal(syncedPagu);
     };
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "rkkd_items_banprov_v1" || e.key === "rkkd_pagu_store_v1") {
+        handleCloudSync();
+      }
+    };
     window.addEventListener("rkkd_pagu_updated", handlePaguSync);
     window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
-    window.addEventListener("storage", handleCloudSync);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
       window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
-      window.removeEventListener("storage", handleCloudSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipPersistRef.current) {
-      skipPersistRef.current = false;
-      return;
-    }
+    if (hydratedSnapRef.current.pagu === paguBanprov) return;
+    hydratedSnapRef.current.pagu = paguBanprov;
     if (getRkkdPagus().PBP !== paguBanprov) {
       updateRkkdPagu("PBP", paguBanprov);
     }
+  }, [paguBanprov, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const nextJson = JSON.stringify(items);
+    if (hydratedSnapRef.current.items === nextJson) return;
+    hydratedSnapRef.current.items = nextJson;
     saveRkkdSectionItems("rkkd_items_banprov_v1", items);
     updateRkkdBelanja(
       "PBP",
       items.map((it) => {
-        const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBP");
+        const autoCls =
+          it.kodeKegiatan && it.kodeRekeningBelanja && it.bidangNo && it.subBidangName
+            ? null
+            : classifyRkkdToSiskeudes(it.prasarana, "PBP");
         return {
           id: it.id,
-          bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
-          bidangName: it.bidangName || autoCls.bidangName,
-          subBidangCode: it.subBidangCode || autoCls.subBidangCode,
-          subBidangName: it.subBidangName || autoCls.subBidangName,
-          kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
-          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
-          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
-          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
+          bidangNo: String(it.bidangNo || autoCls?.bidangNo || "01").padStart(2, "0"),
+          bidangName: it.bidangName || autoCls?.bidangName || "",
+          subBidangCode: it.subBidangCode || autoCls?.subBidangCode,
+          subBidangName: it.subBidangName || autoCls?.subBidangName || "",
+          kodeKegiatan: it.kodeKegiatan || autoCls?.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls?.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls?.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls?.uraianRekeningBelanja,
           kegiatan: it.prasarana,
           lokasi: it.lokasi || "Desa Cimanggu I",
           volume: it.vol || "1 Paket",
@@ -206,7 +217,7 @@ export function RkkdBanprovSection() {
         };
       })
     );
-  }, [paguBanprov, items, mounted]);
+  }, [items, mounted]);
 
   const handleSavePagu = () => {
     if (paguInputVal > 0) {
@@ -756,7 +767,7 @@ export function RkkdBanprovSection() {
         `
       }} />
 
-      <SafePrintPortal portalId="rkkd-banprov-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkkd-banprov-print-mount-root" enablePageFrame lazyOnPrintOnly>
         <div id="rkkd-banprov-print-document">
           <div className="bg-white mx-auto text-black font-serif text-[8pt] leading-snug box-border w-full">
             {renderOfficialDocument()}

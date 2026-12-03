@@ -1,7 +1,10 @@
 // Helper store for Real-time RKKD Pagu & Belanja Synchronization with APBDes & RKP Desa (SiskeuDes)
 import {
   getSavedKodeKegiatanList,
+  getSavedKodeKegiatanMap,
   getSavedRekeningApbdesList,
+  getSavedRekeningApbdesMap,
+  getCachedBelanjaLevel4Options,
   type KodeKegiatanItem,
   type RekeningApbdesItem,
 } from "./kodeRekeningData";
@@ -161,9 +164,7 @@ export function getMasterKegiatanOptions(bidangNo?: string, subBidangCode?: stri
 }
 
 export function getMasterBelanjaRekeningOptions(): RekeningApbdesItem[] {
-  return getSavedRekeningApbdesList()
-    .filter((r: RekeningApbdesItem) => r.kategoriAkun === "5. BELANJA" && r.level >= 4)
-    .sort((a, b) => a.kode.localeCompare(b.kode));
+  return getCachedBelanjaLevel4Options();
 }
 
 export function suggestRekeningBelanjaFromText(
@@ -172,16 +173,19 @@ export function suggestRekeningBelanjaFromText(
   kodeKegiatan?: string
 ): { kodeRekeningBelanja: string; uraianRekeningBelanja: string } {
   const k = (kegiatanText || "").toUpperCase();
-  const belanjaList = getMasterBelanjaRekeningOptions();
+  const rekMap = getSavedRekeningApbdesMap();
   const findByCode = (kode: string, fallbackUraian: string) => {
     const cleanKode = kode.endsWith(".") ? kode : `${kode}.`;
-    const found = belanjaList.find((r) => r.kode === cleanKode || r.kode.replace(/\.$/, "") === cleanKode.replace(/\.$/, ""));
+    const found = rekMap.get(cleanKode) || rekMap.get(cleanKode.replace(/\.$/, ""));
     return {
       kodeRekeningBelanja: found?.kode || cleanKode,
       uraianRekeningBelanja: found?.uraian || fallbackUraian,
     };
   };
 
+  if (bidangNo === "06" || k.includes("PENYERTAAN MODAL") || k.includes("PEMBIAYAAN")) {
+    return findByCode("6.2.2.01.", "Penyertaan Modal Desa");
+  }
   if (k.includes("PELATIHAN KEPALA DESA") || k.includes("PENINGKATAN KAPASITAS") || (k.includes("PELATIHAN") && bidangNo === "04")) {
     return findByCode("5.2.3.03.", "Belanja Kursus / Pelatihan / Bimbingan Teknis");
   }
@@ -211,7 +215,7 @@ export function suggestRekeningBelanjaFromText(
         return findByCode("5.1.4.01.", "Tunjangan Kedudukan BPD");
       }
       if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.2.99.", "Penerimaan Lain-Lain Perangkat Desa yang Sah (THR)");
-      if (k.includes("TUNJANGAN")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa (Tunjangan Jabatan, Kinerja, Tambahan Tunjangan)");
+      if (k.includes("TUNJANGAN") || k.includes("PERANGKAT DESA - ")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa (Tunjangan Jabatan, Kinerja, Tambahan Tunjangan)");
       return findByCode("5.1.2.01.", "Penghasilan Tetap Perangkat Desa (Sekdes, Kaur, Kasi, Kepala Dusun)");
     }
     if (k.includes("BPD")) {
@@ -224,7 +228,8 @@ export function suggestRekeningBelanjaFromText(
     }
     if (k.includes("ATK")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
     if (k.includes("ALMANAK") || k.includes("KALENDER")) return findByCode("5.2.1.05.", "Belanja Perlengkapan Cetak / Penggandaan");
-    if (k.includes("RAPAT") || k.includes("MUSRENBANG")) return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan dan Minum Rapat)");
+    if (k.includes("RAPAT") && !k.includes("MEJA RAPAT")) return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan dan Minum Rapat)");
+    if (k.includes("MUSRENBANG")) return findByCode("5.2.1.06.", "Belanja Barang Konsumsi (Makan dan Minum Rapat)");
     if (k.includes("PENYUSUNAN RKP") || k.includes("PENYUSUNAN APB")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
     if (k.includes("PAKAIAN") || k.includes("SERAGAM")) return findByCode("5.2.1.09.", "Belanja Pakaian Dinas / Seragam / Atribut");
     if (k.includes("STAFF") || k.includes("STAF")) return findByCode("5.2.2.02.", "Belanja Jasa Honorarium Pembantu Tugas Umum Desa / Operator Siskeudes / Staf Administrasi Desa");
@@ -243,6 +248,10 @@ export function suggestRekeningBelanjaFromText(
     if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA")) return findByCode("5.3.2.09.", "Belanja Modal Peralatan Olahraga dan Kesenian");
     if (k.includes("GEDUNG") || k.includes("KANTOR") || k.includes("REHAB")) return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
     return findByCode("5.2.5.90.", "Belanja Operasional Perkantoran Lainnya");
+  }
+
+  if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA")) {
+    return findByCode("5.3.2.09.", "Belanja Modal Peralatan Olahraga dan Kesenian");
   }
 
   if (k.includes("JEMBATAN")) return findByCode("5.3.6.03.", "Belanja Modal Jembatan - Bahan Baku/Material");
@@ -333,8 +342,8 @@ export function classifyRkkdToSiskeudes(
     waktuPelaksanaan: string,
     polaPelaksanaan: PolaPelaksanaan = "SWAKELOLA"
   ) => {
-    const kegList = getSavedKodeKegiatanList();
-    const matchedKeg = kegList.find((item) => item.kodeKegiatan === kodeKegiatan);
+    const kegMap = getSavedKodeKegiatanMap();
+    const matchedKeg = kegMap.get(kodeKegiatan);
     const rek = suggestRekeningBelanjaFromText(kegiatan, bidangNo, kodeKegiatan);
     return {
       bidangNo,
@@ -376,7 +385,7 @@ export function classifyRkkdToSiskeudes(
       "12 Bulan"
     );
   }
-  if (k.includes("BENCANA")) {
+  if (k.includes("BENCANA") || (k.includes("DESTANA") && !k.includes("KAPASITAS") && !k.includes("PELATIHAN"))) {
     return buildResult(
       "05",
       "BIDANG PENANGGULANGAN BENCANA, DARURAT DAN MENDESAK DESA",
@@ -849,24 +858,35 @@ export function classifyRkkdToSiskeudes(
   );
 }
 
+let paguCacheRaw: string | null = null;
+let paguCacheVal: RkkdPaguData | null = null;
+
 export function getRkkdPagus(): RkkdPaguData {
   if (typeof window === "undefined") return DEFAULT_RKKD_PAGU;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_RKKD_PAGU;
+    const raw = localStorage.getItem(STORAGE_KEY) || "";
+    if (paguCacheRaw === raw && paguCacheVal) return paguCacheVal;
+    if (!raw) {
+      paguCacheRaw = "";
+      paguCacheVal = DEFAULT_RKKD_PAGU;
+      return DEFAULT_RKKD_PAGU;
+    }
     const parsed = JSON.parse(raw);
     const parseNum = (v: unknown, def: number) => {
       if (v === undefined || v === null || v === "") return def;
       const n = Number(v);
       return Number.isFinite(n) && n >= 0 ? n : def;
     };
-    return {
+    const val: RkkdPaguData = {
       ADD: parseNum(parsed.ADD, DEFAULT_RKKD_PAGU.ADD),
       DDS: parseNum(parsed.DDS, DEFAULT_RKKD_PAGU.DDS),
       PBH: parseNum(parsed.PBH, DEFAULT_RKKD_PAGU.PBH),
       PBK: parseNum(parsed.PBK, DEFAULT_RKKD_PAGU.PBK),
       PBP: parseNum(parsed.PBP, DEFAULT_RKKD_PAGU.PBP),
     };
+    paguCacheRaw = raw;
+    paguCacheVal = val;
+    return val;
   } catch {
     return DEFAULT_RKKD_PAGU;
   }
@@ -879,7 +899,10 @@ export function updateRkkdPagu(sourceKey: RkkdSourceKey, newPagu: number) {
     const cleanVal = Number(newPagu) || 0;
     if (current[sourceKey] === cleanVal) return;
     const updated = { ...current, [sourceKey]: cleanVal };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    const raw = JSON.stringify(updated);
+    localStorage.setItem(STORAGE_KEY, raw);
+    paguCacheRaw = raw;
+    paguCacheVal = updated;
     window.dispatchEvent(new Event("rkkd_pagu_updated"));
   } catch (e) {
     console.error("Error updating RKKD pagu store:", e);
@@ -959,8 +982,8 @@ export function getDefaultRkkdBelanjaStore(): RkkdBelanjaStoreData {
       { id: "dd-18", kegiatan: "STUNTING", anggaran: 16200000, volume: "1 Paket" },
       { id: "dd-19", kegiatan: "PELATIHAN LKD", anggaran: 16427000, volume: "1 Paket" },
       { id: "dd-20", kegiatan: "PEMBANGUNAN / REHAB RTLH", anggaran: 30000000, volume: "3 Unit" },
-      { id: "dd-21", kegiatan: "PENYERTAAN MODAL BUMDES", anggaran: 10000000, volume: "1 Paket" },
-      { id: "dd-22", kegiatan: "PENINGKATAN KAPASITAS DESTANA", anggaran: 10000000, volume: "1 Paket" },
+      { id: "dd-21", kegiatan: "DESTANA", anggaran: 10000000, volume: "1 Paket" },
+      { id: "dd-22", kegiatan: "PENYERTAAN MODAL BUMDES", anggaran: 10000000, volume: "1 Paket" },
     ]),
     PBH: buildSeededSource("PBH", [
       { id: "bh-1", kegiatan: "TUNJANGAN KINERJA KEPALA DESA", anggaran: 18000000, volume: "1 OB" },
@@ -1067,10 +1090,37 @@ const LEGACY_SUB_BIDANG = new Set([
   "IV. PEMBERDAYAAN MASYARAKAT",
 ]);
 
+const defaultSourceCache: Partial<Record<RkkdSourceKey, RkkdSyncedBelanjaItem[]>> = {};
+
+function getDefaultSourceItems(sourceKey: RkkdSourceKey): RkkdSyncedBelanjaItem[] {
+  if (defaultSourceCache[sourceKey]) return defaultSourceCache[sourceKey]!;
+  const all = getDefaultRkkdBelanjaStore();
+  defaultSourceCache[sourceKey] = all[sourceKey];
+  return all[sourceKey];
+}
+
+function fastStrHash(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
 function normalizeBelanjaItems(sourceKey: RkkdSourceKey, list: RkkdSyncedBelanjaItem[]): RkkdSyncedBelanjaItem[] {
   return list.map((it) => {
-    const auto = classifyRkkdToSiskeudes(it.kegiatan, sourceKey);
     const isLegacySub = !it.subBidangName || LEGACY_SUB_BIDANG.has(it.subBidangName.toUpperCase().trim());
+    if (!isLegacySub && it.bidangNo && it.bidangName && it.kodeKegiatan && it.kodeRekeningBelanja) {
+      return {
+        ...it,
+        bidangNo: String(it.bidangNo).padStart(2, "0"),
+        lokasi: it.lokasi || "Desa Cimanggu I",
+        volume: it.volume || "1 Paket",
+        sumberDana: sourceKey,
+      };
+    }
+    const auto = classifyRkkdToSiskeudes(it.kegiatan, sourceKey);
     return {
       ...it,
       bidangNo: isLegacySub ? auto.bidangNo : String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
@@ -1097,10 +1147,6 @@ function mapSectionArrayToSynced(
     const rawTitle = String(
       it.namaKegiatan || it.uraianKegiatan || it.prasarana || it.kegiatan || ""
     );
-    const auto = classifyRkkdToSiskeudes(
-      it.kategoriGroup && sourceKey === "ADD" ? `${rawTitle} ${it.kategoriGroup}` : rawTitle,
-      sourceKey
-    );
     const computedAnggaran =
       typeof it.besarnyaBiaya === "number"
         ? Math.round(it.besarnyaBiaya)
@@ -1115,22 +1161,32 @@ function mapSectionArrayToSynced(
         : "1 Paket");
 
     const isLegacySub = !it.subBidangName || LEGACY_SUB_BIDANG.has(String(it.subBidangName).toUpperCase().trim());
+    const hasFullMeta =
+      !isLegacySub &&
+      Boolean(it.bidangNo && it.bidangName && it.kodeKegiatan && it.kodeRekeningBelanja && it.uraianRekeningBelanja);
+    const auto = hasFullMeta
+      ? null
+      : classifyRkkdToSiskeudes(
+          it.kategoriGroup && sourceKey === "ADD" ? `${rawTitle} ${it.kategoriGroup}` : rawTitle,
+          sourceKey
+        );
+
     return {
       id: String(it.id || `${sourceKey.toLowerCase()}-${Math.random()}`),
-      bidangNo: isLegacySub ? auto.bidangNo : String(it.bidangNo || auto.bidangNo).padStart(2, "0"),
-      bidangName: isLegacySub ? auto.bidangName : (it.bidangName || auto.bidangName),
-      subBidangCode: it.subBidangCode || auto.subBidangCode,
-      subBidangName: isLegacySub ? auto.subBidangName : it.subBidangName,
-      kodeKegiatan: it.kodeKegiatan || auto.kodeKegiatan,
-      namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto.namaKegiatanSiskeudes,
-      kodeRekeningBelanja: it.kodeRekeningBelanja || auto.kodeRekeningBelanja,
-      uraianRekeningBelanja: it.uraianRekeningBelanja || auto.uraianRekeningBelanja,
+      bidangNo: isLegacySub ? (auto?.bidangNo || "01") : String(it.bidangNo || auto?.bidangNo || "01").padStart(2, "0"),
+      bidangName: isLegacySub ? (auto?.bidangName || "") : (it.bidangName || auto?.bidangName || ""),
+      subBidangCode: it.subBidangCode || auto?.subBidangCode,
+      subBidangName: isLegacySub ? (auto?.subBidangName || "") : it.subBidangName,
+      kodeKegiatan: it.kodeKegiatan || auto?.kodeKegiatan,
+      namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || auto?.namaKegiatanSiskeudes,
+      kodeRekeningBelanja: it.kodeRekeningBelanja || auto?.kodeRekeningBelanja,
+      uraianRekeningBelanja: it.uraianRekeningBelanja || auto?.uraianRekeningBelanja,
       kegiatan: rawTitle,
       lokasi: it.lokasi || "Desa Cimanggu I",
       volume: computedVol,
-      sasaranManfaat: it.sasaranManfaat || auto.sasaranManfaat,
-      waktuPelaksanaan: it.waktuPelaksanaan || auto.waktuPelaksanaan,
-      polaPelaksanaan: it.polaPelaksanaan || auto.polaPelaksanaan,
+      sasaranManfaat: it.sasaranManfaat || auto?.sasaranManfaat,
+      waktuPelaksanaan: it.waktuPelaksanaan || auto?.waktuPelaksanaan,
+      polaPelaksanaan: it.polaPelaksanaan || auto?.polaPelaksanaan,
       anggaran: computedAnggaran,
       sumberDana: sourceKey,
     };
@@ -1149,17 +1205,15 @@ export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
     const flagAdd = localStorage.getItem("rkkd_add_2026_excel_seed_v1") || "";
     const flagPbh = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v2") || "";
     const flagPbp = localStorage.getItem("rkkd_banprov_2026_excel_seed_v1") || "";
-    const masterRekSig =
-      (localStorage.getItem("desa_cimanggu_rekening_apbdes_list_v1") || "").length +
-      ":" +
-      (localStorage.getItem("desa_cimanggu_kode_kegiatan_list_v1") || "").length;
+    const rawMasterRek = localStorage.getItem("desa_cimanggu_rekening_apbdes_list_v1") || "";
+    const rawMasterKeg = localStorage.getItem("desa_cimanggu_kode_kegiatan_list_v1") || "";
+    const masterRekSig = `${fastStrHash(rawMasterRek)}:${fastStrHash(rawMasterKeg)}`;
 
     const cacheKey = `${rawBelanja}|${rawAdd}|${rawDd}|${rawPbh}|${rawPbk}|${rawPbp}|${flagAdd}|${flagPbh}|${flagPbp}|${masterRekSig}`;
     if (belanjaStoreCacheKey === cacheKey && belanjaStoreCacheVal) {
       return belanjaStoreCacheVal;
     }
 
-    const defaults = getDefaultRkkdBelanjaStore();
     const parsedStore = rawBelanja ? JSON.parse(rawBelanja) : {};
 
     const resolveLiveSource = (
@@ -1172,7 +1226,7 @@ export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
           const parsedSection = JSON.parse(sectionRaw);
           if (Array.isArray(parsedSection)) {
             if (shouldUseSeedOverride(parsedSection)) {
-              return defaults[sourceKey];
+              return getDefaultSourceItems(sourceKey);
             }
             return mapSectionArrayToSynced(sourceKey, parsedSection);
           }
@@ -1181,11 +1235,11 @@ export function getRkkdBelanjaStore(): RkkdBelanjaStoreData {
       if (Array.isArray(parsedStore[sourceKey])) {
         const storedArr = parsedStore[sourceKey];
         if (shouldUseSeedOverride(storedArr)) {
-          return defaults[sourceKey];
+          return getDefaultSourceItems(sourceKey);
         }
         return normalizeBelanjaItems(sourceKey, storedArr);
       }
-      return defaults[sourceKey];
+      return getDefaultSourceItems(sourceKey);
     };
 
     const result: RkkdBelanjaStoreData = {
@@ -1458,13 +1512,13 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
   kodeRekeningRincian: string;
   uraian: string;
 } {
+  const kegUpper = (it.kegiatan || "").toUpperCase();
   const autoCls = classifyRkkdToSiskeudes(
     it.kegiatan,
     it.sumberDana === "PAD" ? "ADD" : it.sumberDana
   );
-  const kegUpper = (it.kegiatan || "").toUpperCase();
-  const rekList = getSavedRekeningApbdesList();
-  const kegList = getSavedKodeKegiatanList();
+  const rekMap = getSavedRekeningApbdesMap();
+  const kegMap = getSavedKodeKegiatanMap();
 
   const resolveRek = (rawKode: string, fallbackUraian: string) => {
     let cleanKode = rawKode.endsWith(".") ? rawKode : `${rawKode}.`;
@@ -1486,9 +1540,7 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
     } else if (cleanKode === "5.1.3.02." && kegUpper.includes("KES.")) {
       cleanKode = "5.1.3.01.";
     }
-    const matchedRek = rekList.find(
-      (r) => r.kode === cleanKode || r.kode.replace(/\.$/, "") === cleanKode.replace(/\.$/, "")
-    );
+    const matchedRek = rekMap.get(cleanKode) || rekMap.get(cleanKode.replace(/\.$/, ""));
     const finalKode = matchedRek?.kode || cleanKode;
     const jbKode = (
       finalKode.startsWith("5.1")
@@ -1527,7 +1579,7 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
   const bCode = (["1", "2", "3", "4", "5"].includes(normBidang) ? normBidang : "2") as "1" | "2" | "3" | "4" | "5";
 
   const rawKegCode = it.kodeKegiatan || autoCls.kodeKegiatan;
-  const matchedKeg = kegList.find((item) => item.kodeKegiatan === rawKegCode);
+  const matchedKeg = kegMap.get(rawKegCode);
   const apbdesKegCode = formatKodeKegiatanForApbdes(rawKegCode) || `${bCode}.1.1`;
   const rawSubCode = it.subBidangCode || rawKegCode.split(".").slice(0, 2).join(".") || `${bCode}.1`;
   const apbdesSubCode = formatKodeKegiatanForApbdes(rawSubCode) || `${bCode}.1`;
@@ -1569,23 +1621,24 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
 export function consolidateRkkdItemsPerSumberForRkp(
   items: RkkdSyncedBelanjaItem[]
 ): RkkdSyncedBelanjaItem[] {
-  const kegList = getSavedKodeKegiatanList();
+  const kegMap = getSavedKodeKegiatanMap();
   const groupMap = new Map<string, RkkdSyncedBelanjaItem & { _count: number }>();
 
   for (const it of items) {
-    const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
-    const rawKegCode = it.kodeKegiatan || cls.kodeKegiatan || "01.01.99";
-    const matchedKeg = kegList.find((k) => k.kodeKegiatan === rawKegCode);
+    const hasClassified = Boolean(it.kodeKegiatan && it.bidangNo && it.subBidangName);
+    const cls = hasClassified ? null : classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
+    const rawKegCode = it.kodeKegiatan || cls?.kodeKegiatan || "01.01.99";
+    const matchedKeg = kegMap.get(rawKegCode);
 
     const bNo = String(
-      parseInt(it.bidangNo || matchedKeg?.kodeBidang || cls.bidangNo || "01", 10) || 1
+      parseInt(it.bidangNo || matchedKeg?.kodeBidang || cls?.bidangNo || "01", 10) || 1
     ).padStart(2, "0");
-    const bName = matchedKeg?.namaBidang || it.bidangName || cls.bidangName;
-    const subCode = it.subBidangCode || matchedKeg?.kodeSubBidang || cls.subBidangCode || `${bNo}.01`;
-    const subName = matchedKeg?.namaSubBidang || it.subBidangName || cls.subBidangName;
+    const bName = matchedKeg?.namaBidang || it.bidangName || cls?.bidangName || "";
+    const subCode = it.subBidangCode || matchedKeg?.kodeSubBidang || cls?.subBidangCode || `${bNo}.01`;
+    const subName = matchedKeg?.namaSubBidang || it.subBidangName || cls?.subBidangName || "";
     const kegTitle =
       matchedKeg?.namaKegiatan ||
-      cls.namaKegiatanSiskeudes ||
+      cls?.namaKegiatanSiskeudes ||
       it.namaKegiatanSiskeudes ||
       formatKegiatanTitleCase(it.kegiatan);
     const sumber = (it.sumberDana || "DDS").toUpperCase().trim();
@@ -1610,8 +1663,8 @@ export function consolidateRkkdItemsPerSumberForRkp(
         kegiatan: kegTitle,
         lokasi: it.lokasi || "Desa Cimanggu I",
         volume: it.volume || "1 Paket",
-        sasaranManfaat: it.sasaranManfaat || cls.sasaranManfaat || "Pemerintah Desa / Masyarakat",
-        waktuPelaksanaan: it.waktuPelaksanaan || cls.waktuPelaksanaan || "12 Bulan",
+        sasaranManfaat: it.sasaranManfaat || cls?.sasaranManfaat || "Pemerintah Desa / Masyarakat",
+        waktuPelaksanaan: it.waktuPelaksanaan || cls?.waktuPelaksanaan || "12 Bulan",
         anggaran: amt,
         sumberDana: sumber as RkkdSourceKey,
         polaPelaksanaan: it.polaPelaksanaan || "SWAKELOLA",

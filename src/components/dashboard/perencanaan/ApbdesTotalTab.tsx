@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { 
   Printer, 
   Edit3, 
@@ -18,7 +18,6 @@ import {
   FileSpreadsheet,
   Eye,
   Table,
-  Settings,
   RefreshCw,
   BarChart3,
   Maximize2,
@@ -78,50 +77,14 @@ export interface PembiayaanApbdesItem {
   kode: string;
   nama: string;
   anggaran: number;
-}
-
-interface ApbdesTotalTabProps {
-  rkkdActivities?: any[];
-  onNavigateToRkkd?: (subTab: string) => void;
-}
-
-// Map Obyek Code to Official Title (Lengkap 22 Obyek SiskeuDes Kab. Bogor)
-const obyekNameMap: Record<string, string> = {
-  "5.1.1.": "Penghasilan Tetap dan Tunjangan Kepala Desa",
-  "5.1.2.": "Penghasilan Tetap dan Tunjangan Perangkat Desa",
-  "5.1.3.": "Jaminan Sosial Kepala Desa dan Perangkat Desa",
-  "5.1.4.": "Tunjangan BPD",
-  "5.2.1.": "Belanja Barang Perlengkapan",
-  "5.2.2.": "Belanja Jasa Honorarium",
-  "5.2.3.": "Belanja Perjalanan Dinas",
-  "5.2.4.": "Belanja Jasa Sewa",
-  "5.2.5.": "Belanja Operasional Perkantoran",
-  "5.2.6.": "Belanja Pemeliharaan",
-  "5.2.7.": "Belanja Barang dan Jasa yang Diserahkan kepada Masyarakat",
-  "5.3.1.": "Belanja Modal Pengadaan Tanah",
-  "5.3.2.": "Belanja Modal Peralatan, Mesin dan Alat Berat",
-  "5.3.3.": "Belanja Modal Kendaraan",
-  "5.3.4.": "Belanja Modal Gedung, Bangunan dan Taman",
-  "5.3.5.": "Belanja Modal Jalan/Prasarana Jalan",
-  "5.3.6.": "Belanja Modal Jembatan",
-  "5.3.7.": "Belanja Modal Irigasi / Embung / Air Sungai / Drainase",
-  "5.3.8.": "Belanja Modal Jaringan / Instalasi",
-  "5.3.9.": "Belanja Modal Lainnya",
-  "5.4.1.": "Belanja Tidak Terduga"
-};
-
-function getObyekCode(rincianCode: string): string {
-  if (!rincianCode) return "";
-  const parts = rincianCode.split(".").filter(Boolean);
-  if (parts.length >= 3) {
-    return `${parts[0]}.${parts[1]}.${parts[2]}.`;
-  }
-  return rincianCode;
+  sumberDana?: string;
 }
 
 function formatAnggaranVal(val: number): string {
-  if (!val || val === 0) return "-";
-  return val.toLocaleString("id-ID");
+  const rounded = Math.round(val || 0);
+  if (rounded === 0) return "-";
+  if (rounded < 0) return `(${Math.abs(rounded).toLocaleString("id-ID")})`;
+  return rounded.toLocaleString("id-ID");
 }
 
 // Initial Default Data (Anggaran disesuaikan dengan nilai riil dari inputan sebelumnya)
@@ -224,11 +187,13 @@ const defaultBelanjaList: BelanjaApbdesItem[] = [
 ];
 
 const defaultPembiayaanList: PembiayaanApbdesItem[] = [
-  { id: "pem-1", type: "PENERIMAAN", kode: "6.1.1.01.", nama: "SILPA Tahun Sebelumnya", anggaran: 2491315 }
+  { id: "pem-1", type: "PENERIMAAN", kode: "6.1.1.01.", nama: "SILPA Tahun Sebelumnya", anggaran: 2491315, sumberDana: "SILPA" }
 ];
 
-export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotalTabProps) {
+export function ApbdesTotalTab() {
   const [mounted, setMounted] = useState(false);
+  const initialCloudSettledRef = useRef(false);
+  const skipSyncPersistRef = useRef<{ pen?: string; bel?: string; pem?: string }>({});
   const [pendapatanList, setPendapatanList] = useState<PendapatanApbdes[]>(defaultPendapatanList);
   const [belanjaList, setBelanjaList] = useState<BelanjaApbdesItem[]>(defaultBelanjaList);
   const [pembiayaanList, setPembiayaanList] = useState<PembiayaanApbdesItem[]>(defaultPembiayaanList);
@@ -327,7 +292,8 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     // Sinkronkan juga Belanja RKKD (ADD, DDS, PBH, PBK, PBP) ke belanjaList & Bidang 06 ke pembiayaanList APBDes
     // Mode Konsolidasi: gabungkan semua sumber dana pada Bidang, Sub Bidang, Kegiatan, & Kode Rekening yang sama
     const rkkdBelanja = getRkkdBelanjaStore();
-    const activeSources = (Object.keys(rkkdBelanja) as RkkdSourceKey[]).filter(
+    const managedSources: RkkdSourceKey[] = ["ADD", "DDS", "PBH", "PBK", "PBP"];
+    const activeSources = managedSources.filter(
       (k) => rkkdBelanja[k] && rkkdBelanja[k].length > 0
     );
     const pembiayaanRkkdItems: PembiayaanApbdesItem[] = [];
@@ -338,12 +304,14 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       rkkdBelanja[src].forEach((it) => {
         const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
         if (normBidang === "6") {
+          const pemKode = it.kodeRekeningBelanja && it.kodeRekeningBelanja.startsWith("6.") ? it.kodeRekeningBelanja : "6.2.2.01.";
           pembiayaanRkkdItems.push({
             id: `pem-rkkd-${it.id}`,
             type: "PENGELUARAN",
-            kode: it.kodeRekeningBelanja || "6.2.2.01.",
+            kode: pemKode,
             nama: it.kegiatan || "Penyertaan Modal Desa",
             anggaran: Math.round(it.anggaran || 0),
+            sumberDana: src,
           });
           return;
         }
@@ -398,7 +366,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
       });
 
     setBelanjaList((prev) => {
-      // Pertahankan item manual (`bel-custom-*`) dan item non-RKKD yang tidak tumpang tindih dengan sumber RKKD aktif
+      // Pertahankan item manual (`bel-custom-*`) dan item non-RKKD yang tidak tumpang tindih dengan sumber RKKD terkelola
       const kept = prev.filter((item) => {
         if (item.id.startsWith("bel-custom-")) return true;
         if (item.id.startsWith("bel-rkkd-")) return false;
@@ -406,7 +374,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean);
-        return !itemSources.some((s) => activeSources.includes(s as RkkdSourceKey));
+        return !itemSources.some((s) => managedSources.includes(s as RkkdSourceKey));
       });
       const next = [...kept, ...syncedItems];
       return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
@@ -422,25 +390,34 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   useEffect(() => {
     setMounted(true);
     installPerencanaanStorageHook();
-    if (getLastPerencanaanSyncStatus().state === "idle") {
-      void syncPerencanaanFromCloud();
+    const status = getLastPerencanaanSyncStatus().state;
+    if (status === "idle") {
+      void syncPerencanaanFromCloud().finally(() => {
+        initialCloudSettledRef.current = true;
+      });
+    } else {
+      initialCloudSettledRef.current = true;
     }
-
-    setSavedKodeRekening(getSavedKodeRekeningList());
-    setSavedKodeKegiatan(getSavedKodeKegiatanList());
-    setSavedRekeningApbdes(getSavedRekeningApbdesList().filter(r => r.kategoriAkun === "5. BELANJA" && r.level >= 4));
-    setSavedSumberDana(getSavedSumberDanaList());
 
     const readFromLocal = () => {
       try {
         const savedPen = localStorage.getItem("apbdes_pendapatan_list_v1");
-        if (savedPen) setPendapatanList(JSON.parse(savedPen));
+        if (savedPen) {
+          skipSyncPersistRef.current.pen = savedPen;
+          setPendapatanList(JSON.parse(savedPen));
+        }
 
         const savedBel = localStorage.getItem("apbdes_belanja_list_v1");
-        if (savedBel) setBelanjaList(JSON.parse(savedBel));
+        if (savedBel) {
+          skipSyncPersistRef.current.bel = savedBel;
+          setBelanjaList(JSON.parse(savedBel));
+        }
 
         const savedPem = localStorage.getItem("apbdes_pembiayaan_list_v1");
-        if (savedPem) setPembiayaanList(JSON.parse(savedPem));
+        if (savedPem) {
+          skipSyncPersistRef.current.pem = savedPem;
+          setPembiayaanList(JSON.parse(savedPem));
+        }
 
         const savedKop = localStorage.getItem("apbdes_kop_header_v1");
         if (savedKop) setKopHeaderData(JSON.parse(savedKop));
@@ -452,59 +429,89 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
     readFromLocal();
 
-    window.addEventListener("rkkd_pagu_updated", syncFromRkkdStore);
-    window.addEventListener("perencanaan-cloud-synced", readFromLocal);
-    window.addEventListener("storage", readFromLocal);
-    return () => {
-      window.removeEventListener("rkkd_pagu_updated", syncFromRkkdStore);
-      window.removeEventListener("perencanaan-cloud-synced", readFromLocal);
-      window.removeEventListener("storage", readFromLocal);
+    let coalescePending = false;
+    const scheduleSync = (fullRead: boolean) => {
+      if (coalescePending) return;
+      coalescePending = true;
+      queueMicrotask(() => {
+        coalescePending = false;
+        if (fullRead) readFromLocal();
+        else syncFromRkkdStore();
+      });
     };
-  }, []);
 
-  // Persist state updates to localStorage ONLY when value actually changed (no mount ping-pong)
+    const onRkkdUpdated = () => scheduleSync(false);
+    const onCloudSynced = () => scheduleSync(true);
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_") || e.key.startsWith("apbdes_") || e.key.startsWith("desa_cimanggu_")) {
+        scheduleSync(true);
+      }
+    };
+
+    window.addEventListener("rkkd_pagu_updated", onRkkdUpdated);
+    window.addEventListener("perencanaan-cloud-synced", onCloudSynced);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("rkkd_pagu_updated", onRkkdUpdated);
+      window.removeEventListener("perencanaan-cloud-synced", onCloudSynced);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [syncFromRkkdStore]);
+
+  // Muat master list hanya ketika modal tambah/edit dibuka (menghindari kerja berat saat mount Infografis)
   useEffect(() => {
-    if (mounted) {
-      try {
-        const nextJson = JSON.stringify(pendapatanList);
-        if (localStorage.getItem("apbdes_pendapatan_list_v1") !== nextJson) {
-          localStorage.setItem("apbdes_pendapatan_list_v1", nextJson);
-        }
-      } catch (err) {}
-    }
+    if (!isAddBelanjaModalOpen && !isAddPendapatanModalOpen) return;
+    setSavedKodeRekening(getSavedKodeRekeningList());
+    setSavedKodeKegiatan(getSavedKodeKegiatanList());
+    setSavedRekeningApbdes(getSavedRekeningApbdesList().filter(r => r.kategoriAkun === "5. BELANJA" && r.level >= 4));
+    setSavedSumberDana(getSavedSumberDanaList());
+  }, [isAddBelanjaModalOpen, isAddPendapatanModalOpen]);
+
+  // Persist state updates to localStorage ONLY setelah initial cloud settle & bila ada perubahan nyata
+  useEffect(() => {
+    if (!mounted || !initialCloudSettledRef.current) return;
+    try {
+      const nextJson = JSON.stringify(pendapatanList);
+      if (skipSyncPersistRef.current.pen === nextJson) return;
+      if (localStorage.getItem("apbdes_pendapatan_list_v1") !== nextJson) {
+        localStorage.setItem("apbdes_pendapatan_list_v1", nextJson);
+      }
+    } catch {}
   }, [pendapatanList, mounted]);
 
   useEffect(() => {
-    if (mounted) {
-      try {
-        const nextJson = JSON.stringify(belanjaList);
-        if (localStorage.getItem("apbdes_belanja_list_v1") !== nextJson) {
-          localStorage.setItem("apbdes_belanja_list_v1", nextJson);
-        }
-      } catch (err) {}
-    }
+    if (!mounted || !initialCloudSettledRef.current) return;
+    try {
+      const nextJson = JSON.stringify(belanjaList);
+      if (skipSyncPersistRef.current.bel === nextJson) return;
+      if (localStorage.getItem("apbdes_belanja_list_v1") !== nextJson) {
+        localStorage.setItem("apbdes_belanja_list_v1", nextJson);
+      }
+    } catch {}
   }, [belanjaList, mounted]);
 
   useEffect(() => {
-    if (mounted) {
-      try {
-        const nextJson = JSON.stringify(pembiayaanList);
-        if (localStorage.getItem("apbdes_pembiayaan_list_v1") !== nextJson) {
-          localStorage.setItem("apbdes_pembiayaan_list_v1", nextJson);
-        }
-      } catch (err) {}
-    }
+    if (!mounted || !initialCloudSettledRef.current) return;
+    try {
+      const nextJson = JSON.stringify(pembiayaanList);
+      if (skipSyncPersistRef.current.pem === nextJson) return;
+      if (localStorage.getItem("apbdes_pembiayaan_list_v1") !== nextJson) {
+        localStorage.setItem("apbdes_pembiayaan_list_v1", nextJson);
+      }
+    } catch {}
   }, [pembiayaanList, mounted]);
 
   useEffect(() => {
-    if (mounted) {
+    if (!mounted || !initialCloudSettledRef.current) return;
+    const timer = setTimeout(() => {
       try {
         const nextJson = JSON.stringify(kopHeaderData);
         if (localStorage.getItem("apbdes_kop_header_v1") !== nextJson) {
           localStorage.setItem("apbdes_kop_header_v1", nextJson);
         }
-      } catch (err) {}
-    }
+      } catch {}
+    }, 350);
+    return () => clearTimeout(timer);
   }, [kopHeaderData, mounted]);
 
   const handleVerifyCppEngine = async () => {
@@ -529,12 +536,16 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           pengeluaranPembiayaan: totalPengeluaranPembiayaan,
         }),
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const json = await res.json();
       if (json.success && json.result) {
         setCppAuditResult(json.result);
       }
     } catch (err) {
       console.error("Failed to verify APBDes with C++ engine:", err);
+      alert("Gagal menjalankan verifikasi Engine APBDes. Silakan coba lagi.");
     } finally {
       setVerifyingCpp(false);
     }
@@ -620,113 +631,6 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   }, [pembiayaanList]);
 
   const silpaTahunBerjalan = surplusDefisitAnggaran + netPembiayaan;
-
-  // Struktur Konsolidasi untuk Tabel Data (Bidang -> Kegiatan -> Obyek Belanja gabungan lintas sumber)
-  const consolidatedBelanjaByBidang = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    const bidangOrder = ["1", "2", "3", "4", "5"] as const;
-    return bidangOrder
-      .map((bCode) => {
-        const bItemsAll = belanjaList.filter((b) => b.bidangCode === bCode);
-        if (bItemsAll.length === 0) return null;
-
-        const kegMap = new Map<
-          string,
-          {
-            kodeKegiatan: string;
-            uraianSubKegiatan: string;
-            subBidangName: string;
-            obyekMap: Map<
-              string,
-              {
-                obCode: string;
-                obName: string;
-                anggaran: number;
-                sources: Set<string>;
-                customItems: BelanjaApbdesItem[];
-              }
-            >;
-          }
-        >();
-
-        for (const it of bItemsAll) {
-          const kegKey = it.kodeRekeningKegiatan;
-          if (!kegMap.has(kegKey)) {
-            kegMap.set(kegKey, {
-              kodeKegiatan: it.kodeRekeningKegiatan,
-              uraianSubKegiatan: it.uraianSubKegiatan,
-              subBidangName: it.subBidangName,
-              obyekMap: new Map(),
-            });
-          }
-          const kegGroup = kegMap.get(kegKey)!;
-          const obCode = getObyekCode(it.kodeRekeningRincian) || it.kodeRekeningRincian;
-          const obName = obyekNameMap[obCode] || it.uraian || it.jenisBelanjaName;
-          if (!kegGroup.obyekMap.has(obCode)) {
-            kegGroup.obyekMap.set(obCode, {
-              obCode,
-              obName,
-              anggaran: 0,
-              sources: new Set(),
-              customItems: [],
-            });
-          }
-          const obEntry = kegGroup.obyekMap.get(obCode)!;
-          obEntry.anggaran += it.anggaran || 0;
-          (it.sumberDana || "")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .forEach((s) => obEntry.sources.add(s));
-          if (it.id.startsWith("bel-custom-")) {
-            obEntry.customItems.push(it);
-          }
-        }
-
-        const kegList = Array.from(kegMap.values())
-          .sort((a, b) => a.kodeKegiatan.localeCompare(b.kodeKegiatan, undefined, { numeric: true }))
-          .map((kg) => {
-            const obyekList = Array.from(kg.obyekMap.values())
-              .sort((a, b) => a.obCode.localeCompare(b.obCode, undefined, { numeric: true }))
-              .map((ob) => ({
-                ...ob,
-                sumberDana: Array.from(ob.sources).join(", "),
-              }))
-              .filter(
-                (ob) =>
-                  !q ||
-                  ob.obName.toLowerCase().includes(q) ||
-                  ob.obCode.includes(q) ||
-                  kg.uraianSubKegiatan.toLowerCase().includes(q) ||
-                  kg.kodeKegiatan.includes(q) ||
-                  ob.sumberDana.toLowerCase().includes(q)
-              );
-
-            const kegSources = Array.from(
-              new Set(obyekList.flatMap((o) => Array.from(o.sources)))
-            ).join(", ");
-            const kegTotal = obyekList.reduce((acc, o) => acc + o.anggaran, 0);
-            return {
-              kodeKegiatan: kg.kodeKegiatan,
-              uraianSubKegiatan: kg.uraianSubKegiatan,
-              subBidangName: kg.subBidangName,
-              obyekList,
-              kegSources,
-              kegTotal,
-            };
-          })
-          .filter((kg) => kg.obyekList.length > 0);
-
-        if (kegList.length === 0) return null;
-        return {
-          bidangCode: bCode,
-          bidangName: bItemsAll[0].bidangName,
-          bidangTotal: kegList.reduce((acc, k) => acc + k.kegTotal, 0),
-          kegiatanList: kegList,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
-  }, [belanjaList, searchQuery]);
 
   // Handlers
   const handleCreateBelanjaItem = (e: React.FormEvent) => {
@@ -846,16 +750,21 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     </>
   );
 
-  // Renderer Tabel Resmi SiskeuDes (Persis Gambar 1: 5 Kolom, Tanpa Realisasi)
-  const permendagriPreviewTree = useMemo(
-    () => buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: true }),
-    [belanjaList]
-  );
+  // Build pohon Permendagri hanya ketika tab Preview/Table aktif agar Infografis tidak terbebani
+  const permendagriPreviewTree = useMemo(() => {
+    if (viewMode !== "preview" && !isPreviewFullscreen) return [];
+    return buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: true });
+  }, [belanjaList, viewMode, isPreviewFullscreen]);
+
+  const permendagriBaseTableTree = useMemo(() => {
+    if (viewMode !== "table") return [];
+    return buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: false });
+  }, [belanjaList, viewMode]);
 
   const permendagriTableTree = useMemo(() => {
+    if (viewMode !== "table") return [];
     const q = searchQuery.trim().toLowerCase();
-    const tree = buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: false });
-    return tree
+    return permendagriBaseTableTree
       .map((bid) => {
         const subBidangs = bid.subBidangs
           .map((sb) => {
@@ -878,7 +787,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
         return { ...bid, subBidangs };
       })
       .filter((bid) => bid.subBidangs.length > 0);
-  }, [belanjaList, searchQuery, showAllTemplateBelanja]);
+  }, [permendagriBaseTableTree, searchQuery, showAllTemplateBelanja, viewMode]);
 
   const getPdfSumberCellClass = (jenisCode: string, sumberText: string) => {
     if (!sumberText) return "";
@@ -1163,7 +1072,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   <td className="border border-black p-1 text-center font-mono">1</td>
                   <td className="border border-black p-1 pl-3">{pem.nama}</td>
                   <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pem.anggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7pt]">SILPA</td>
+                  <td className="border border-black p-1 text-center font-bold text-[7pt]">{pem.sumberDana || "SILPA"}</td>
                 </tr>
               ))}
             </>
@@ -1191,7 +1100,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   <td className="border border-black p-1 text-center font-mono">2</td>
                   <td className="border border-black p-1 pl-3">{pem.nama}</td>
                   <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pem.anggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7pt]">DDS</td>
+                  <td className="border border-black p-1 text-center font-bold text-[7pt]">{pem.sumberDana || "DDS"}</td>
                 </tr>
               ))}
             </>
@@ -1237,14 +1146,18 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           <p className="text-[10px] text-rose-400 font-semibold mt-1">✓ Total Alokasi Kegiatan</p>
         </div>
 
-        <div className="bg-emerald-700 p-6 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <div className={`${surplusDefisitAnggaran < 0 ? "bg-rose-700" : "bg-emerald-700"} p-6 rounded-3xl text-white shadow-xl relative overflow-hidden`}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">Surplus / (Defisit)</span>
             <TrendingUp size={18} className="text-white" />
           </div>
-          <p className="text-2xl font-black text-white">Rp {surplusDefisitAnggaran.toLocaleString("id-ID")}</p>
+          <p className="text-2xl font-black text-white">Rp {formatAnggaranVal(surplusDefisitAnggaran)}</p>
           <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-white/20 text-white uppercase">
-            Surplus Anggaran Terjaga
+            {surplusDefisitAnggaran < 0
+              ? "Defisit (Ditutup Pembiayaan)"
+              : surplusDefisitAnggaran === 0
+              ? "Anggaran Berimbang"
+              : "Surplus Anggaran Terjaga"}
           </span>
         </div>
 
@@ -1668,8 +1581,8 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   <>
                     <tr className="bg-indigo-50/70 font-bold text-indigo-900 border-t-2 border-indigo-200">
                       <td className="py-2.5 px-4 font-mono font-black">6.</td>
-                      <td className="py-2.5 px-4">PEMBIAYAAN DESA</td>
-                      <td className="py-2.5 px-4 text-right font-black">Rp {pembiayaanList.reduce((a, b) => a + b.anggaran, 0).toLocaleString("id-ID")}</td>
+                      <td className="py-2.5 px-4">PEMBIAYAAN DESA (NETTO)</td>
+                      <td className="py-2.5 px-4 text-right font-black">Rp {formatAnggaranVal(netPembiayaan)}</td>
                       <td className="py-2.5 px-4">---</td>
                       <td className="py-2.5 px-4 text-center">---</td>
                     </tr>
@@ -1679,7 +1592,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                         <td className="py-2.5 px-4 font-mono font-bold text-indigo-800">{p.kode}</td>
                         <td className="py-2.5 px-4 font-bold text-slate-800">{p.nama}</td>
                         <td className="py-2.5 px-4 text-right font-bold text-indigo-900 font-mono">Rp {p.anggaran.toLocaleString("id-ID")}</td>
-                        <td className="py-2.5 px-4"><span className="px-2 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-800 font-bold">SiLPA</span></td>
+                        <td className="py-2.5 px-4"><span className="px-2 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-800 font-bold">{p.sumberDana || (p.type === "PENERIMAAN" ? "SILPA" : "DDS")}</span></td>
                         <td className="py-2.5 px-4 text-center">---</td>
                       </tr>
                     ))}
@@ -1689,7 +1602,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             </table>
           </div>
         </div>
-      ) : (
+      ) : !isPreviewFullscreen ? (
         /* INLINE DOCUMENT PREVIEW + FULLSCREEN TRIGGER */
         <div className="bg-slate-200/80 p-4 md:p-6 rounded-[2.5rem] border border-slate-300 shadow-inner no-print space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white/90 px-4 py-2.5 rounded-2xl border border-slate-200">
@@ -1751,7 +1664,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* FULLSCREEN PREVIEW MODAL OVERLAY */}
       {isPreviewFullscreen && (
@@ -2055,6 +1968,8 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                       const b = e.target.value as "1" | "2" | "3" | "4" | "5";
                       setNewBidangCode(b);
                       setNewSubBidangCode(`${b}.1`);
+                      setNewKodeRekeningKegiatan(`${b}.1.01`);
+                      setNewUraianSubKegiatan("");
                     }}
                     className="w-full p-2.5 rounded-xl border font-bold"
                   >

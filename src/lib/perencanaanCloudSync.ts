@@ -7,12 +7,15 @@ export const PERENCANAAN_SYNC_KEYS = [
   "rkkd_pagu_store_v1",
   "rkkd_belanja_store_v1",
   "rkkd_items_add_v1",
+  "rkkd_add_2026_excel_seed_v1",
   "rkkd_items_dd_v1",
   "rkkd_items_bhprd_v1",
   "rkkd_items_bhprd_v2",
+  "rkkd_bhprd_2026_excel_seed_v2",
   "rkkd_bhprd_clear_legacy_rek_v1",
   "rkkd_items_bankeu_v1",
   "rkkd_items_banprov_v1",
+  "rkkd_banprov_2026_excel_seed_v1",
   "rkp_desa_extra_items_v1",
   "rkp_desa_overrides_v1",
   "rkp_desa_header_v1",
@@ -152,11 +155,13 @@ export async function pushPerencanaanToCloud(
 
   inFlightPush = (async () => {
     try {
+      const bodyStr = JSON.stringify({ data, mode });
       const res = await fetch("/api/perencanaan/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data, mode }),
-        keepalive,
+        body: bodyStr,
+        // Hindari batas 64 KiB keepalive Chromium bila payload cukup besar
+        keepalive: keepalive && bodyStr.length <= 60000,
       });
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
@@ -189,6 +194,9 @@ export async function pushPerencanaanToCloud(
       return detail;
     } finally {
       inFlightPush = null;
+      if (localMutationEpoch !== pushEpoch && !debounceTimer) {
+        schedulePerencanaanCloudPush(250);
+      }
     }
   })();
 
@@ -226,6 +234,11 @@ export async function syncPerencanaanFromCloud(): Promise<{
   if (debounceTimer || inFlightPush) {
     return { changed: false, seededFromLocal: false, updatedAt: lastStatus.updatedAt };
   }
+  // Bila push sebelumnya gagal dan masih ada perubahan lokal tertunda, coba push ulang daripada menimpa data lokal
+  if (lastStatus.state === "error" && lastStatus.hasPending) {
+    await pushPerencanaanToCloud("merge");
+    return { changed: false, seededFromLocal: false, updatedAt: lastStatus.updatedAt };
+  }
   if (inFlightPull) return inFlightPull;
 
   const pullStartEpoch = localMutationEpoch;
@@ -246,7 +259,7 @@ export async function syncPerencanaanFromCloud(): Promise<{
       const json = await res.json();
 
       // Jangan timpa perubahan lokal yang terjadi saat request pull sedang berjalan
-      if (debounceTimer || inFlightPush || localMutationEpoch !== pullStartEpoch) {
+      if (debounceTimer || inFlightPush || localMutationEpoch !== pullStartEpoch || (lastStatus.state === "error" && lastStatus.hasPending)) {
         return { changed: false, seededFromLocal: false, updatedAt: lastStatus.updatedAt };
       }
 

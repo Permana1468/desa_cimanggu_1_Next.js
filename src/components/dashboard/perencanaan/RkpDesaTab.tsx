@@ -94,19 +94,11 @@ export function RkpDesaTab() {
       ...store.PBK,
       ...store.PBP,
     ];
-    const consolidated = consolidateRkkdItemsPerSumberForRkp(rawCombined).map((it) => {
-      const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
-      return {
-        ...it,
-        bidangNo: it.bidangNo || cls.bidangNo,
-        bidangName: it.bidangName || cls.bidangName,
-        subBidangName: it.subBidangName || cls.subBidangName,
-      };
-    });
-    setRkkdItems(consolidated);
+    setRkkdItems(consolidateRkkdItemsPerSumberForRkp(rawCombined));
   }, []);
 
-  const skipPersistRef = useRef(true);
+  const [pagus, setPagus] = useState(() => ({ ADD: 0, DDS: 0, PBH: 0, PBK: 0, PBP: 0 }));
+  const hydratedSnapRef = useRef<{ extra?: string; ov?: string; hdr?: string }>({});
 
   const loadLocalRkpConfig = useCallback(() => {
     try {
@@ -114,18 +106,45 @@ export function RkpDesaTab() {
       if (savedExtra) {
         const parsed = JSON.parse(savedExtra);
         if (Array.isArray(parsed)) {
+          hydratedSnapRef.current.extra = savedExtra;
           setExtraItems((prev) => (JSON.stringify(prev) === savedExtra ? prev : parsed));
         }
       }
       const savedOverrides = localStorage.getItem("rkp_desa_overrides_v1");
+      const rawUmumOv = localStorage.getItem("rkp_umum_overrides_v1");
+      let mergedOv: Record<string, Partial<RkkdSyncedBelanjaItem>> = {};
+      if (rawUmumOv) {
+        try {
+          const parsedUmum = JSON.parse(rawUmumOv);
+          if (parsedUmum && typeof parsedUmum === "object") {
+            Object.entries(parsedUmum).forEach(([k, v]: [string, any]) => {
+              if (!v || typeof v !== "object") return;
+              mergedOv[k] = {
+                ...(v.lokasi !== undefined ? { lokasi: v.lokasi } : {}),
+                ...(v.volume !== undefined ? { volume: v.volume } : {}),
+                ...(v.sasaranManfaat !== undefined ? { sasaranManfaat: v.sasaranManfaat } : {}),
+                ...(v.waktuPelaksanaan !== undefined ? { waktuPelaksanaan: v.waktuPelaksanaan } : {}),
+                ...(v.polaPelaksanaan !== undefined ? { polaPelaksanaan: v.polaPelaksanaan } : {}),
+              };
+            });
+          }
+        } catch {}
+      }
       if (savedOverrides) {
         const parsedOv = JSON.parse(savedOverrides);
         if (parsedOv && typeof parsedOv === "object") {
-          setOverrides((prev) => (JSON.stringify(prev) === savedOverrides ? prev : parsedOv));
+          Object.entries(parsedOv).forEach(([k, v]: [string, any]) => {
+            mergedOv[k] = { ...(mergedOv[k] || {}), ...(v || {}) };
+          });
         }
+      }
+      if (savedOverrides || rawUmumOv) {
+        hydratedSnapRef.current.ov = JSON.stringify(mergedOv);
+        setOverrides((prev) => (JSON.stringify(prev) === JSON.stringify(mergedOv) ? prev : mergedOv));
       }
       const savedMeta = localStorage.getItem("rkp_desa_header_v1");
       if (savedMeta) {
+        hydratedSnapRef.current.hdr = savedMeta;
         const m = JSON.parse(savedMeta);
         if (m.tahun) setTahun(m.tahun);
         if (m.namaKades) setNamaKades(m.namaKades);
@@ -134,58 +153,93 @@ export function RkpDesaTab() {
   }, []);
 
   useEffect(() => {
-    skipPersistRef.current = true;
     setMounted(true);
+    setPagus(getRkkdPagus());
     loadLocalRkpConfig();
     loadFromStore();
 
-    const onPaguSync = () => loadFromStore();
-    const onCloudSync = () => {
-      skipPersistRef.current = true;
-      loadLocalRkpConfig();
-      loadFromStore();
+    let scheduled = false;
+    const scheduleRefresh = (withLocal: boolean) => {
+      if (scheduled) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        setPagus(getRkkdPagus());
+        if (withLocal) loadLocalRkpConfig();
+        loadFromStore();
+      });
+    };
+
+    const onPaguSync = () => scheduleRefresh(false);
+    const onCloudSync = () => scheduleRefresh(true);
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_") || e.key.startsWith("rkp_")) {
+        scheduleRefresh(true);
+      }
     };
     window.addEventListener("rkkd_pagu_updated", onPaguSync);
     window.addEventListener("perencanaan-cloud-synced", onCloudSync);
-    window.addEventListener("storage", onCloudSync);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", onPaguSync);
       window.removeEventListener("perencanaan-cloud-synced", onCloudSync);
-      window.removeEventListener("storage", onCloudSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, [loadFromStore, loadLocalRkpConfig]);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipPersistRef.current) {
-      skipPersistRef.current = false;
-      return;
-    }
     try {
       const nextExtra = JSON.stringify(extraItems);
-      if (localStorage.getItem("rkp_desa_extra_items_v1") !== nextExtra) {
-        localStorage.setItem("rkp_desa_extra_items_v1", nextExtra);
-      }
-      const nextOv = JSON.stringify(overrides);
-      if (localStorage.getItem("rkp_desa_overrides_v1") !== nextOv) {
-        localStorage.setItem("rkp_desa_overrides_v1", nextOv);
-      }
-      const nextHdr = JSON.stringify({ tahun, namaKades });
-      if (localStorage.getItem("rkp_desa_header_v1") !== nextHdr) {
-        localStorage.setItem("rkp_desa_header_v1", nextHdr);
+      if (hydratedSnapRef.current.extra !== nextExtra) {
+        hydratedSnapRef.current.extra = nextExtra;
+        if (localStorage.getItem("rkp_desa_extra_items_v1") !== nextExtra) {
+          localStorage.setItem("rkp_desa_extra_items_v1", nextExtra);
+        }
       }
     } catch {}
-  }, [extraItems, overrides, tahun, namaKades, mounted]);
+  }, [extraItems, mounted]);
 
-  const mergedItems = useMemo(() => {
-    const all = [...rkkdItems, ...extraItems].map((it) => {
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      const nextOv = JSON.stringify(overrides);
+      if (hydratedSnapRef.current.ov !== nextOv) {
+        hydratedSnapRef.current.ov = nextOv;
+        if (localStorage.getItem("rkp_desa_overrides_v1") !== nextOv) {
+          localStorage.setItem("rkp_desa_overrides_v1", nextOv);
+        }
+      }
+    } catch {}
+  }, [overrides, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const nextHdr = JSON.stringify({ tahun, namaKades });
+    if (hydratedSnapRef.current.hdr === nextHdr) return;
+    const timer = setTimeout(() => {
+      try {
+        hydratedSnapRef.current.hdr = nextHdr;
+        if (localStorage.getItem("rkp_desa_header_v1") !== nextHdr) {
+          localStorage.setItem("rkp_desa_header_v1", nextHdr);
+        }
+      } catch {}
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [tahun, namaKades, mounted]);
+
+  const allMergedItems = useMemo(() => {
+    return [...rkkdItems, ...extraItems].map((it) => {
       const ov = overrides[it.id];
       const merged = ov ? { ...it, ...ov } : it;
       return { ...merged, kegiatan: formatKegiatanTitleCase(merged.kegiatan) };
     });
-    return all.filter((it) => {
+  }, [rkkdItems, extraItems, overrides]);
+
+  const mergedItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allMergedItems.filter((it) => {
       const matchBidang = filterBidang === "ALL" || it.bidangNo === filterBidang;
-      const q = searchQuery.trim().toLowerCase();
       const matchSearch =
         !q ||
         it.kegiatan.toLowerCase().includes(q) ||
@@ -193,7 +247,7 @@ export function RkpDesaTab() {
         (it.sumberDana || "").toLowerCase().includes(q);
       return matchBidang && matchSearch;
     });
-  }, [rkkdItems, extraItems, overrides, filterBidang, searchQuery]);
+  }, [allMergedItems, filterBidang, searchQuery]);
 
   const groupedByBidang = useMemo(() => {
     return BIDANG_ORDER.map((b) => {
@@ -206,8 +260,8 @@ export function RkpDesaTab() {
   }, [mergedItems]);
 
   const grandTotal = useMemo(
-    () => groupedByBidang.reduce((sum, g) => sum + g.subtotal, 0),
-    [groupedByBidang]
+    () => allMergedItems.reduce((sum, r) => sum + Math.round(r.anggaran || 0), 0),
+    [allMergedItems]
   );
 
   const openAddModal = () => {
@@ -464,8 +518,6 @@ export function RkpDesaTab() {
       </div>
     </div>
   );
-
-  const pagus = mounted ? getRkkdPagus() : { ADD: 0, DDS: 0, PBH: 0, PBK: 0, PBP: 0 };
 
   return (
     <div className="space-y-6 pb-16">
@@ -881,7 +933,7 @@ export function RkpDesaTab() {
       )}
 
       {/* PORTAL CETAK F4 LANDSCAPE */}
-      <SafePrintPortal portalId="rkp-desa-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkp-desa-print-mount-root" enablePageFrame lazyOnPrintOnly>
         {renderOfficialRkpDocument(true)}
       </SafePrintPortal>
         </>

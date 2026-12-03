@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
   ArrowLeft, 
   Plus, 
@@ -153,28 +153,62 @@ export function CyberPlanMusrenbangTab({
   const [undanganList, setUndanganList] = useState<UndanganItem[]>(initialUndanganList);
   const [proposals, setProposals] = useState<MuslingProposal[]>(initialProposals);
   const [musrenbangMounted, setMusrenbangMounted] = useState(false);
+  const hydratedSnapRef = useRef<{ und?: string; prop?: string }>({
+    und: JSON.stringify(initialUndanganList),
+    prop: JSON.stringify(initialProposals),
+  });
 
   useEffect(() => {
     setMusrenbangMounted(true);
-    try {
-      const savedUnd = localStorage.getItem("musrenbang_undangan_list_v1");
-      if (savedUnd) setUndanganList(JSON.parse(savedUnd));
-      const savedProp = localStorage.getItem("musrenbang_kadus_proposals_v1");
-      if (savedProp) setProposals(JSON.parse(savedProp));
-    } catch {}
+    const load = () => {
+      try {
+        const savedUnd = localStorage.getItem("musrenbang_undangan_list_v1");
+        if (savedUnd) {
+          hydratedSnapRef.current.und = savedUnd;
+          setUndanganList(JSON.parse(savedUnd));
+        }
+        const savedProp = localStorage.getItem("musrenbang_kadus_proposals_v1");
+        if (savedProp) {
+          hydratedSnapRef.current.prop = savedProp;
+          setProposals(JSON.parse(savedProp));
+        }
+      } catch {}
+    };
+    load();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "musrenbang_undangan_list_v1" || e.key === "musrenbang_kadus_proposals_v1") {
+        load();
+      }
+    };
+    window.addEventListener("perencanaan-cloud-synced", load);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("perencanaan-cloud-synced", load);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
     if (!musrenbangMounted) return;
     try {
-      localStorage.setItem("musrenbang_undangan_list_v1", JSON.stringify(undanganList));
+      const nextJson = JSON.stringify(undanganList);
+      if (hydratedSnapRef.current.und === nextJson) return;
+      hydratedSnapRef.current.und = nextJson;
+      if (localStorage.getItem("musrenbang_undangan_list_v1") !== nextJson) {
+        localStorage.setItem("musrenbang_undangan_list_v1", nextJson);
+      }
     } catch {}
   }, [undanganList, musrenbangMounted]);
 
   useEffect(() => {
     if (!musrenbangMounted) return;
     try {
-      localStorage.setItem("musrenbang_kadus_proposals_v1", JSON.stringify(proposals));
+      const nextJson = JSON.stringify(proposals);
+      if (hydratedSnapRef.current.prop === nextJson) return;
+      hydratedSnapRef.current.prop = nextJson;
+      if (localStorage.getItem("musrenbang_kadus_proposals_v1") !== nextJson) {
+        localStorage.setItem("musrenbang_kadus_proposals_v1", nextJson);
+      }
     } catch {}
   }, [proposals, musrenbangMounted]);
   const [searchQuery, setSearchQuery] = useState("");

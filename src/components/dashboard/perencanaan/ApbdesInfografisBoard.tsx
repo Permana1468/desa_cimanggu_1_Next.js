@@ -51,7 +51,8 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
     bhprd: 445623299,
     add: 916400000,
     banprov: 130000000,
-    bankab: 1500000000
+    bankab: 1500000000,
+    lain: 280822250,
   });
 
   const [belanjaData, setBelanjaData] = useState({
@@ -63,9 +64,9 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
   });
 
   const [pembiayaanData, setPembiayaanData] = useState({
-    silpaSebelumnya: 2476884,
-    penyertaanModal: 306145000,
-    pengeluaranLainnya: 228743000
+    silpaSebelumnya: 2491315,
+    penyertaanModal: 10000000,
+    pengeluaranLainnya: 0
   });
 
   // Calculate live totals
@@ -74,7 +75,8 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                           pendapatanData.bhprd + 
                           pendapatanData.add + 
                           pendapatanData.banprov + 
-                          pendapatanData.bankab;
+                          pendapatanData.bankab +
+                          pendapatanData.lain;
 
   const totalBelanja = belanjaData.bidang1 + 
                         belanjaData.bidang2 + 
@@ -90,59 +92,72 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
 
   const silpaTahunBerjalan = surplusDefisit + pembiayaanNetto;
 
-  // Realtime synchronization function
-  const syncLiveData = () => {
+  // Realtime synchronization function (tanpa bergantung pada stale closure state)
+  const syncLiveData = React.useCallback(() => {
     try {
       const rkkdPagus = getRkkdPagus();
 
-      let updatedPendapatan = { ...pendapatanData };
-      let updatedBelanja = { ...belanjaData };
-      const updatedPembiayaan = { ...pembiayaanData };
+      let padSum = 1000000;
+      let lainSum = 280822250;
+      let ddsSum = rkkdPagus.DDS;
+      let pbhSum = rkkdPagus.PBH;
+      let addSum = rkkdPagus.ADD;
+      let pbpSum = rkkdPagus.PBP;
+      let pbkSum = rkkdPagus.PBK;
 
       const savedPenStr = localStorage.getItem("apbdes_pendapatan_list_v1");
       if (savedPenStr) {
         const penItems: any[] = JSON.parse(savedPenStr);
-        let padSum = 0, ddsSum = 0, pbhSum = 0, addSum = 0, pbpSum = 0, pbkSum = 0;
-
-        penItems.forEach(p => {
-          const tokens = (p.sumberDana || "")
-            .toUpperCase()
-            .split(/[,/+\s]+/)
-            .filter(Boolean);
-          const kode = String(p.kode || "");
-          const pagu = Number(p.paguAnggaran) || 0;
-          if (tokens.includes("PAD") || kode.startsWith("4.1.")) padSum += pagu;
-          else if (tokens.includes("ADD") || kode.startsWith("4.2.3.")) addSum += pagu;
-          else if (tokens.includes("DDS") || tokens.includes("DD") || kode.startsWith("4.2.1.")) ddsSum += pagu;
-          else if (tokens.includes("PBH") || tokens.includes("BHPRD") || kode.startsWith("4.2.2.")) pbhSum += pagu;
-          else if (tokens.includes("PBP") || tokens.includes("BANPROV") || kode.startsWith("4.2.4.")) pbpSum += pagu;
-          else if (tokens.includes("PBK") || tokens.includes("BANKEU") || tokens.includes("BANKAB") || kode.startsWith("4.2.5.")) pbkSum += pagu;
-        });
-
-        updatedPendapatan = {
-          pad: padSum || 1000000,
-          dds: Number.isFinite(rkkdPagus.DDS) ? rkkdPagus.DDS : (ddsSum || 1530723000),
-          bhprd: Number.isFinite(rkkdPagus.PBH) ? rkkdPagus.PBH : (pbhSum || 445623299),
-          add: Number.isFinite(rkkdPagus.ADD) ? rkkdPagus.ADD : (addSum || 916400000),
-          banprov: Number.isFinite(rkkdPagus.PBP) ? rkkdPagus.PBP : (pbpSum || 130000000),
-          bankab: Number.isFinite(rkkdPagus.PBK) ? rkkdPagus.PBK : (pbkSum || 1500000000)
-        };
-      } else {
-        updatedPendapatan.add = rkkdPagus.ADD ?? 916400000;
-        updatedPendapatan.dds = rkkdPagus.DDS ?? 1530723000;
-        updatedPendapatan.bhprd = rkkdPagus.PBH ?? 445623299;
-        updatedPendapatan.banprov = rkkdPagus.PBP ?? 130000000;
-        updatedPendapatan.bankab = rkkdPagus.PBK ?? 1500000000;
+        if (Array.isArray(penItems) && penItems.length > 0) {
+          padSum = 0;
+          lainSum = 0;
+          let penDds = 0, penPbh = 0, penAdd = 0, penPbp = 0, penPbk = 0;
+          penItems.forEach(p => {
+            const tokens = (p.sumberDana || "")
+              .toUpperCase()
+              .split(/[,/+\s]+/)
+              .filter(Boolean);
+            const kode = String(p.kode || "");
+            const pagu = Number(p.paguAnggaran) || 0;
+            if (kode.startsWith("4.3.") || tokens.includes("DLL")) lainSum += pagu;
+            else if (tokens.includes("PAD") || kode.startsWith("4.1.")) padSum += pagu;
+            else if (tokens.includes("ADD") || kode.startsWith("4.2.3.")) penAdd += pagu;
+            else if (tokens.includes("DDS") || tokens.includes("DD") || kode.startsWith("4.2.1.")) penDds += pagu;
+            else if (tokens.includes("PBH") || tokens.includes("BHPRD") || kode.startsWith("4.2.2.")) penPbh += pagu;
+            else if (tokens.includes("PBP") || tokens.includes("BANPROV") || kode.startsWith("4.2.4.")) penPbp += pagu;
+            else if (tokens.includes("PBK") || tokens.includes("BANKEU") || tokens.includes("BANKAB") || kode.startsWith("4.2.5.")) penPbk += pagu;
+            else lainSum += pagu;
+          });
+          if (!Number.isFinite(rkkdPagus.DDS)) ddsSum = penDds;
+          if (!Number.isFinite(rkkdPagus.PBH)) pbhSum = penPbh;
+          if (!Number.isFinite(rkkdPagus.ADD)) addSum = penAdd;
+          if (!Number.isFinite(rkkdPagus.PBP)) pbpSum = penPbp;
+          if (!Number.isFinite(rkkdPagus.PBK)) pbkSum = penPbk;
+        }
       }
+
+      const updatedPendapatan = {
+        pad: padSum,
+        dds: ddsSum,
+        bhprd: pbhSum,
+        add: addSum,
+        banprov: pbpSum,
+        bankab: pbkSum,
+        lain: lainSum,
+      };
 
       const rkkdStore = getRkkdBelanjaStore();
       let b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0;
+      let rkkdPenyertaanModal = 0;
       (Object.keys(rkkdStore) as RkkdSourceKey[]).forEach((src) => {
         (rkkdStore[src] || []).forEach((it) => {
           const normBidang = String(parseInt(it.bidangNo || "2", 10) || 2);
-          if (normBidang === "6") return;
-          const mapped = mapRkkdToApbdesRekening(it);
           const val = Math.round(it.anggaran || 0);
+          if (normBidang === "6") {
+            rkkdPenyertaanModal += val;
+            return;
+          }
+          const mapped = mapRkkdToApbdesRekening(it);
           if (mapped.bidangCode === "1") b1 += val;
           else if (mapped.bidangCode === "2") b2 += val;
           else if (mapped.bidangCode === "3") b3 += val;
@@ -167,7 +182,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
           });
       }
 
-      updatedBelanja = {
+      const updatedBelanja = {
         bidang1: b1,
         bidang2: b2,
         bidang3: b3,
@@ -175,23 +190,31 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
         bidang5: b5,
       };
 
+      let silpaSebelumnya = 2491315;
+      let manualPenyertaan = 0;
+      let pengeluaranLainnya = 0;
       const savedPemStr = localStorage.getItem("apbdes_pembiayaan_list_v1");
-      let nextPembiayaan = updatedPembiayaan;
       if (savedPemStr) {
         const pemItems: any[] = JSON.parse(savedPemStr);
         if (Array.isArray(pemItems) && pemItems.length > 0) {
-          const silpa = pemItems
+          silpaSebelumnya = pemItems
             .filter(p => p.type === "PENERIMAAN")
             .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
-          const penyertaan = pemItems
+          const nonRkkdPem = pemItems.filter(p => !String(p.id || "").startsWith("pem-rkkd-"));
+          manualPenyertaan = nonRkkdPem
             .filter(p => p.type === "PENGELUARAN" && String(p.kode || "").startsWith("6.2.2"))
             .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
-          const lainnya = pemItems
+          pengeluaranLainnya = nonRkkdPem
             .filter(p => p.type === "PENGELUARAN" && !String(p.kode || "").startsWith("6.2.2"))
             .reduce((s, p) => s + (Number(p.anggaran) || 0), 0);
-          nextPembiayaan = { silpaSebelumnya: silpa, penyertaanModal: penyertaan, pengeluaranLainnya: lainnya };
         }
       }
+
+      const nextPembiayaan = {
+        silpaSebelumnya,
+        penyertaanModal: rkkdPenyertaanModal + manualPenyertaan,
+        pengeluaranLainnya,
+      };
 
       setPendapatanData(updatedPendapatan);
       setBelanjaData(updatedBelanja);
@@ -199,21 +222,27 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
     } catch (err) {
       console.error("Error syncing Executive Board:", err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     setMounted(true);
     syncLiveData();
 
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_") || e.key.startsWith("apbdes_")) {
+        syncLiveData();
+      }
+    };
+
     window.addEventListener("rkkd_pagu_updated", syncLiveData);
     window.addEventListener("perencanaan-cloud-synced", syncLiveData);
-    window.addEventListener("storage", syncLiveData);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", syncLiveData);
       window.removeEventListener("perencanaan-cloud-synced", syncLiveData);
-      window.removeEventListener("storage", syncLiveData);
+      window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [syncLiveData]);
 
   const handleManualRefresh = () => {
     syncLiveData();
@@ -340,8 +369,8 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
           </p>
           <div className="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between text-[11px] font-bold text-blue-100 relative z-10">
             <span>Status Kas APBDes</span>
-            <span className="bg-sky-400 text-slate-950 px-2 py-0.5 rounded-full text-[10px] font-black uppercase">
-              Surplus Terjaga
+            <span className={`${surplusDefisit < 0 ? "bg-rose-400 text-slate-950" : "bg-sky-400 text-slate-950"} px-2 py-0.5 rounded-full text-[10px] font-black uppercase`}>
+              {surplusDefisit < 0 ? "Defisit Ditutup Pembiayaan" : surplusDefisit === 0 ? "Berimbang" : "Surplus Terjaga"}
             </span>
           </div>
         </div>
@@ -391,7 +420,8 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                 { key: "ADD", name: "Alokasi Dana Desa (ADD)", val: pendapatanData.add, color: "bg-cyan-500", textCol: "text-cyan-700" },
                 { key: "PBH", name: "Bagi Hasil Pajak & Retribusi (PBH)", val: pendapatanData.bhprd, color: "bg-amber-500", textCol: "text-amber-700" },
                 { key: "PBP", name: "Bantuan Keuangan Provinsi (PBP)", val: pendapatanData.banprov, color: "bg-indigo-600", textCol: "text-indigo-700" },
-                { key: "PAD", name: "Pendapatan Asli Desa (PAD)", val: pendapatanData.pad, color: "bg-slate-700", textCol: "text-slate-800" }
+                { key: "PAD", name: "Pendapatan Asli Desa (PAD)", val: pendapatanData.pad, color: "bg-slate-700", textCol: "text-slate-800" },
+                ...(pendapatanData.lain > 0 ? [{ key: "DLL", name: "Pendapatan Lain-lain (4.3.)", val: pendapatanData.lain, color: "bg-teal-600", textCol: "text-teal-700" }] : []),
               ].map(item => {
                 const pct = totalPendapatan > 0 ? ((item.val / totalPendapatan) * 100).toFixed(1) : "0.0";
                 return (
@@ -524,7 +554,7 @@ export function ApbdesInfografisBoard({ onNavigateToApbdes, isHackerTheme }: Apb
                     <h4 className="text-xs font-black uppercase tracking-wider text-purple-100">
                       4. Pemberdayaan Masyarakat
                     </h4>
-                    <p className="text-xs text-purple-200 font-medium">Pembinaan Karang Taruna, PKK, & Lembaga Desa</p>
+                    <p className="text-xs text-purple-200 font-medium">Ketahanan Pangan, Peningkatan Kapasitas & UMKM</p>
                   </div>
                 </div>
                 <div className="text-right">

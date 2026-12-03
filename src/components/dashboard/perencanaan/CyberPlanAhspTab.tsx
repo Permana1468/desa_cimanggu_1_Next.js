@@ -566,21 +566,32 @@ export function CyberPlanAhspTab({ onBack }: CyberPlanAhspTabProps) {
   const [newKomponenKoefisien, setNewKomponenKoefisien] = useState<number>(1);
   const [newKomponenHarga, setNewKomponenHarga] = useState<number>(100000);
 
-  // Load / Save LocalStorage
+  // Load / Save LocalStorage & sinkronisasi real-time tanpa menimpa cloud saat mount
   useEffect(() => {
     setMounted(true);
-    try {
-      const saved = localStorage.getItem("cyberplan_ahsp_list_v2");
-      if (saved) {
-        setAhspList(JSON.parse(saved));
-      } else {
-        // Migration check from v1
-        const savedV1 = localStorage.getItem("cyberplan_ahsp_list_v1");
-        if (!savedV1) {
-          localStorage.setItem("cyberplan_ahsp_list_v2", JSON.stringify(defaultAhspList));
+    const loadAhsp = () => {
+      try {
+        const saved = localStorage.getItem("cyberplan_ahsp_list_v2");
+        if (saved) {
+          setAhspList(JSON.parse(saved));
+        } else {
+          const savedV1 = localStorage.getItem("cyberplan_ahsp_list_v1");
+          if (savedV1) {
+            setAhspList(JSON.parse(savedV1));
+          }
         }
-      }
-    } catch (err) {}
+      } catch {}
+    };
+    loadAhsp();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "cyberplan_ahsp_list_v2") loadAhsp();
+    };
+    window.addEventListener("perencanaan-cloud-synced", loadAhsp);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("perencanaan-cloud-synced", loadAhsp);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const saveAhspToStorage = (newList: AhspPekerjaan[]) => {

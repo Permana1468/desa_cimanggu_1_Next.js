@@ -103,66 +103,80 @@ export function RkkdBankeuSection() {
   const [newLokasi, setNewLokasi] = useState("Cimanggu I");
   const [newAnggaran, setNewAnggaran] = useState<number>(0);
 
-  const skipPersistRef = useRef(true);
+  const hydratedSnapRef = useRef<{ items?: string; pagu?: number }>({});
 
   useEffect(() => {
-    skipPersistRef.current = true;
     setMounted(true);
-    setItems(loadRkkdSectionItems("rkkd_items_bankeu_v1", defaultBankeuList));
+    const loaded = loadRkkdSectionItems("rkkd_items_bankeu_v1", defaultBankeuList);
+    hydratedSnapRef.current.items = JSON.stringify(loaded);
+    setItems(loaded);
     const initial = getRkkdPagus().PBK;
+    hydratedSnapRef.current.pagu = initial;
     setPaguBankeu(initial);
     setPaguInputVal(initial);
 
     const handlePaguSync = () => {
       const current = getRkkdPagus().PBK;
-      setPaguBankeu((prev) => {
-        if (prev === current) return prev;
-        skipPersistRef.current = true;
-        return current;
-      });
+      hydratedSnapRef.current.pagu = current;
+      setPaguBankeu((prev) => (prev === current ? prev : current));
     };
     const handleCloudSync = () => {
-      skipPersistRef.current = true;
       const syncedItems = loadRkkdSectionItems("rkkd_items_bankeu_v1", defaultBankeuList);
       const syncedPagu = getRkkdPagus().PBK;
-      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      const nextJson = JSON.stringify(syncedItems);
+      hydratedSnapRef.current.items = nextJson;
+      hydratedSnapRef.current.pagu = syncedPagu;
+      setItems((prev) => (JSON.stringify(prev) === nextJson ? prev : syncedItems));
       setPaguBankeu((prev) => (prev === syncedPagu ? prev : syncedPagu));
       setPaguInputVal(syncedPagu);
     };
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "rkkd_items_bankeu_v1" || e.key === "rkkd_pagu_store_v1") {
+        handleCloudSync();
+      }
+    };
     window.addEventListener("rkkd_pagu_updated", handlePaguSync);
     window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
-    window.addEventListener("storage", handleCloudSync);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
       window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
-      window.removeEventListener("storage", handleCloudSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipPersistRef.current) {
-      skipPersistRef.current = false;
-      return;
-    }
+    if (hydratedSnapRef.current.pagu === paguBankeu) return;
+    hydratedSnapRef.current.pagu = paguBankeu;
     if (getRkkdPagus().PBK !== paguBankeu) {
       updateRkkdPagu("PBK", paguBankeu);
     }
+  }, [paguBankeu, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const nextJson = JSON.stringify(items);
+    if (hydratedSnapRef.current.items === nextJson) return;
+    hydratedSnapRef.current.items = nextJson;
     saveRkkdSectionItems("rkkd_items_bankeu_v1", items);
     updateRkkdBelanja(
       "PBK",
       items.map((it) => {
-        const autoCls = classifyRkkdToSiskeudes(it.prasarana, "PBK");
+        const autoCls =
+          it.kodeKegiatan && it.kodeRekeningBelanja && it.bidangNo && it.subBidangName
+            ? null
+            : classifyRkkdToSiskeudes(it.prasarana, "PBK");
         return {
           id: it.id,
-          bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
-          bidangName: it.bidangName || autoCls.bidangName,
-          subBidangCode: it.subBidangCode || autoCls.subBidangCode,
-          subBidangName: it.subBidangName || autoCls.subBidangName,
-          kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
-          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
-          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
-          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
+          bidangNo: String(it.bidangNo || autoCls?.bidangNo || "02").padStart(2, "0"),
+          bidangName: it.bidangName || autoCls?.bidangName || "",
+          subBidangCode: it.subBidangCode || autoCls?.subBidangCode,
+          subBidangName: it.subBidangName || autoCls?.subBidangName || "",
+          kodeKegiatan: it.kodeKegiatan || autoCls?.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls?.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls?.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls?.uraianRekeningBelanja,
           kegiatan: it.prasarana,
           lokasi: it.lokasi || "Desa Cimanggu I",
           volume: it.vol || "1 Paket",
@@ -171,7 +185,7 @@ export function RkkdBankeuSection() {
         };
       })
     );
-  }, [paguBankeu, items, mounted]);
+  }, [items, mounted]);
 
   const handleSavePagu = () => {
     if (paguInputVal > 0) {
@@ -885,7 +899,7 @@ export function RkkdBankeuSection() {
       )}
 
       {/* PRINT CONTAINER */}
-      <SafePrintPortal portalId="rkkd-bankeu-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkkd-bankeu-print-mount-root" enablePageFrame lazyOnPrintOnly>
         {renderBankeuDocument(true)}
       </SafePrintPortal>
     </div>

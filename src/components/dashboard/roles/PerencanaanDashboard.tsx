@@ -58,7 +58,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
   const router = useRouter();
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(tabParam || "main");
-  const [cloudRevision, setCloudRevision] = useState(0);
 
   useEffect(() => {
     setActiveTab(tabParam || "main");
@@ -66,13 +65,11 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
   useEffect(() => {
     installPerencanaanStorageHook();
-    const onCloudSynced = () => setCloudRevision((r) => r + 1);
     const onVisibleOrFocus = () => {
       if (document.visibilityState === "visible") {
         void syncPerencanaanFromCloud();
       }
     };
-    window.addEventListener("perencanaan-cloud-synced", onCloudSynced);
     window.addEventListener("focus", onVisibleOrFocus);
     document.addEventListener("visibilitychange", onVisibleOrFocus);
     void syncPerencanaanFromCloud();
@@ -83,7 +80,6 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     }, 15000);
     return () => {
       clearInterval(interval);
-      window.removeEventListener("perencanaan-cloud-synced", onCloudSynced);
       window.removeEventListener("focus", onVisibleOrFocus);
       document.removeEventListener("visibilitychange", onVisibleOrFocus);
     };
@@ -137,6 +133,9 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
 
     const handleRefresh = () => syncKaurMetrics();
     window.addEventListener("refresh-notifications", handleRefresh);
+    window.addEventListener("rkkd_pagu_updated", handleRefresh);
+    window.addEventListener("perencanaan-cloud-synced", handleRefresh);
+    window.addEventListener("storage", handleRefresh);
 
     const interval = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
@@ -144,6 +143,9 @@ export function PerencanaanDashboard({ session, stats, isHackerTheme }: { sessio
     }, 30000);
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
+      window.removeEventListener("rkkd_pagu_updated", handleRefresh);
+      window.removeEventListener("perencanaan-cloud-synced", handleRefresh);
+      window.removeEventListener("storage", handleRefresh);
       clearInterval(interval);
     };
   }, [syncKaurMetrics]);

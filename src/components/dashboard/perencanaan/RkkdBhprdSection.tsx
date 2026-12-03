@@ -208,8 +208,9 @@ export function RkkdBhprdSection() {
     return rawItems;
   };
 
+  const hydratedSnapRef = useRef<{ items?: string; pagu?: number }>({});
+
   useEffect(() => {
-    skipPersistRef.current = true;
     setMounted(true);
     let loaded = normalizeBhprdLegacyItems(
       loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
@@ -222,26 +223,23 @@ export function RkkdBhprdSection() {
         saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
         updateRkkdPagu("PBH", 580468289);
         localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
-        skipPersistRef.current = false;
       } else if (!hasSeeded2026) {
         localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
       }
     } catch {}
+    hydratedSnapRef.current.items = JSON.stringify(loaded);
     setItems(loaded);
     const initial = getRkkdPagus().PBH;
+    hydratedSnapRef.current.pagu = initial;
     setPaguBhprd(initial);
     setPaguInputVal(initial);
 
     const handlePaguSync = () => {
       const current = getRkkdPagus().PBH;
-      setPaguBhprd((prev) => {
-        if (prev === current) return prev;
-        skipPersistRef.current = true;
-        return current;
-      });
+      hydratedSnapRef.current.pagu = current;
+      setPaguBhprd((prev) => (prev === current ? prev : current));
     };
     const handleCloudSync = () => {
-      skipPersistRef.current = true;
       let syncedItems = normalizeBhprdLegacyItems(
         loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
       );
@@ -253,48 +251,63 @@ export function RkkdBhprdSection() {
           saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
           updateRkkdPagu("PBH", 580468289);
           localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
-          skipPersistRef.current = false;
         }
       } catch {}
       const syncedPagu = getRkkdPagus().PBH;
-      setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
+      const nextJson = JSON.stringify(syncedItems);
+      hydratedSnapRef.current.items = nextJson;
+      hydratedSnapRef.current.pagu = syncedPagu;
+      setItems((prev) => (JSON.stringify(prev) === nextJson ? prev : syncedItems));
       setPaguBhprd((prev) => (prev === syncedPagu ? prev : syncedPagu));
       setPaguInputVal(syncedPagu);
     };
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "rkkd_items_bhprd_v2" || e.key === "rkkd_pagu_store_v1") {
+        handleCloudSync();
+      }
+    };
     window.addEventListener("rkkd_pagu_updated", handlePaguSync);
     window.addEventListener("perencanaan-cloud-synced", handleCloudSync);
-    window.addEventListener("storage", handleCloudSync);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("rkkd_pagu_updated", handlePaguSync);
       window.removeEventListener("perencanaan-cloud-synced", handleCloudSync);
-      window.removeEventListener("storage", handleCloudSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipPersistRef.current) {
-      skipPersistRef.current = false;
-      return;
-    }
+    if (hydratedSnapRef.current.pagu === paguBhprd) return;
+    hydratedSnapRef.current.pagu = paguBhprd;
     if (getRkkdPagus().PBH !== paguBhprd) {
       updateRkkdPagu("PBH", paguBhprd);
     }
+  }, [paguBhprd, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const nextJson = JSON.stringify(items);
+    if (hydratedSnapRef.current.items === nextJson) return;
+    hydratedSnapRef.current.items = nextJson;
     saveRkkdSectionItems("rkkd_items_bhprd_v2", items);
     updateRkkdBelanja(
       "PBH",
       items.map((it) => {
-        const autoCls = classifyRkkdToSiskeudes(it.uraianKegiatan, "PBH");
+        const autoCls =
+          it.kodeKegiatan && it.kodeRekeningBelanja && it.bidangNo && it.subBidangName
+            ? null
+            : classifyRkkdToSiskeudes(it.uraianKegiatan, "PBH");
         return {
           id: it.id,
-          bidangNo: String(it.bidangNo || autoCls.bidangNo).padStart(2, "0"),
-          bidangName: it.bidangName || autoCls.bidangName,
-          subBidangCode: it.subBidangCode || autoCls.subBidangCode,
-          subBidangName: it.subBidangName || autoCls.subBidangName,
-          kodeKegiatan: it.kodeKegiatan || autoCls.kodeKegiatan,
-          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls.namaKegiatanSiskeudes,
-          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls.kodeRekeningBelanja,
-          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls.uraianRekeningBelanja,
+          bidangNo: String(it.bidangNo || autoCls?.bidangNo || "01").padStart(2, "0"),
+          bidangName: it.bidangName || autoCls?.bidangName || "",
+          subBidangCode: it.subBidangCode || autoCls?.subBidangCode,
+          subBidangName: it.subBidangName || autoCls?.subBidangName || "",
+          kodeKegiatan: it.kodeKegiatan || autoCls?.kodeKegiatan,
+          namaKegiatanSiskeudes: it.namaKegiatanSiskeudes || autoCls?.namaKegiatanSiskeudes,
+          kodeRekeningBelanja: it.kodeRekeningBelanja || autoCls?.kodeRekeningBelanja,
+          uraianRekeningBelanja: it.uraianRekeningBelanja || autoCls?.uraianRekeningBelanja,
           kegiatan: it.uraianKegiatan,
           lokasi: "Desa Cimanggu I",
           volume: it.keterangan?.toLowerCase().includes("bulan") ? "1 OB" : "1 Paket",
@@ -303,7 +316,7 @@ export function RkkdBhprdSection() {
         };
       })
     );
-  }, [paguBhprd, items, mounted]);
+  }, [items, mounted]);
 
   const handleSavePagu = () => {
     if (paguInputVal > 0) {
@@ -1052,7 +1065,7 @@ export function RkkdBhprdSection() {
       )}
 
       {/* PORTAL CETAK */}
-      <SafePrintPortal portalId="rkkd-bhprd-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkkd-bhprd-print-mount-root" enablePageFrame lazyOnPrintOnly>
         {renderBhprdDocument(true)}
       </SafePrintPortal>
     </div>

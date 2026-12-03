@@ -2319,10 +2319,34 @@ const LOCAL_STORAGE_KEY_REKENING_APBDES = "desa_cimanggu_rekening_apbdes_list_v1
 
 // Module-level memoized caches keyed by raw localStorage string (menghindari JSON.parse & localeCompare berulang)
 let outputCache: { raw: string | null; value: KodeRekeningItem[] } | null = null;
-let kegiatanCache: { raw: string | null; value: KodeKegiatanItem[] } | null = null;
+let kegiatanCache: { raw: string | null; value: KodeKegiatanItem[]; byCode: Map<string, KodeKegiatanItem> } | null = null;
 let sumberDanaCache: { raw: string | null; value: SumberDanaItem[] } | null = null;
 let korolariCache: { raw: string | null; value: KorolariItem[] } | null = null;
-let rekeningCache: { raw: string | null; value: RekeningApbdesItem[] } | null = null;
+let rekeningCache: { raw: string | null; value: RekeningApbdesItem[]; byCode: Map<string, RekeningApbdesItem>; belanjaLevel4: RekeningApbdesItem[] } | null = null;
+
+function buildKegiatanMap(items: KodeKegiatanItem[]): Map<string, KodeKegiatanItem> {
+  const map = new Map<string, KodeKegiatanItem>();
+  for (const it of items) {
+    if (it.kodeKegiatan) map.set(it.kodeKegiatan, it);
+  }
+  return map;
+}
+
+function buildRekeningIndices(items: RekeningApbdesItem[]) {
+  const byCode = new Map<string, RekeningApbdesItem>();
+  const belanjaLevel4: RekeningApbdesItem[] = [];
+  for (const it of items) {
+    if (it.kode) {
+      byCode.set(it.kode, it);
+      byCode.set(it.kode.replace(/\.$/, ""), it);
+    }
+    if (it.kategoriAkun === "5. BELANJA" && it.level >= 4) {
+      belanjaLevel4.push(it);
+    }
+  }
+  belanjaLevel4.sort((a, b) => a.kode.localeCompare(b.kode));
+  return { byCode, belanjaLevel4 };
+}
 
 // 1. Kode Output
 export function getSavedKodeRekeningList(): KodeRekeningItem[] {
@@ -2368,12 +2392,12 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_KEGIATAN);
     if (kegiatanCache && kegiatanCache.raw === raw) return kegiatanCache.value;
     if (!raw) {
-      kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST };
+      kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST, byCode: buildKegiatanMap(INITIAL_KODE_KEGIATAN_LIST) };
       return INITIAL_KODE_KEGIATAN_LIST;
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      kegiatanCache = { raw, value: INITIAL_KODE_KEGIATAN_LIST };
+      kegiatanCache = { raw, value: INITIAL_KODE_KEGIATAN_LIST, byCode: buildKegiatanMap(INITIAL_KODE_KEGIATAN_LIST) };
       return INITIAL_KODE_KEGIATAN_LIST;
     }
     const defMap = new Map(INITIAL_KODE_KEGIATAN_LIST.map((def) => [def.kodeKegiatan, def]));
@@ -2398,7 +2422,7 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
     const sorted = merged.sort((a: KodeKegiatanItem, b: KodeKegiatanItem) =>
       a.kodeKegiatan.localeCompare(b.kodeKegiatan, undefined, { numeric: true })
     );
-    kegiatanCache = { raw, value: sorted };
+    kegiatanCache = { raw, value: sorted, byCode: buildKegiatanMap(sorted) };
     return sorted;
   } catch (err) {
     console.error("Failed to parse saved kode kegiatan", err);
@@ -2406,12 +2430,18 @@ export function getSavedKodeKegiatanList(): KodeKegiatanItem[] {
   }
 }
 
+export function getSavedKodeKegiatanMap(): Map<string, KodeKegiatanItem> {
+  const list = getSavedKodeKegiatanList();
+  if (kegiatanCache && kegiatanCache.value === list) return kegiatanCache.byCode;
+  return buildKegiatanMap(list);
+}
+
 export function saveKodeKegiatanList(items: KodeKegiatanItem[]): void {
   if (typeof window === "undefined") return;
   try {
     const raw = JSON.stringify(items);
     localStorage.setItem(LOCAL_STORAGE_KEY_KEGIATAN, raw);
-    kegiatanCache = { raw, value: items };
+    kegiatanCache = { raw, value: items, byCode: buildKegiatanMap(items) };
   } catch (err) { console.error(err); }
 }
 
@@ -2419,7 +2449,7 @@ export function resetKodeKegiatanListToDefault(): KodeKegiatanItem[] {
   if (typeof window === "undefined") return INITIAL_KODE_KEGIATAN_LIST;
   try {
     localStorage.removeItem(LOCAL_STORAGE_KEY_KEGIATAN);
-    kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST };
+    kegiatanCache = { raw: null, value: INITIAL_KODE_KEGIATAN_LIST, byCode: buildKegiatanMap(INITIAL_KODE_KEGIATAN_LIST) };
   } catch (err) { console.error(err); }
   return INITIAL_KODE_KEGIATAN_LIST;
 }
@@ -2505,12 +2535,12 @@ export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY_REKENING_APBDES);
     if (rekeningCache && rekeningCache.raw === raw) return rekeningCache.value;
     if (!raw) {
-      rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST };
+      rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST, ...buildRekeningIndices(INITIAL_REKENING_APBDES_LIST) };
       return INITIAL_REKENING_APBDES_LIST;
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      rekeningCache = { raw, value: INITIAL_REKENING_APBDES_LIST };
+      rekeningCache = { raw, value: INITIAL_REKENING_APBDES_LIST, ...buildRekeningIndices(INITIAL_REKENING_APBDES_LIST) };
       return INITIAL_REKENING_APBDES_LIST;
     }
     const existingCodes = new Set(parsed.map((item: RekeningApbdesItem) => item.kode));
@@ -2521,7 +2551,7 @@ export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
     const sorted = merged.sort((a: RekeningApbdesItem, b: RekeningApbdesItem) =>
       a.kode.localeCompare(b.kode, undefined, { numeric: true })
     );
-    rekeningCache = { raw, value: sorted };
+    rekeningCache = { raw, value: sorted, ...buildRekeningIndices(sorted) };
     return sorted;
   } catch (err) {
     console.error("Failed to parse saved rekening apbdes", err);
@@ -2529,12 +2559,24 @@ export function getSavedRekeningApbdesList(): RekeningApbdesItem[] {
   }
 }
 
+export function getSavedRekeningApbdesMap(): Map<string, RekeningApbdesItem> {
+  const list = getSavedRekeningApbdesList();
+  if (rekeningCache && rekeningCache.value === list) return rekeningCache.byCode;
+  return buildRekeningIndices(list).byCode;
+}
+
+export function getCachedBelanjaLevel4Options(): RekeningApbdesItem[] {
+  const list = getSavedRekeningApbdesList();
+  if (rekeningCache && rekeningCache.value === list) return rekeningCache.belanjaLevel4;
+  return buildRekeningIndices(list).belanjaLevel4;
+}
+
 export function saveRekeningApbdesList(items: RekeningApbdesItem[]): void {
   if (typeof window === "undefined") return;
   try {
     const raw = JSON.stringify(items);
     localStorage.setItem(LOCAL_STORAGE_KEY_REKENING_APBDES, raw);
-    rekeningCache = { raw, value: items };
+    rekeningCache = { raw, value: items, ...buildRekeningIndices(items) };
   } catch (err) { console.error(err); }
 }
 
@@ -2542,7 +2584,7 @@ export function resetRekeningApbdesListToDefault(): RekeningApbdesItem[] {
   if (typeof window === "undefined") return INITIAL_REKENING_APBDES_LIST;
   try {
     localStorage.removeItem(LOCAL_STORAGE_KEY_REKENING_APBDES);
-    rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST };
+    rekeningCache = { raw: null, value: INITIAL_REKENING_APBDES_LIST, ...buildRekeningIndices(INITIAL_REKENING_APBDES_LIST) };
   } catch (err) { console.error(err); }
   return INITIAL_REKENING_APBDES_LIST;
 }

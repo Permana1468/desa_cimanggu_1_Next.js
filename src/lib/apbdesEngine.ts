@@ -105,20 +105,32 @@ export async function executeCppApbdesEngine(
 
   return new Promise((resolve) => {
     try {
+      const sanitizeSumber = (s: string) =>
+        String(s || "")
+          .replace(/["\\{}\[\]]/g, "")
+          .trim();
+
       const payload = JSON.stringify({
-        pendapatan: input.pendapatan.map((p) => ({
-          sumber: p.sumber,
-          amount: Math.max(0, Math.round(p.amount || 0)),
-        })),
-        belanja: input.belanja.map((b) => ({
-          sumber: b.sumber,
-          amount: Math.max(0, Math.round(b.amount || 0)),
-        })),
+        pendapatan: input.pendapatan
+          .filter((p) => !String(p.sumber || "").includes(","))
+          .map((p) => ({
+            sumber: sanitizeSumber(p.sumber),
+            amount: Math.max(0, Math.round(p.amount || 0)),
+          })),
+        belanja: input.belanja
+          .filter((b) => !String(b.sumber || "").includes(","))
+          .map((b) => ({
+            sumber: sanitizeSumber(b.sumber),
+            amount: Math.max(0, Math.round(b.amount || 0)),
+          })),
         penerimaanPembiayaan: Math.max(0, Math.round(input.penerimaanPembiayaan || 0)),
         pengeluaranPembiayaan: Math.max(0, Math.round(input.pengeluaranPembiayaan || 0)),
       });
 
-      const proc = spawn(binPath, [payload], { timeout: 2500 });
+      const proc = spawn(binPath, [], { timeout: 2500 });
+      proc.stdin.on("error", () => {});
+      proc.stdin.write(payload);
+      proc.stdin.end();
       let stdout = "";
       proc.stdout.on("data", (d) => {
         stdout += d.toString();

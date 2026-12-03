@@ -97,6 +97,8 @@ export function RkpUmumTab() {
   const [editingRow, setEditingRow] = useState<(RkkdSyncedBelanjaItem & RkpUmumOverride) | null>(null);
   const [editForm, setEditForm] = useState<RkpUmumOverride>({});
 
+  const hydratedSnapRef = useRef<{ ov?: string; meta?: string }>({});
+
   const loadFromStore = useCallback(() => {
     const store = getRkkdBelanjaStore();
     const allSynced: RkkdSyncedBelanjaItem[] = [
@@ -110,55 +112,91 @@ export function RkpUmumTab() {
     try {
       const rawExtra = localStorage.getItem("rkp_desa_extra_items_v1");
       if (rawExtra) setCustomItems(JSON.parse(rawExtra));
+
+      const rawDesaOv = localStorage.getItem("rkp_desa_overrides_v1");
       const rawOv = localStorage.getItem("rkp_umum_overrides_v1");
-      if (rawOv) setOverrides(JSON.parse(rawOv));
+      let mergedOv: Record<string, RkpUmumOverride> = {};
+      if (rawDesaOv) {
+        try {
+          const parsedDesa = JSON.parse(rawDesaOv);
+          if (parsedDesa && typeof parsedDesa === "object") {
+            Object.entries(parsedDesa).forEach(([k, v]: [string, any]) => {
+              if (!v || typeof v !== "object") return;
+              mergedOv[k] = {
+                ...(v.lokasi !== undefined ? { lokasi: v.lokasi } : {}),
+                ...(v.volume !== undefined ? { volume: v.volume } : {}),
+                ...(v.sasaranManfaat !== undefined ? { sasaranManfaat: v.sasaranManfaat } : {}),
+                ...(v.waktuPelaksanaan !== undefined ? { waktuPelaksanaan: v.waktuPelaksanaan } : {}),
+                ...(v.polaPelaksanaan !== undefined ? { polaPelaksanaan: v.polaPelaksanaan } : {}),
+              };
+            });
+          }
+        } catch {}
+      }
+      if (rawOv) {
+        const parsedUmum = JSON.parse(rawOv);
+        if (parsedUmum && typeof parsedUmum === "object") {
+          Object.entries(parsedUmum).forEach(([k, v]: [string, any]) => {
+            mergedOv[k] = { ...(mergedOv[k] || {}), ...(v || {}) };
+          });
+        }
+      }
+      if (rawOv || rawDesaOv) {
+        hydratedSnapRef.current.ov = JSON.stringify(mergedOv);
+        setOverrides(mergedOv);
+      }
     } catch {}
   }, []);
-
-  const skipOvPersistRef = useRef(true);
-  const skipMetaPersistRef = useRef(true);
 
   const loadLocalMeta = useCallback(() => {
     try {
       const rawMeta = localStorage.getItem("rkp_umum_meta_v1");
       if (rawMeta) {
         const nextMeta = { ...DEFAULT_META, ...JSON.parse(rawMeta) };
-        setMeta((prev) => (JSON.stringify(prev) === JSON.stringify(nextMeta) ? prev : nextMeta));
+        const snap = JSON.stringify(nextMeta);
+        hydratedSnapRef.current.meta = snap;
+        setMeta((prev) => (JSON.stringify(prev) === snap ? prev : nextMeta));
       }
     } catch {}
   }, []);
 
   useEffect(() => {
-    skipOvPersistRef.current = true;
-    skipMetaPersistRef.current = true;
     setMounted(true);
     loadLocalMeta();
     loadFromStore();
 
-    const onSync = () => {
-      skipOvPersistRef.current = true;
-      skipMetaPersistRef.current = true;
-      loadLocalMeta();
-      loadFromStore();
+    let scheduled = false;
+    const scheduleSync = () => {
+      if (scheduled) return;
+      scheduled = true;
+      queueMicrotask(() => {
+        scheduled = false;
+        loadLocalMeta();
+        loadFromStore();
+      });
     };
-    window.addEventListener("rkkd_pagu_updated", onSync);
-    window.addEventListener("perencanaan-cloud-synced", onSync);
-    window.addEventListener("storage", onSync);
+
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_") || e.key.startsWith("rkp_")) {
+        scheduleSync();
+      }
+    };
+    window.addEventListener("rkkd_pagu_updated", scheduleSync);
+    window.addEventListener("perencanaan-cloud-synced", scheduleSync);
+    window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener("rkkd_pagu_updated", onSync);
-      window.removeEventListener("perencanaan-cloud-synced", onSync);
-      window.removeEventListener("storage", onSync);
+      window.removeEventListener("rkkd_pagu_updated", scheduleSync);
+      window.removeEventListener("perencanaan-cloud-synced", scheduleSync);
+      window.removeEventListener("storage", onStorage);
     };
   }, [loadFromStore, loadLocalMeta]);
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipOvPersistRef.current) {
-      skipOvPersistRef.current = false;
-      return;
-    }
     try {
       const nextOv = JSON.stringify(overrides);
+      if (hydratedSnapRef.current.ov === nextOv) return;
+      hydratedSnapRef.current.ov = nextOv;
       if (localStorage.getItem("rkp_umum_overrides_v1") !== nextOv) {
         localStorage.setItem("rkp_umum_overrides_v1", nextOv);
       }
@@ -167,16 +205,17 @@ export function RkpUmumTab() {
 
   useEffect(() => {
     if (!mounted) return;
-    if (skipMetaPersistRef.current) {
-      skipMetaPersistRef.current = false;
-      return;
-    }
-    try {
-      const nextMeta = JSON.stringify(meta);
-      if (localStorage.getItem("rkp_umum_meta_v1") !== nextMeta) {
-        localStorage.setItem("rkp_umum_meta_v1", nextMeta);
-      }
-    } catch {}
+    const nextMeta = JSON.stringify(meta);
+    if (hydratedSnapRef.current.meta === nextMeta) return;
+    const timer = setTimeout(() => {
+      try {
+        hydratedSnapRef.current.meta = nextMeta;
+        if (localStorage.getItem("rkp_umum_meta_v1") !== nextMeta) {
+          localStorage.setItem("rkp_umum_meta_v1", nextMeta);
+        }
+      } catch {}
+    }, 350);
+    return () => clearTimeout(timer);
   }, [meta, mounted]);
 
   const enrichedItems = useMemo(() => {
@@ -753,7 +792,7 @@ export function RkpUmumTab() {
         </div>
       )}
 
-      <SafePrintPortal portalId="rkp-umum-print-mount-root" enablePageFrame>
+      <SafePrintPortal portalId="rkp-umum-print-mount-root" enablePageFrame lazyOnPrintOnly>
         <div id="rkp-umum-print-portal">{renderOfficialDocument()}</div>
       </SafePrintPortal>
     </div>

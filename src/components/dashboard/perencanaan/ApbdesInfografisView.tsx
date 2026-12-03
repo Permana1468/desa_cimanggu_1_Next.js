@@ -254,7 +254,7 @@ export function ApbdesInfografisView({
         percent,
       };
     });
-  }, [pendapatanList, belanjaList]);
+  }, [pendapatanList, belanjaList, pembiayaanList]);
 
   // 5. Pembiayaan Summary
   const pembiayaanSummary = useMemo(() => {

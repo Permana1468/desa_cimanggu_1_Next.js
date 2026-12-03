@@ -134,8 +134,8 @@ export async function executeCppGeoEngine(
 
   const binPath = path.join(process.cwd(), "services", "cpp_geo", "bin", "geo_engine");
 
-  // Check if binary exists and is executable
-  if (!fs.existsSync(binPath)) {
+  // Pastikan polygon valid minimal 3 titik sebelum memanggil binary native
+  if (normalizedPoints.length < 3 || !fs.existsSync(binPath)) {
     return getTsGeoFallback(normalizedPoints, testPoint);
   }
 

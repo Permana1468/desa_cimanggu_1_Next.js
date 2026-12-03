@@ -9,13 +9,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let body: any = null;
   try {
-    const body = await req.json();
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Payload JSON tidak valid" }, { status: 400 });
+  }
+
+  try {
     const result = await executeCppApbdesEngine({
-      pendapatan: Array.isArray(body.pendapatan) ? body.pendapatan : [],
-      belanja: Array.isArray(body.belanja) ? body.belanja : [],
-      penerimaanPembiayaan: Number(body.penerimaanPembiayaan) || 0,
-      pengeluaranPembiayaan: Number(body.pengeluaranPembiayaan) || 0,
+      pendapatan: Array.isArray(body?.pendapatan) ? body.pendapatan : [],
+      belanja: Array.isArray(body?.belanja) ? body.belanja : [],
+      penerimaanPembiayaan: Number(body?.penerimaanPembiayaan) || 0,
+      pengeluaranPembiayaan: Number(body?.pengeluaranPembiayaan) || 0,
     });
     return NextResponse.json({ success: true, result });
   } catch (error: any) {

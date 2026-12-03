@@ -31,6 +31,11 @@ export function SafePrintPortal({
     }
     setContainer(el);
 
+    // Reset lazy print DOM ketika keluar dari mode preview agar tidak meninggalkan ribuan node tersembunyi
+    if (lazyOnPrintOnly) {
+      setReadyToRender(false);
+    }
+
     // Tunda render DOM cetak F4 tersembunyi agar UI layar utama tampil instan tanpa lag,
     // namun langsung aktif secara sinkron (flushSync) saat user menekan Print / Ctrl+P.
     const handleBeforePrint = () => {
@@ -38,7 +43,13 @@ export function SafePrintPortal({
         setReadyToRender(true);
       });
     };
+    const handleAfterPrint = () => {
+      if (lazyOnPrintOnly) {
+        setReadyToRender(false);
+      }
+    };
     window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
 
     let idleHandle: number | null = null;
     let timerHandle: ReturnType<typeof setTimeout> | null = null;
@@ -57,6 +68,7 @@ export function SafePrintPortal({
 
     return () => {
       window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
       if (idleHandle !== null && typeof win.cancelIdleCallback === "function") {
         win.cancelIdleCallback(idleHandle);
       }

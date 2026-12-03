@@ -149,7 +149,6 @@ export function CyberPlanRkkdTab({
   onBack?: () => void 
 }) {
   const [activeSubTab, setActiveSubTab] = useState<RkkdSubFeature>(defaultTab);
-  const [cloudRevision, setCloudRevision] = useState(0);
 
   useEffect(() => {
     if (defaultTab) {
@@ -159,18 +158,10 @@ export function CyberPlanRkkdTab({
 
   useEffect(() => {
     installPerencanaanStorageHook();
-    const onSynced = () => {
-      setCloudRevision((r) => r + 1);
-    };
-    window.addEventListener("perencanaan-cloud-synced", onSynced);
 
     if (getLastPerencanaanSyncStatus().state === "idle") {
       void syncPerencanaanFromCloud();
     }
-
-    return () => {
-      window.removeEventListener("perencanaan-cloud-synced", onSynced);
-    };
   }, []);
   const [activities, setActivities] = useState<RkkdActivityItem[]>(initialActivities);
   const [searchQuery, setSearchQuery] = useState("");
@@ -348,7 +339,7 @@ export function CyberPlanRkkdTab({
       {activeSubTab === "rkp-desa" ? (
         <RkpDesaTab />
       ) : activeSubTab === "apbdes" ? (
-        <ApbdesTotalTab rkkdActivities={activities} onNavigateToRkkd={(subTab) => setActiveSubTab(subTab as any)} />
+        <ApbdesTotalTab />
       ) : activeSubTab === "rkkd-add" ? (
         <RkkdAddSection />
       ) : activeSubTab === "rkkd-dd" ? (

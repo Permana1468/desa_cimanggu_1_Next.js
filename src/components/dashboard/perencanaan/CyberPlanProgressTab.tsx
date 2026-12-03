@@ -122,19 +122,37 @@ export function CyberPlanProgressTab({ onBack, defaultMode = "progress", isHacke
   ]);
 
   const [progressMounted, setProgressMounted] = useState(false);
+  const hydratedSnapRef = React.useRef<string>(JSON.stringify(projects));
 
   useEffect(() => {
     setProgressMounted(true);
-    try {
-      const saved = localStorage.getItem("cyberplan_progress_projects_v1");
-      if (saved) setProjects(JSON.parse(saved));
-    } catch {}
+    const load = () => {
+      try {
+        const saved = localStorage.getItem("cyberplan_progress_projects_v1");
+        if (saved) {
+          hydratedSnapRef.current = saved;
+          setProjects(JSON.parse(saved));
+        }
+      } catch {}
+    };
+    load();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "cyberplan_progress_projects_v1") load();
+    };
+    window.addEventListener("perencanaan-cloud-synced", load);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("perencanaan-cloud-synced", load);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
     if (!progressMounted) return;
     try {
       const nextJson = JSON.stringify(projects);
+      if (hydratedSnapRef.current === nextJson) return;
+      hydratedSnapRef.current = nextJson;
       if (localStorage.getItem("cyberplan_progress_projects_v1") !== nextJson) {
         localStorage.setItem("cyberplan_progress_projects_v1", nextJson);
       }

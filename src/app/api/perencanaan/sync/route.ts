@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { resolveEffectiveRole } from "@/lib/roleResolver";
 import { PERENCANAAN_SYNC_KEYS } from "@/lib/perencanaanCloudSync";
 
 const ALLOWED_KEYS = new Set<string>(PERENCANAAN_SYNC_KEYS);
@@ -27,6 +28,7 @@ function canWritePerencanaan(role: string) {
   return (
     WRITE_ROLES.has(upper) ||
     upper.startsWith("KAUR") ||
+    upper.startsWith("KASI") ||
     upper.startsWith("ADMIN") ||
     upper.startsWith("OPERATOR")
   );
@@ -85,7 +87,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const userRole = String((session.user as any).role || "");
+  const userRole = resolveEffectiveRole(session.user as any);
   if (!canWritePerencanaan(userRole)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
