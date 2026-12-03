@@ -400,15 +400,7 @@ export function suggestRekeningBelanjaFromText(
       if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) return findByCode("5.1.3.03.", "Jaminan Ketenagakerjaan Kepala Desa");
       return findByCode("5.1.3.04.", "Jaminan Ketenagakerjaan Perangkat Desa");
     }
-    if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
-      if (k.includes("TPAPD") || k.includes("BANPROV") || k.includes("PERANGKAT DESA - KADES")) {
-        return findByCode("5.1.1.90.", "Tunjangan Penghasilan Aparatur Pemerintah Desa Kepala Desa");
-      }
-      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.1.99.", "Penerimaan Lain-lain Kepala Desa yang Sah");
-      if (k.includes("TUNJANGAN")) return findByCode("5.1.1.02.", "Tunjangan Kepala Desa");
-      return findByCode("5.1.1.01.", "Penghasilan Tetap Kepala Desa");
-    }
-    if (k.includes("PERANGKAT") || k.includes("SEKRETARIS") || k.includes("SEKDES") || /\bKASI\b/.test(k) || /\bKAUR\b/.test(k) || k.includes("DUSUN") || /\bKADUS\b/.test(k)) {
+    if (k.includes("SEKRETARIS") || k.includes("SEKDES") || /\bKASI\b/.test(k) || /\bKAUR\b/.test(k) || k.includes("KEPALA DUSUN") || /\bKADUS\b/.test(k) || (k.includes("PERANGKAT") && !k.includes("KADES"))) {
       if (k.includes("BPD")) {
         if (k.includes("OPERASIONAL") || k.includes("RAPAT")) return findByCode("5.2.2.07.", "Belanja Jasa Honorarium Staf Administrasi BPD");
         if (k.includes("ATK")) return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
@@ -423,6 +415,14 @@ export function suggestRekeningBelanjaFromText(
       if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.2.99.", "Penerimaan Lain-lain Perangkat Desa yang Sah");
       if (k.includes("TUNJANGAN")) return findByCode("5.1.2.02.", "Tunjangan Perangkat Desa");
       return findByCode("5.1.2.01.", "Penghasilan Tetap Perangkat Desa");
+    }
+    if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
+      if (k.includes("TPAPD") || k.includes("BANPROV") || k.includes("PERANGKAT DESA - KADES")) {
+        return findByCode("5.1.1.90.", "Tunjangan Penghasilan Aparatur Pemerintah Desa Kepala Desa");
+      }
+      if (k.includes("THR") || k.includes("HARI RAYA")) return findByCode("5.1.1.99.", "Penerimaan Lain-lain Kepala Desa yang Sah");
+      if (k.includes("TUNJANGAN")) return findByCode("5.1.1.02.", "Tunjangan Kepala Desa");
+      return findByCode("5.1.1.01.", "Penghasilan Tetap Kepala Desa");
     }
     if (k.includes("BPD")) {
       if (k.includes("OPERASIONAL") || k.includes("RAPAT")) return findByCode("5.2.2.07.", "Belanja Jasa Honorarium Staf Administrasi BPD");
@@ -753,34 +753,21 @@ export function classifyRkkdToSiskeudes(
       "12 Bulan"
     );
   }
-  if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
-    return buildResult(
-      "01",
-      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
-      "01.01",
-      "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
-      "01.01.01",
-      "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa",
-      "Meningkatkan Kinerja Pemerintah Desa",
-      "12 Bulan"
-    );
-  }
   if (
-    k.includes("PERANGKAT") ||
     k.includes("SEKRETARIS") ||
     k.includes("SEKDES") ||
     /\bKASI\b/.test(k) ||
     /\bKAUR\b/.test(k) ||
     k.includes("KEPALA DUSUN") ||
     /\bKADUS\b/.test(k) ||
-    k.includes("SILTAP")
+    (k.includes("PERANGKAT") && !k.includes("KEPALA DESA") && !/\bKADES\b/.test(k))
   ) {
     if (k.includes("BPD")) {
       return buildResult(
         "01",
         "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
         "01.01",
-        "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+        "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
         "01.01.05",
         "Penyediaan Tunjangan BPD",
         "Meningkatkan Kinerja BPD",
@@ -791,10 +778,22 @@ export function classifyRkkdToSiskeudes(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
       "01.01",
-      "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
       "01.01.02",
       "Penyediaan Penghasilan Tetap dan Tunjangan Perangkat Desa",
       "Meningkatkan Kinerja Perangkat Desa",
+      "12 Bulan"
+    );
+  }
+  if (k.includes("KEPALA DESA") || /\bKADES\b/.test(k)) {
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      "01.01",
+      "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
+      "01.01.01",
+      "Penyediaan Penghasilan Tetap dan Tunjangan Kepala Desa",
+      "Meningkatkan Kinerja Pemerintah Desa",
       "12 Bulan"
     );
   }
@@ -1485,6 +1484,14 @@ function isDeprecatedSectionItemMeta(it: any, sourceKey: RkkdSourceKey): boolean
   if (rek === "5.3.2.06." && (keg.includes("TENSI") || keg.includes("GULA DARAH") || keg.includes("TIMBANGAN") || keg.includes("BIDES") || keg.includes("TENIS MEJA"))) return true;
   if (rek === "5.3.2.09." && keg.includes("TENIS MEJA")) return true;
   if (sourceKey === "PBP" && (act === "01.01.01" || act === "01.01.02" || rek === "5.1.1.02." || rek === "5.1.2.02.")) return true;
+  const isPerangkatRole =
+    keg.includes("SEKRETARIS") ||
+    keg.includes("SEKDES") ||
+    /\bKASI\b/.test(keg) ||
+    /\bKAUR\b/.test(keg) ||
+    keg.includes("KEPALA DUSUN") ||
+    /\bKADUS\b/.test(keg);
+  if (isPerangkatRole && (act === "01.01.01" || rek === "5.1.1.01." || rek === "5.1.1.02.")) return true;
   if (act === "04.04.03" && keg.includes("PELATIHAN LKD")) return true;
   if (act === "03.02.03" && (keg.includes("GURU NGAJI") || keg.includes("PENGAJIAN"))) return true;
   if (act === "03.03.02" && (keg.includes("TENIS MEJA") || keg.includes("KARANG TARUNA"))) return true;
@@ -1555,10 +1562,7 @@ function mapSectionArrayToSynced(
       Boolean(it.bidangNo && it.bidangName && it.kodeKegiatan && it.kodeRekeningBelanja && it.uraianRekeningBelanja);
     const auto = hasFullMeta
       ? null
-      : classifyRkkdToSiskeudes(
-          it.kategoriGroup && sourceKey === "ADD" ? `${rawTitle} ${it.kategoriGroup}` : rawTitle,
-          sourceKey
-        );
+      : classifyRkkdToSiskeudes(rawTitle || String(it.kategoriGroup || ""), sourceKey);
 
     return {
       id: String(it.id || `${sourceKey.toLowerCase()}-${Math.random()}`),
@@ -1748,7 +1752,7 @@ export function loadRkkdSectionItems<T>(storageKey: string, fallback: T[]): T[] 
         changed = true;
         const title = String(it.namaKegiatan || it.uraianKegiatan || it.prasarana || it.kegiatan || "");
         const auto = classifyRkkdToSiskeudes(
-          it.kategoriGroup && sourceKey === "ADD" ? `${title} ${it.kategoriGroup}` : title,
+          title || String(it.kategoriGroup || ""),
           sourceKey
         );
         return {

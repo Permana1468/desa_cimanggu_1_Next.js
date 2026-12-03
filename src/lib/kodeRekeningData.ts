@@ -8810,7 +8810,7 @@ const LOCAL_STORAGE_KEY_SUMBER_DANA = "desa_cimanggu_sumber_dana_list_v1";
 const LOCAL_STORAGE_KEY_KOROLARI = "desa_cimanggu_korolari_list_v1";
 const LOCAL_STORAGE_KEY_REKENING_APBDES = "desa_cimanggu_rekening_apbdes_list_v1";
 
-export const CURRENT_PARAM_SCHEMA_VERSION = "2026.12.03-bogor-v2";
+export const CURRENT_PARAM_SCHEMA_VERSION = "2026.12.03-bogor-v3";
 
 function upgradeBuiltInListIfNeeded<T extends { id: string; isCustom?: boolean }>(
   storageKey: string,
