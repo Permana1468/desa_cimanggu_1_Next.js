@@ -837,6 +837,7 @@ export function RkkdBankeuSection() {
                 sumberDana="PBK"
                 autoLocked={autoBidangLock}
                 onToggleAutoLock={setAutoBidangLock}
+                onApplyCorrectedText={setNewPrasarana}
                 accentColor="cyan"
               />
 

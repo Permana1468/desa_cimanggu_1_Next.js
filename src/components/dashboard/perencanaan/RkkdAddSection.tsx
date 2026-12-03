@@ -1101,10 +1101,11 @@ export function RkkdAddSection() {
               <RkkdSiskeudesClassifierFields
                 value={classification}
                 onChange={setClassification}
-                kegiatanText={`${newNamaKegiatan} ${newKategori}`}
+                kegiatanText={newNamaKegiatan || newKategori}
                 sumberDana="ADD"
                 autoLocked={autoBidangLock}
                 onToggleAutoLock={setAutoBidangLock}
+                onApplyCorrectedText={setNewNamaKegiatan}
                 accentColor="blue"
               />
 

@@ -825,6 +825,7 @@ export function RkkdBanprovSection() {
                 sumberDana="PBP"
                 autoLocked={autoBidangLock}
                 onToggleAutoLock={setAutoBidangLock}
+                onApplyCorrectedText={setNewPrasarana}
                 accentColor="indigo"
               />
 

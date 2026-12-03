@@ -972,6 +972,7 @@ export function RkkdBhprdSection() {
                 sumberDana="PBH"
                 autoLocked={autoBidangLock}
                 onToggleAutoLock={setAutoBidangLock}
+                onApplyCorrectedText={setNewUraianKegiatan}
                 accentColor="purple"
               />
 

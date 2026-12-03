@@ -831,6 +831,7 @@ export function RkkdDdSection() {
                 sumberDana="DDS"
                 autoLocked={autoBidangLock}
                 onToggleAutoLock={setAutoBidangLock}
+                onApplyCorrectedText={setNewPrasarana}
                 accentColor="emerald"
               />
 

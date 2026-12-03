@@ -168,12 +168,201 @@ export function getMasterBelanjaRekeningOptions(): RekeningApbdesItem[] {
   return getCachedBelanjaLevel4Options();
 }
 
+const TYPO_EXACT_MAP: Record<string, string> = {
+  pengadan: "pengadaan",
+  pgadaan: "pengadaan",
+  pngadaan: "pengadaan",
+  pengadaanbrg: "pengadaan barang",
+  pembangun: "pembangunan",
+  pembngunan: "pembangunan",
+  pmbangunan: "pembangunan",
+  rehablitasi: "rehabilitasi",
+  rehabillitasi: "rehabilitasi",
+  pemeliharan: "pemeliharaan",
+  pmeliharaan: "pemeliharaan",
+  ketenagakerjan: "ketenagakerjaan",
+  ketengakerjaan: "ketenagakerjaan",
+  perangkt: "perangkat",
+  prangkat: "perangkat",
+  perangkatdesaa: "perangkat desa",
+  kepaladesaa: "kepala desa",
+  kpla: "kepala",
+  posiyandu: "posyandu",
+  posyadu: "posyandu",
+  drinase: "drainase",
+  drainse: "drainase",
+  betonsasi: "betonisasi",
+  hotmik: "hotmix",
+  hotmixs: "hotmix",
+  aspl: "aspal",
+  komputr: "komputer",
+  kompter: "komputer",
+  leptop: "laptop",
+  lapotop: "laptop",
+  laptp: "laptop",
+  printr: "printer",
+  priter: "printer",
+  mebeler: "mebelair",
+  mebel: "mebelair",
+  kursii: "kursi",
+  mejaa: "meja",
+  sistem: "sistem",
+  soun: "sound",
+  stuting: "stunting",
+  stantig: "stunting",
+  insentip: "insentif",
+  insntif: "insentif",
+  oprational: "operasional",
+  oprasional: "operasional",
+  honorarim: "honorarium",
+  honorer: "honor",
+  puskesoss: "puskesos",
+  puskeso: "puskesos",
+  sertipikat: "sertifikat",
+  sertfikat: "sertifikat",
+  kegitan: "kegiatan",
+  kegiatn: "kegiatan",
+  peralatan: "peralatan",
+  pralatan: "peralatan",
+  perlengkpan: "perlengkapan",
+  kntor: "kantor",
+  kantr: "kantor",
+  kndaraan: "kendaraan",
+  kendaraaan: "kendaraan",
+  ambulan: "ambulans",
+  jembatn: "jembatan",
+  jln: "jalan",
+  jalingg: "jaling",
+  brg: "barang",
+  elektronik: "elektronik",
+  elektronk: "elektronik",
+  pertanin: "pertanian",
+  perternakan: "peternakan",
+  periknan: "perikanan",
+  perpustakan: "perpustakaan",
+  olahrga: "olahraga",
+  olahrg: "olahraga",
+  pelatihn: "pelatihan",
+  bmtk: "bimtek",
+  bimbngan: "bimbingan",
+  seragm: "seragam",
+  pakaia: "pakaian",
+  pakaiian: "pakaian",
+  bumn: "bumdes",
+  bumds: "bumdes",
+  listrk: "listrik",
+  internett: "internet",
+  intrnet: "internet",
+  indihom: "indihome",
+  smph: "sampah",
+  smpah: "sampah",
+  rtlh: "rtlh",
+  rutilahu: "rutilahu",
+  tpt: "tpt",
+  dpt: "dpt",
+  pju: "pju",
+  atk: "atk",
+};
+
+const FUZZY_CANONICAL_WORDS = [
+  "pengadaan", "pembangunan", "rehabilitasi", "pemeliharaan", "operasional",
+  "honorarium", "insentif", "tunjangan", "penghasilan", "perangkat", "komputer",
+  "laptop", "printer", "scanner", "proyektor", "mebelair", "elektronik",
+  "kendaraan", "ambulans", "jembatan", "drainase", "betonisasi", "hotmix",
+  "posyandu", "stunting", "puskesos", "sertifikat", "pelatihan", "pertanian",
+  "peternakan", "perikanan", "kesehatan", "pendidikan", "perpustakaan",
+  "olahraga", "keamanan", "internet", "listrik", "seragam", "pakaian",
+  "konsumsi", "perjalanan", "ketahanan", "masyarakat", "lingkungan",
+];
+
+const KNOWN_SAFE_WORDS = new Set([
+  ...FUZZY_CANONICAL_WORDS,
+  "barang", "kantor", "linmas", "traktor", "sistem", "sound", "system",
+  "tenis", "meja", "kursi", "lemari", "sofa", "aula", "desa", "guru",
+  "ngaji", "kader", "bides", "bumil", "balita", "lansia", "ketua", "wakil",
+  "anggota", "sekdes", "kades", "kaur", "kasi", "kadus", "dusun", "jalan",
+  "jaling", "rapat", "bantuan", "modal", "tanah", "gedung", "sampah", "warga",
+]);
+
+function boundedLevenshtein(a: string, b: string, maxDist = 2): number {
+  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+  const dp: number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    let rowMin = dp[0];
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = tmp;
+      if (dp[j] < rowMin) rowMin = dp[j];
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+  }
+  return dp[b.length];
+}
+
+/**
+ * Membersihkan & memperbaiki typo umum penulisan item kegiatan/barang dalam bahasa Indonesia
+ * secara instan tanpa mengubah singkatan resmi SiskeuDes (TPT, DPT, PJU, BLT, BPD, RT/RW, ATK).
+ */
+export function normalizeIndonesianItemTypo(raw: string): {
+  corrected: string;
+  changed: boolean;
+} {
+  const trimmed = (raw || "").trim().replace(/\s+/g, " ");
+  if (!trimmed) return { corrected: "", changed: false };
+  const wasAllUpper = trimmed === trimmed.toUpperCase() && /[A-Z]/.test(trimmed);
+
+  let changed = false;
+  const fixedTokens = trimmed.split(" ").map((token) => {
+    const m = token.match(/^([^A-Za-z0-9]*)([A-Za-z0-9-]+)([^A-Za-z0-9]*)$/);
+    if (!m) return token;
+    const [, prefix, core, suffix] = m;
+    const lower = core.toLowerCase();
+    if (lower.length < 3 || /^\d+$/.test(lower) || UPPER_ACRONYMS.has(core.toUpperCase())) {
+      return token;
+    }
+
+    let replacement: string | null = TYPO_EXACT_MAP[lower] || null;
+    if (!replacement && lower.length >= 6 && !KNOWN_SAFE_WORDS.has(lower)) {
+      const allowedDist = lower.length >= 8 ? 2 : 1;
+      let bestDist = allowedDist + 1;
+      let bestWord: string | null = null;
+      for (const cand of FUZZY_CANONICAL_WORDS) {
+        // Wajib huruf awal sama agar kata valid yang mirip panjang tidak tertukar
+        if (cand[0] !== lower[0]) continue;
+        if (Math.abs(cand.length - lower.length) > allowedDist) continue;
+        const d = boundedLevenshtein(lower, cand, allowedDist);
+        if (d < bestDist) {
+          bestDist = d;
+          bestWord = cand;
+        }
+      }
+      replacement = bestWord;
+    }
+
+    if (!replacement || replacement === lower) return token;
+    changed = true;
+    const styled = wasAllUpper
+      ? replacement.toUpperCase()
+      : core[0] === core[0].toUpperCase()
+      ? replacement.charAt(0).toUpperCase() + replacement.slice(1)
+      : replacement;
+    return `${prefix}${styled}${suffix}`;
+  });
+
+  const joined = fixedTokens.join(" ").replace(/\s+/g, " ").trim();
+  return { corrected: joined, changed: changed && joined.toLowerCase() !== trimmed.toLowerCase() };
+}
+
 export function suggestRekeningBelanjaFromText(
   kegiatanText: string,
   bidangNo: string,
   kodeKegiatan?: string
 ): { kodeRekeningBelanja: string; uraianRekeningBelanja: string } {
-  const k = (kegiatanText || "").toUpperCase();
+  const k = normalizeIndonesianItemTypo(kegiatanText || "").corrected.toUpperCase();
   const rekMap = getSavedRekeningApbdesMap();
   const findByCode = (kode: string, fallbackUraian: string) => {
     const cleanKode = kode.endsWith(".") ? kode : `${kode}.`;
@@ -266,15 +455,50 @@ export function suggestRekeningBelanjaFromText(
     if (k.includes("PERAWATAN KENDARAAN")) return findByCode("5.2.6.02.", "Belanja Pemeliharaan Kendaraan Bermotor");
     if (k.includes("PERBAIKAN")) return findByCode("5.2.6.03.", "Belanja Pemeliharaan Peralatan");
     if (k.includes("SERTIFIKASI TANAH")) return findByCode("5.3.1.03.", "Belanja Modal Pengukuran dan Pembuatan Sertifikat Tanah");
-    if (k.includes("KAMERA") || k.includes("DRON") || k.includes("SOUND SYSTEM")) return findByCode("5.3.2.02.", "Belanja Modal Peralatan Elektronik dan Alat Studio");
-    if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("TABLET") || k.includes("SCAN")) return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
     if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA")) return findByCode("5.3.9.02.", "Belanja Khusus Olahraga");
-    if (k.includes("GEDUNG") || k.includes("KANTOR") || k.includes("REHAB")) return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
+    if (k.includes("MEBELAIR") || k.includes("KURSI") || k.includes("LEMARI") || k.includes("MEJA")) return findByCode("5.3.2.04.", "Belanja Modal Peralatan Mebelair dan Aksesoris Ruangan");
+    if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("TABLET") || k.includes("SCANNER") || k.includes("PROYEKTOR")) return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
+    if (k.includes("KAMERA") || k.includes("DRON") || k.includes("SOUND SYSTEM") || k.includes("SOUND SISTEM") || k.includes("CCTV") || k.includes("ELEKTRONIK")) return findByCode("5.3.2.02.", "Belanja Modal Peralatan Elektronik dan Alat Studio");
+    if (k.includes("KENDARAAN") || k.includes("MOTOR") || k.includes("MOBIL")) return findByCode("5.3.3.02.", "Belanja Modal Kendaraan Darat Bermotor");
+    if (k.includes("GEDUNG") || k.includes("REHAB") || (k.includes("KANTOR") && !k.includes("PENGADAAN"))) return findByCode("5.3.4.03.", "Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material");
     return findByCode("5.2.5.99.", "Belanja Operasional Perkantoran lainnya");
   }
 
-  if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA")) {
+  if (k.includes("TENIS MEJA") || k.includes("OLAHRAGA") || k.includes("BOLA") || k.includes("BADMINTON") || k.includes("VOLLY") || k.includes("FUTSAL")) {
     return findByCode("5.3.9.02.", "Belanja Khusus Olahraga");
+  }
+  if (k.includes("BUKU") || k.includes("PERPUSTAKAAN") || k.includes("TAMAN BACA")) {
+    return findByCode("5.3.9.01.", "Belanja Khusus Pendidikan dan Perpustakaan");
+  }
+  if (k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("SCANNER") || k.includes("TABLET") || k.includes("PC") || k.includes("SERVER") || k.includes("PROYEKTOR")) {
+    return findByCode("5.3.2.03.", "Belanja Modal Peralatan Komputer");
+  }
+  if (k.includes("MEBELAIR") || k.includes("MEJA") || k.includes("KURSI") || k.includes("LEMARI") || k.includes("RAK ") || k.includes("SOFA") || k.includes("AC ") || k.includes("KIPAS ANGIN") || k.includes("DISPEN")) {
+    return findByCode("5.3.2.04.", "Belanja Modal Peralatan Mebelair dan Aksesoris Ruangan");
+  }
+  if (k.includes("KAMERA") || k.includes("DRON") || k.includes("SOUND SYSTEM") || k.includes("SOUND SISTEM") || k.includes("SPEAKER") || k.includes("MICROPHONE") || k.includes("TELEVISI") || /\bTV\b/.test(k) || /\bHT\b/.test(k) || k.includes("CCTV") || k.includes("ELEKTRONIK")) {
+    return findByCode("5.3.2.02.", "Belanja Modal Peralatan Elektronik dan Alat Studio");
+  }
+  if (k.includes("KENDARAAN") || k.includes("MOTOR") || k.includes("MOBIL") || k.includes("AMBULANS") || k.includes("OPERASIONAL RODA")) {
+    return findByCode("5.3.3.02.", "Belanja Modal Kendaraan Darat Bermotor");
+  }
+  if (k.includes("PUPUK") || k.includes("PESTISIDA") || k.includes("OBAT PERTANIAN")) {
+    return findByCode("5.2.1.12.", "Belanja Pupuk/Obat-obatan Pertanian");
+  }
+  if (k.includes("ALAT PERTANIAN") || k.includes("TRAKTOR") || k.includes("MESIN RUMPUT") || k.includes("PERIKANAN") || k.includes("PETERNAKAN")) {
+    return findByCode("5.3.2.09.", "Belanja Modal Peralatan Khusus Pertanian/Peternakan/Perikanan");
+  }
+  if (k.includes("APAR") || k.includes("BBM") || k.includes("BENSIN") || k.includes("SOLAR")) {
+    return findByCode("5.2.1.04.", "Belanja Bahan Bakar Minyak/Gas/Isi Ulang Tabung Pemadam Kebakaran");
+  }
+  if (k.includes("KEBERSIHAN") || k.includes("SAPU") || k.includes("TEMPAT SAMPAH") || k.includes("GEROBAK SAMPAH")) {
+    return findByCode("5.2.1.03.", "Belanja Perlengkapan Alat Rumah Tangga dan Bahan Kebersihan");
+  }
+  if (k.includes("ATK") || k.includes("KERTAS") || k.includes("TINTA") || k.includes("MATERAI")) {
+    return findByCode("5.2.1.01.", "Belanja Alat Tulis Kantor dan Benda Pos");
+  }
+  if (k.includes("SERAGAM") || k.includes("PAKAIAN") || k.includes("ROMPI") || k.includes("BAJU")) {
+    return findByCode("5.2.1.09.", "Belanja Pakaian Dinas/Seragam/Atribut");
   }
 
   if (k.includes("JEMBATAN")) return findByCode("5.3.6.03.", "Belanja Modal Jembatan - Bahan Baku/Material");
@@ -363,7 +587,7 @@ export function classifyRkkdToSiskeudes(
   waktuPelaksanaan: string;
   polaPelaksanaan: PolaPelaksanaan;
 } {
-  const k = (kegiatan || "").toUpperCase();
+  const k = normalizeIndonesianItemTypo(kegiatan || "").corrected.toUpperCase();
   const buildResult = (
     bidangNo: string,
     bidangName: string,
@@ -624,23 +848,52 @@ export function classifyRkkdToSiskeudes(
     k.includes("SOUND SYSTEM") ||
     k.includes("TABLET") ||
     k.includes("LAPTOP") ||
+    k.includes("KOMPUTER") ||
     k.includes("PRINTER") ||
+    k.includes("SCANNER") ||
+    k.includes("PROYEKTOR") ||
+    k.includes("MEBELAIR") ||
+    k.includes("KURSI") ||
+    k.includes("LEMARI") ||
+    k.includes("KAMERA") ||
+    k.includes("CCTV") ||
+    k.includes("KENDARAAN") ||
+    k.includes("MOTOR") ||
+    k.includes("MOBIL") ||
     k.includes("SARANA PRASARANA PEMERINTAH")
   ) {
     const isRehab = k.includes("REHAB") || k.includes("PEMBANGUNAN");
-    const isPeralatan = k.includes("ATK") || k.includes("KOMPUTER") || k.includes("LAPTOP") || k.includes("PRINTER") || k.includes("TABLET") || k.includes("LISTRIK") || k.includes("INTERNET");
     const isOperasional = k.includes("ATK") || k.includes("LISTRIK") || k.includes("INTERNET") || k.includes("PAJAK KENDARAAN");
+    const isAsetTetap =
+      k.includes("KOMPUTER") ||
+      k.includes("LAPTOP") ||
+      k.includes("PRINTER") ||
+      k.includes("SCANNER") ||
+      k.includes("PROYEKTOR") ||
+      k.includes("TABLET") ||
+      k.includes("MEBELAIR") ||
+      k.includes("KURSI") ||
+      k.includes("LEMARI") ||
+      k.includes("KAMERA") ||
+      k.includes("SOUND SYSTEM") ||
+      k.includes("CCTV") ||
+      k.includes("KENDARAAN") ||
+      k.includes("MOTOR") ||
+      k.includes("MOBIL") ||
+      (k.includes("PENGADAAN") && !isOperasional);
     return buildResult(
       "01",
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
       isOperasional ? "01.01" : "01.02",
       isOperasional
-        ? "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa"
-        : "Penyediaan Sarana Prasarana Pemerintahan Desa",
-      isOperasional ? "01.01.04" : isRehab ? "01.02.03" : isPeralatan ? "01.02.01" : "01.02.02",
+        ? "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa"
+        : "Sub Bidang Sarana Prasarana Pemerintahan Desa",
+      isOperasional ? "01.01.04" : isRehab ? "01.02.03" : isAsetTetap ? "01.02.01" : "01.02.02",
       isOperasional
-        ? "Penyediaan Operasional Pemerintah Desa"
-        : "Penyediaan / Pemeliharaan Sarana Prasarana Kantor Desa",
+        ? "Penyediaan Operasional Pemerintah Desa (ATK, Honor PKPKD dan PPKD dll)"
+        : isAsetTetap
+        ? "Penyediaan Sarana (Aset Tetap) Perkantoran/Pemerintahan"
+        : "Pemeliharaan Gedung/Prasarana Kantor Desa",
       "Mendukung Sarana dan Prasarana Kantor Desa",
       "12 Bulan"
     );
@@ -819,7 +1072,8 @@ export function classifyRkkdToSiskeudes(
   }
 
   // 02. BIDANG PELAKSANAAN PEMBANGUNAN DESA
-  if (k.includes("PENDIDIKAN") || k.includes("SARJANA") || k.includes("SISWA") || k.includes("PAUD") || k.includes("MADRASAH") || k.includes("TPQ")) {
+  if (k.includes("PENDIDIKAN") || k.includes("SARJANA") || k.includes("SISWA") || k.includes("PAUD") || k.includes("MADRASAH") || k.includes("TPQ") || k.includes("BUKU") || k.includes("PERPUSTAKAAN") || k.includes("TAMAN BACA")) {
+    const isPerpus = k.includes("BUKU") || k.includes("PERPUSTAKAAN") || k.includes("TAMAN BACA");
     const isBuild = k.includes("BANGUN") || k.includes("REHAB") || k.includes("SARANA");
     const isBeasiswa = k.includes("SARJANA") || k.includes("SISWA") || k.includes("BEASISWA");
     return buildResult(
@@ -827,8 +1081,12 @@ export function classifyRkkdToSiskeudes(
       "BIDANG PELAKSANAAN PEMBANGUNAN DESA",
       "02.01",
       "Sub Bidang Pendidikan",
-      isBeasiswa ? "02.01.10" : isBuild ? "02.01.06" : "02.01.01",
-      isBeasiswa ? "Dukungan Pendidikan bagi Siswa Miskin/Berprestasi" : "Penyelenggaraan PAUD/TK/TPA/TKA/TPQ/Madrasah Non-Formal Milik Desa (Honor, Pakaian dll)",
+      isPerpus ? "02.01.05" : isBeasiswa ? "02.01.10" : isBuild ? "02.01.06" : "02.01.01",
+      isPerpus
+        ? "Penyediaan Sarana dan Prasarana Perpustakaan/Taman Bacaan/Sanggar Belajar Milik Desa"
+        : isBeasiswa
+        ? "Dukungan Pendidikan bagi Siswa Miskin/Berprestasi"
+        : "Penyelenggaraan PAUD/TK/TPA/TKA/TPQ/Madrasah Non-Formal Milik Desa (Honor, Pakaian dll)",
       "Meningkatkan Kualitas Pendidikan Masyarakat",
       "12 Bulan"
     );
@@ -898,8 +1156,35 @@ export function classifyRkkdToSiskeudes(
     );
   }
 
-  // Default 02.03 - Pekerjaan Umum dan Penataan Ruang (Jalan, Jaling, Hotmix, Drainase, TPT, DPT, Jembatan)
+  // Pengadaan barang/peralatan/perlengkapan umum tanpa kata kunci jalan -> 01.02.01 / 01.01.04
   const isJalanUtama = k.includes("JALING") || k.includes("HOTMIX") || k.includes("BETON") || k.includes("ASPAL") || k.includes("RABAT");
+  if (
+    !isJalanUtama &&
+    !k.includes("JALAN") &&
+    !k.includes("JEMBATAN") &&
+    !k.includes("DRAINASE") &&
+    !k.includes("TPT") &&
+    !k.includes("DPT") &&
+    (k.includes("PENGADAAN") || k.includes("BARANG") || k.includes("PERLENGKAPAN") || k.includes("PERALATAN") || k.includes("SERAGAM") || k.includes("PAKAIAN"))
+  ) {
+    const isOpsBarang = k.includes("SERAGAM") || k.includes("PAKAIAN") || k.includes("APAR") || k.includes("ATK") || k.includes("KONSUMSI");
+    return buildResult(
+      "01",
+      "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
+      isOpsBarang ? "01.01" : "01.02",
+      isOpsBarang
+        ? "Sub Bidang Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa"
+        : "Sub Bidang Sarana Prasarana Pemerintahan Desa",
+      isOpsBarang ? "01.01.04" : "01.02.01",
+      isOpsBarang
+        ? "Penyediaan Operasional Pemerintah Desa (ATK, Honor PKPKD dan PPKD dll)"
+        : "Penyediaan Sarana (Aset Tetap) Perkantoran/Pemerintahan",
+      "Mendukung Sarana dan Prasarana Pemerintahan Desa",
+      "12 Bulan"
+    );
+  }
+
+  // Default 02.03 - Pekerjaan Umum dan Penataan Ruang (Jalan, Jaling, Hotmix, Drainase, TPT, DPT, Jembatan)
   const kegPu = k.includes("JEMBATAN")
     ? "02.03.13"
     : !isJalanUtama && (k.includes("DRAINASE") || k.includes("TPT") || k.includes("DPT") || k.includes("GORONG"))
