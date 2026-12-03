@@ -62,21 +62,37 @@ export interface RkkdBanprovItem {
 }
 
 const defaultBanprovList: RkkdBanprovItem[] = [
-  // INFRASTRUKTUR
-  { id: "bp-1", no: 1, categoryGroup: "INFRASTRUKTUR", prasarana: "REHABILITASI GEDUNG & RUANG PELAYANAN PUBLIK DESA", vol: "1 PAKET", lokasi: "Desa Cimanggu I", anggaran: 60000000, sumberDana: "BANPROV" },
-  { id: "bp-2", no: 2, categoryGroup: "INFRASTRUKTUR", prasarana: "PEMBANGUNAN SARANA PRASARANA POSYANDU & KESEHATAN DESA", vol: "1 UNIT", lokasi: "RT 02/RW 04", anggaran: 35000000, sumberDana: "BANPROV" },
+  // PERANGKAT DESA (Total = Rp 35.000.000)
+  { id: "bp-1", no: 1, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.01", kodeRekeningBelanja: "5.1.2.01.", prasarana: "PERANGKAT DESA - KADES (HERNAWAN M. SODIK)", vol: "1 Orang x 11 Bulan", lokasi: "Desa Cimanggu I", anggaran: 22000000, sumberDana: "BANPROV", ket: "Rp 2.000.000/bln" },
+  { id: "bp-2", no: 2, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - SEKDES (FAJAR TRI APRIANA)", vol: "1 Orang x 11 Bulan", lokasi: "Desa Cimanggu I", anggaran: 2200000, sumberDana: "BANPROV", ket: "Rp 200.000/bln" },
+  { id: "bp-3", no: 3, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KAUR KEUANGAN (ENJEN NURDIN)", vol: "1 Orang x 9 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1350000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-4", no: 4, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KAUR TU (IYAN SURYANI)", vol: "1 Orang x 9 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1350000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-5", no: 5, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KAUR PERENCANAAN (MUHAMAD ALDIANSYAH)", vol: "1 Orang x 9 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1350000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-6", no: 6, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KASI PEMERINTAHAN (ANGGA HARJADIPURA)", vol: "1 Orang x 7 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1050000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-7", no: 7, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KASI KESEJAHTERAAN (ABDUL AZIZ)", vol: "1 Orang x 7 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1050000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-8", no: 8, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KASI PELAYANAN (NURJANAH)", vol: "1 Orang x 7 Bulan", lokasi: "Desa Cimanggu I", anggaran: 1050000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-9", no: 9, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KADUS I (SUHENDRI)", vol: "1 Orang x 6 Bulan", lokasi: "Desa Cimanggu I", anggaran: 900000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-10", no: 10, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KADUS II (HASANUDIN)", vol: "1 Orang x 6 Bulan", lokasi: "Desa Cimanggu I", anggaran: 900000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-11", no: 11, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KADUS III (DERIS SETIAWAN)", vol: "1 Orang x 6 Bulan", lokasi: "Desa Cimanggu I", anggaran: 900000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
+  { id: "bp-12", no: 12, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.02", kodeRekeningBelanja: "5.1.2.02.", prasarana: "PERANGKAT DESA - KADUS IV (IRFAN SAFARUDIN)", vol: "1 Orang x 6 Bulan", lokasi: "Desa Cimanggu I", anggaran: 900000, sumberDana: "BANPROV", ket: "Rp 150.000/bln" },
 
-  // NON-INFRASTRUKTUR
-  { id: "bp-3", no: 1, categoryGroup: "NON-INFRASTRUKTUR", prasarana: "BIAYA OPERASIONAL POSYANDU SE-DESA (BANTUAN PROVINSI JABAR)", vol: "7 POSYANDU x 12 BLN", lokasi: "Desa Cimanggu I", anggaran: 17500000, sumberDana: "BANPROV" },
-  { id: "bp-4", no: 2, categoryGroup: "NON-INFRASTRUKTUR", prasarana: "OPERASIONAL TP-PKK DESA BANTUAN PROVINSI", vol: "1 THN", lokasi: "Desa Cimanggu I", anggaran: 7500000, sumberDana: "BANPROV" },
-  { id: "bp-5", no: 3, categoryGroup: "NON-INFRASTRUKTUR", prasarana: "DUKUNGAN DESA DIGITAL & APARATUR DESA PROVINSI", vol: "1 PAKET", lokasi: "Desa Cimanggu I", anggaran: 10000000, sumberDana: "BANPROV" }
+  // BPD (Total = Rp 5.000.000)
+  { id: "bp-13", no: 13, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - KETUA BPD (ABDUROHIM)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 800000, sumberDana: "BANPROV", ket: "Rp 100.000/bln" },
+  { id: "bp-14", no: 14, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - WAKIL KETUA BPD (MOH. YUSUP)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 720000, sumberDana: "BANPROV", ket: "Rp 90.000/bln" },
+  { id: "bp-15", no: 15, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - SEKRETARIS BPD (DEDI SUPRIADI)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 600000, sumberDana: "BANPROV", ket: "Rp 75.000/bln" },
+  { id: "bp-16", no: 16, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - KETUA BIDANG (RAY NANDI)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" },
+  { id: "bp-17", no: 17, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - KETUA BIDANG (ISAK SUGIANA)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" },
+  { id: "bp-18", no: 18, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - ANGGOTA (ASEP MULYANA)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" },
+  { id: "bp-19", no: 19, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - ANGGOTA (TOLIB)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" },
+  { id: "bp-20", no: 20, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - ANGGOTA (OTIH SARTIKAH)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" },
+  { id: "bp-21", no: 21, categoryGroup: "NON-INFRASTRUKTUR", bidangNo: "01", bidangName: "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA", subBidangCode: "01.01", subBidangName: "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa", kodeKegiatan: "01.01.05", kodeRekeningBelanja: "5.1.4.01.", prasarana: "BPD - ANGGOTA (SUMINTA)", vol: "1 Orang x 8 Bulan", lokasi: "Desa Cimanggu I", anggaran: 480000, sumberDana: "BANPROV", ket: "Rp 60.000/bln" }
 ];
 
 export function RkkdBanprovSection() {
   const [items, setItems] = useState<RkkdBanprovItem[]>(defaultBanprovList);
-  const [paguBanprov, setPaguBanprov] = useState<number>(130000000);
+  const [paguBanprov, setPaguBanprov] = useState<number>(40000000);
   const [isEditingPagu, setIsEditingPagu] = useState(false);
-  const [paguInputVal, setPaguInputVal] = useState<number>(130000000);
+  const [paguInputVal, setPaguInputVal] = useState<number>(40000000);
 
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<"table" | "print-preview">("table");
@@ -102,7 +118,21 @@ export function RkkdBanprovSection() {
   useEffect(() => {
     skipPersistRef.current = true;
     setMounted(true);
-    setItems(loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList));
+    let loaded = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+    try {
+      const hasSeeded2026 = localStorage.getItem("rkkd_banprov_2026_excel_seed_v1") === "1";
+      const hasNewItems = loaded.some((it) => it.id === "bp-21");
+      if (!hasSeeded2026 && !hasNewItems) {
+        loaded = defaultBanprovList;
+        saveRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+        updateRkkdPagu("PBP", 40000000);
+        localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
+        skipPersistRef.current = false;
+      } else if (!hasSeeded2026) {
+        localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
+      }
+    } catch {}
+    setItems(loaded);
     const initial = getRkkdPagus().PBP;
     setPaguBanprov(initial);
     setPaguInputVal(initial);
@@ -117,7 +147,18 @@ export function RkkdBanprovSection() {
     };
     const handleCloudSync = () => {
       skipPersistRef.current = true;
-      const syncedItems = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+      let syncedItems = loadRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+      try {
+        const hasSeeded2026 = localStorage.getItem("rkkd_banprov_2026_excel_seed_v1") === "1";
+        const hasNewItems = syncedItems.some((it) => it.id === "bp-21");
+        if (!hasSeeded2026 && !hasNewItems) {
+          syncedItems = defaultBanprovList;
+          saveRkkdSectionItems("rkkd_items_banprov_v1", defaultBanprovList);
+          updateRkkdPagu("PBP", 40000000);
+          localStorage.setItem("rkkd_banprov_2026_excel_seed_v1", "1");
+          skipPersistRef.current = false;
+        }
+      } catch {}
       const syncedPagu = getRkkdPagus().PBP;
       setItems((prev) => (JSON.stringify(prev) === JSON.stringify(syncedItems) ? prev : syncedItems));
       setPaguBanprov((prev) => (prev === syncedPagu ? prev : syncedPagu));

@@ -44,7 +44,7 @@ export const DEFAULT_RKKD_PAGU: RkkdPaguData = {
   DDS: 1530900000,
   PBH: 580468289,
   PBK: 1500000000,
-  PBP: 130000000,
+  PBP: 40000000,
 };
 
 const STORAGE_KEY = "rkkd_pagu_store_v1";
