@@ -66,6 +66,7 @@ let inFlightPull: Promise<{
   updatedAt: string | null;
 }> | null = null;
 let localMutationEpoch = 0;
+const deletedSyncKeys = new Set<string>();
 let lastStatus: CloudSyncStatusDetail = {
   state: "idle",
   hasPending: false,
@@ -83,14 +84,16 @@ export function getLastPerencanaanSyncStatus(): CloudSyncStatusDetail {
   return lastStatus;
 }
 
-export function collectLocalPerencanaanPayload(): Record<string, string> {
-  const data: Record<string, string> = {};
+export function collectLocalPerencanaanPayload(includeDeletions = false): Record<string, string | null> {
+  const data: Record<string, string | null> = {};
   if (typeof window === "undefined") return data;
   for (const key of PERENCANAAN_SYNC_KEYS) {
     try {
       const val = window.localStorage.getItem(key);
       if (val !== null && val !== "") {
         data[key] = val;
+      } else if (includeDeletions && deletedSyncKeys.has(key)) {
+        data[key] = null;
       }
     } catch {
       // Ignore storage access errors
@@ -139,7 +142,10 @@ export async function pushPerencanaanToCloud(
   }
   if (inFlightPush) return inFlightPush;
 
-  const data = collectLocalPerencanaanPayload();
+  const data = collectLocalPerencanaanPayload(mode === "merge");
+  const sentDeletes = Object.entries(data)
+    .filter(([, v]) => v === null)
+    .map(([k]) => k);
   if (Object.keys(data).length === 0) {
     const cleanStatus: CloudSyncStatusDetail = {
       state: "synced",
@@ -175,6 +181,11 @@ export async function pushPerencanaanToCloud(
         return detail;
       }
       const json = await res.json();
+      for (const k of sentDeletes) {
+        if (window.localStorage.getItem(k) === null) {
+          deletedSyncKeys.delete(k);
+        }
+      }
       const stillDirty = localMutationEpoch !== pushEpoch || debounceTimer !== null;
       const detail: CloudSyncStatusDetail = {
         state: stillDirty ? "syncing" : "synced",
@@ -317,6 +328,7 @@ export function installPerencanaanStorageHook() {
       SYNC_KEYS_SET.has(key) &&
       prev !== value
     ) {
+      deletedSyncKeys.delete(key);
       schedulePerencanaanCloudPush(700);
     }
   };
@@ -331,6 +343,7 @@ export function installPerencanaanStorageHook() {
       SYNC_KEYS_SET.has(key) &&
       existed
     ) {
+      deletedSyncKeys.add(key);
       schedulePerencanaanCloudPush(700);
     }
   };

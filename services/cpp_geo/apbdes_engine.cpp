@@ -14,6 +14,20 @@
 #include <cctype>
 #include <map>
 
+static std::string escapeJson(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (unsigned char c : s) {
+        if (c == '"' || c == '\\') {
+            out.push_back('\\');
+            out.push_back(static_cast<char>(c));
+        } else if (c >= 0x20) {
+            out.push_back(static_cast<char>(c));
+        }
+    }
+    return out;
+}
+
 static long long extractInt64(const std::string& json, const std::string& key, long long defVal = 0) {
     std::string search = "\"" + key + "\":";
     size_t pos = json.find(search);
@@ -144,11 +158,12 @@ int main(int argc, char* argv[]) {
 
     bool first = true;
     for (const auto& kv : belBySource) {
+        if (kv.first.find(',') != std::string::npos) continue;
         long long pagu = penBySource[kv.first];
         if (pagu > 0 && kv.second > pagu) {
             if (!first) std::cout << ",";
             first = false;
-            std::cout << "{\"sumber\":\"" << kv.first << "\",\"pagu\":" << pagu << ",\"belanja\":" << kv.second << "}";
+            std::cout << "{\"sumber\":\"" << escapeJson(kv.first) << "\",\"pagu\":" << pagu << ",\"belanja\":" << kv.second << "}";
         }
     }
     std::cout << "],\"integrityHash\":\"" << digest << "\"}" << std::endl;

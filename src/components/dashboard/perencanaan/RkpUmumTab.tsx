@@ -207,15 +207,19 @@ export function RkpUmumTab() {
     if (!mounted) return;
     const nextMeta = JSON.stringify(meta);
     if (hydratedSnapRef.current.meta === nextMeta) return;
-    const timer = setTimeout(() => {
+    const flush = () => {
       try {
         hydratedSnapRef.current.meta = nextMeta;
         if (localStorage.getItem("rkp_umum_meta_v1") !== nextMeta) {
           localStorage.setItem("rkp_umum_meta_v1", nextMeta);
         }
       } catch {}
-    }, 350);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(flush, 350);
+    return () => {
+      clearTimeout(timer);
+      flush();
+    };
   }, [meta, mounted]);
 
   const enrichedItems = useMemo(() => {
@@ -235,7 +239,8 @@ export function RkpUmumTab() {
         sumberDana: it.sumberDana,
         tahun: meta.tahun,
       });
-      const ov = overrides[it.id] || {};
+      const grpKey = it.kodeKegiatan ? `rkp-grp-${it.sumberDana}-${it.kodeKegiatan}` : "";
+      const ov = overrides[it.id] || (grpKey ? overrides[grpKey] : undefined) || {};
       return {
         ...it,
         kegiatan: formatKegiatanTitleCase(it.kegiatan),

@@ -217,20 +217,25 @@ export function RkpDesaTab() {
     if (!mounted) return;
     const nextHdr = JSON.stringify({ tahun, namaKades });
     if (hydratedSnapRef.current.hdr === nextHdr) return;
-    const timer = setTimeout(() => {
+    const flush = () => {
       try {
         hydratedSnapRef.current.hdr = nextHdr;
         if (localStorage.getItem("rkp_desa_header_v1") !== nextHdr) {
           localStorage.setItem("rkp_desa_header_v1", nextHdr);
         }
       } catch {}
-    }, 350);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(flush, 350);
+    return () => {
+      clearTimeout(timer);
+      flush();
+    };
   }, [tahun, namaKades, mounted]);
 
   const allMergedItems = useMemo(() => {
     return [...rkkdItems, ...extraItems].map((it) => {
-      const ov = overrides[it.id];
+      const grpKey = it.kodeKegiatan ? `rkp-grp-${it.sumberDana}-${it.kodeKegiatan}` : "";
+      const ov = overrides[it.id] || (grpKey ? overrides[grpKey] : undefined);
       const merged = ov ? { ...it, ...ov } : it;
       return { ...merged, kegiatan: formatKegiatanTitleCase(merged.kegiatan) };
     });

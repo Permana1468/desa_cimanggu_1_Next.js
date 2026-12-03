@@ -147,8 +147,31 @@ int main(int argc, char* argv[]) {
 
     if (argc > 1) {
         std::vector<Point> parsed = parseCoordinates(argv[1]);
-        if (parsed.size() >= 3) {
-            polygon = parsed;
+        if (parsed.size() < 3) {
+            std::cout << "{\n"
+                      << "  \"engine\": \"Native C++ Geodesic Spatial Core v1.0 (WGS84)\",\n"
+                      << "  \"statusSuccess\": false,\n"
+                      << "  \"totalVertex\": " << parsed.size() << ",\n"
+                      << "  \"areaSquareMeters\": 0,\n"
+                      << "  \"areaHectares\": 0,\n"
+                      << "  \"perimeterMeters\": 0,\n"
+                      << "  \"perimeterKilometers\": 0,\n"
+                      << "  \"centroid\": { \"lat\": 0, \"lng\": 0 },\n"
+                      << "  \"testPointInside\": false,\n"
+                      << "  \"computationalComplexity\": \"O(N)\"\n"
+                      << "}\n";
+            return 0;
+        }
+        polygon = parsed;
+    }
+
+    if (argc > 2) {
+        std::string tpArg = argv[2];
+        // Supports [lat, lng] or [[lat, lng]]
+        std::string wrapped = (tpArg.find("[[") == std::string::npos) ? ("[" + tpArg + "]") : tpArg;
+        std::vector<Point> parsedTp = parseCoordinates(wrapped);
+        if (!parsedTp.empty()) {
+            testPoint = parsedTp[0];
         }
     }
 

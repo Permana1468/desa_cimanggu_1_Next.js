@@ -104,63 +104,66 @@ export async function POST(req: NextRequest) {
 
     const tenantId = (session.user as any).tenantId || "default";
     const recordId = getReviewRecordId(tenantId);
-    const existingRow = await prisma.systemSetting.findUnique({ where: { id: recordId } });
-    const currentReviews: RkkdReviewMap = {
-      ...(((existingRow?.settings as any)?.reviews as RkkdReviewMap) || {}),
-    };
-
     const key = makeReviewKey(sourceKey, itemId);
     const nowIso = new Date().toISOString();
     const actorName = session.user.name || (session.user as any).fullName || "Sekretaris Desa";
 
-    if (action === "clear") {
-      delete currentReviews[key];
-    } else if (action === "resolve") {
-      const existing = currentReviews[key];
-      if (existing) {
+    const txResult = await prisma.$transaction(async (tx) => {
+      const existingRow = await tx.systemSetting.findUnique({ where: { id: recordId } });
+      const currentReviews: RkkdReviewMap = {
+        ...(((existingRow?.settings as any)?.reviews as RkkdReviewMap) || {}),
+      };
+
+      if (action === "clear") {
+        delete currentReviews[key];
+      } else if (action === "resolve") {
+        const existing = currentReviews[key];
+        if (existing) {
+          currentReviews[key] = {
+            ...existing,
+            resolvedByPerencanaan: true,
+            resolvedAt: nowIso,
+          };
+        }
+      } else {
         currentReviews[key] = {
-          ...existing,
-          resolvedByPerencanaan: true,
-          resolvedAt: nowIso,
+          itemId,
+          sourceKey,
+          itemTitle: itemTitle || currentReviews[key]?.itemTitle || "Kegiatan RKKD",
+          status: action === "verify" ? "TERVERIFIKASI" : "PERLU_KOREKSI",
+          note: action === "correct" ? note : "",
+          reviewerName: actorName,
+          reviewedAt: nowIso,
+          resolvedByPerencanaan: false,
+          resolvedAt: null,
         };
       }
-    } else {
-      currentReviews[key] = {
-        itemId,
-        sourceKey,
-        itemTitle: itemTitle || currentReviews[key]?.itemTitle || "Kegiatan RKKD",
-        status: action === "verify" ? "TERVERIFIKASI" : "PERLU_KOREKSI",
-        note: action === "correct" ? note : "",
-        reviewerName: actorName,
-        reviewedAt: nowIso,
-        resolvedByPerencanaan: false,
-        resolvedAt: null,
-      };
-    }
 
-    const saved = await prisma.systemSetting.upsert({
-      where: { id: recordId },
-      create: {
-        id: recordId,
-        settings: {
-          tenantId,
-          updatedBy: actorName,
-          reviews: currentReviews,
-        } as any,
-      },
-      update: {
-        settings: {
-          tenantId,
-          updatedBy: actorName,
-          reviews: currentReviews,
-        } as any,
-      },
+      const saved = await tx.systemSetting.upsert({
+        where: { id: recordId },
+        create: {
+          id: recordId,
+          settings: {
+            tenantId,
+            updatedBy: actorName,
+            reviews: currentReviews,
+          } as any,
+        },
+        update: {
+          settings: {
+            tenantId,
+            updatedBy: actorName,
+            reviews: currentReviews,
+          } as any,
+        },
+      });
+      return { saved, reviews: currentReviews };
     });
 
     return NextResponse.json({
       success: true,
-      reviews: currentReviews,
-      updatedAt: saved.updatedAt.toISOString(),
+      reviews: txResult.reviews,
+      updatedAt: txResult.saved.updatedAt.toISOString(),
     });
   } catch (error: any) {
     console.error("[PERENCANAAN_REVIEW_POST]", error);

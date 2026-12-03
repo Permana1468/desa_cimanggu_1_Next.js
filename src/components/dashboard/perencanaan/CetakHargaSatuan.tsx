@@ -24,19 +24,29 @@ export function CetakHargaSatuan({ data, onBack }: CetakHargaSatuanProps) {
   const [showForm, setShowForm] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  // Load from LocalStorage if available
+  // Load from LocalStorage & subscribe ke sync/storage realtime
   useEffect(() => {
     document.title = "LAMPIRAN_SSH_DESA_CIMANGGU_I_2026";
-    const saved = localStorage.getItem("ssh_sk_meta_config");
-    if (saved) {
-      try {
-        setSkMeta(JSON.parse(saved));
-      } catch (e) {
-        console.error("Error parsing saved SK metadata", e);
+    const loadMeta = () => {
+      const saved = localStorage.getItem("ssh_sk_meta_config");
+      if (saved) {
+        try {
+          setSkMeta(JSON.parse(saved));
+        } catch (e) {
+          console.error("Error parsing saved SK metadata", e);
+        }
       }
-    }
+    };
+    loadMeta();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "ssh_sk_meta_config") loadMeta();
+    };
+    window.addEventListener("perencanaan-cloud-synced", loadMeta);
+    window.addEventListener("storage", onStorage);
     return () => {
       document.title = "Aplikasi Desa";
+      window.removeEventListener("perencanaan-cloud-synced", loadMeta);
+      window.removeEventListener("storage", onStorage);
     };
   }, []);
 

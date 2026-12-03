@@ -123,9 +123,27 @@ export function SekdesRkkdPreviewTab({
     void syncPerencanaanFromCloud();
     void fetchRkkdReviews(true);
 
-    const onCloudOrStoreUpdate = () => reloadLocalData();
+    let scheduledReload = false;
+    let lastRemoteFetchAt = Date.now();
+
+    const onCloudOrStoreUpdate = () => {
+      if (scheduledReload) return;
+      scheduledReload = true;
+      queueMicrotask(() => {
+        scheduledReload = false;
+        reloadLocalData();
+      });
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_")) {
+        onCloudOrStoreUpdate();
+      }
+    };
     const onFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
+        const now = Date.now();
+        if (now - lastRemoteFetchAt < 5000) return;
+        lastRemoteFetchAt = now;
         void syncPerencanaanFromCloud();
         void fetchRkkdReviews(true);
       }
@@ -133,21 +151,22 @@ export function SekdesRkkdPreviewTab({
 
     window.addEventListener("rkkd_pagu_updated", onCloudOrStoreUpdate);
     window.addEventListener("perencanaan-cloud-synced", onCloudOrStoreUpdate);
-    window.addEventListener("storage", onCloudOrStoreUpdate);
+    window.addEventListener("storage", onStorage);
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
+        lastRemoteFetchAt = Date.now();
         void syncPerencanaanFromCloud();
       }
-    }, 10000);
+    }, 20000);
 
     return () => {
       clearInterval(interval);
       window.removeEventListener("rkkd_pagu_updated", onCloudOrStoreUpdate);
       window.removeEventListener("perencanaan-cloud-synced", onCloudOrStoreUpdate);
-      window.removeEventListener("storage", onCloudOrStoreUpdate);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };

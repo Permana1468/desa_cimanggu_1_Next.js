@@ -1,16 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { 
-  Printer, 
-  Edit3, 
-  Save, 
-  CheckCircle2, 
-  AlertCircle, 
-  Banknote, 
-  Coins, 
-  TrendingUp, 
-  Calculator, 
+import {
+  Printer,
+  Edit3,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Banknote,
+  Coins,
+  TrendingUp,
+  Calculator,
   Plus,
   Trash2,
   X,
@@ -26,8 +26,8 @@ import {
   ZoomIn,
   ZoomOut
 } from "lucide-react";
-import { 
-  getSavedKodeRekeningList, 
+import {
+  getSavedKodeRekeningList,
   KodeRekeningItem,
   getSavedKodeKegiatanList,
   KodeKegiatanItem,
@@ -221,7 +221,7 @@ export function ApbdesTotalTab() {
 
   // Modal State for Add Belanja
   const [isAddBelanjaModalOpen, setIsAddBelanjaModalOpen] = useState(false);
-  
+
   const [newBidangCode, setNewBidangCode] = useState<"1" | "2" | "3" | "4" | "5">("1");
   const [newSubBidangCode, setNewSubBidangCode] = useState("1.1");
   const [newSubBidangName, setNewSubBidangName] = useState("Penyelenggaran Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa");
@@ -335,12 +335,12 @@ export function ApbdesTotalTab() {
                 mapped.bidangCode === "1"
                   ? "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA"
                   : mapped.bidangCode === "2"
-                  ? "BIDANG PELAKSANAAN PEMBANGUNAN DESA"
-                  : mapped.bidangCode === "3"
-                  ? "BIDANG PEMBINAAN KEMASYARAKATAN DESA"
-                  : mapped.bidangCode === "4"
-                  ? "BIDANG PEMBERDAYAAN MASYARAKAT DESA"
-                  : "BIDANG PENANGGULANGAN BENCANA, KEADAAN DARURAT DAN MENDESAK DESA",
+                    ? "BIDANG PELAKSANAAN PEMBANGUNAN DESA"
+                    : mapped.bidangCode === "3"
+                      ? "BIDANG PEMBINAAN KEMASYARAKATAN DESA"
+                      : mapped.bidangCode === "4"
+                        ? "BIDANG PEMBERDAYAAN MASYARAKAT DESA"
+                        : "BIDANG PENANGGULANGAN BENCANA, KEADAAN DARURAT DAN MENDESAK DESA",
               subBidangCode: mapped.subBidangCode,
               subBidangName: mapped.subBidangName,
               kodeRekeningKegiatan: mapped.kodeRekeningKegiatan,
@@ -476,7 +476,7 @@ export function ApbdesTotalTab() {
       if (localStorage.getItem("apbdes_pendapatan_list_v1") !== nextJson) {
         localStorage.setItem("apbdes_pendapatan_list_v1", nextJson);
       }
-    } catch {}
+    } catch { }
   }, [pendapatanList, mounted]);
 
   useEffect(() => {
@@ -487,7 +487,7 @@ export function ApbdesTotalTab() {
       if (localStorage.getItem("apbdes_belanja_list_v1") !== nextJson) {
         localStorage.setItem("apbdes_belanja_list_v1", nextJson);
       }
-    } catch {}
+    } catch { }
   }, [belanjaList, mounted]);
 
   useEffect(() => {
@@ -498,20 +498,24 @@ export function ApbdesTotalTab() {
       if (localStorage.getItem("apbdes_pembiayaan_list_v1") !== nextJson) {
         localStorage.setItem("apbdes_pembiayaan_list_v1", nextJson);
       }
-    } catch {}
+    } catch { }
   }, [pembiayaanList, mounted]);
 
   useEffect(() => {
     if (!mounted || !initialCloudSettledRef.current) return;
-    const timer = setTimeout(() => {
+    const flush = () => {
       try {
         const nextJson = JSON.stringify(kopHeaderData);
         if (localStorage.getItem("apbdes_kop_header_v1") !== nextJson) {
           localStorage.setItem("apbdes_kop_header_v1", nextJson);
         }
-      } catch {}
-    }, 350);
-    return () => clearTimeout(timer);
+      } catch { }
+    };
+    const timer = setTimeout(flush, 350);
+    return () => {
+      clearTimeout(timer);
+      flush();
+    };
   }, [kopHeaderData, mounted]);
 
   const handleVerifyCppEngine = async () => {
@@ -837,7 +841,7 @@ export function ApbdesTotalTab() {
               KODE REKENING
             </th>
             <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>URAIAN</th>
-            <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>ANGGARAN<br/>( Rp )</th>
+            <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>ANGGARAN<br />( Rp )</th>
             <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>SUMBER DANA</th>
           </tr>
           <tr className="bg-[#95d35a] text-center font-bold text-[7pt] border-b border-black text-black">
@@ -1156,8 +1160,8 @@ export function ApbdesTotalTab() {
             {surplusDefisitAnggaran < 0
               ? "Defisit (Ditutup Pembiayaan)"
               : surplusDefisitAnggaran === 0
-              ? "Anggaran Berimbang"
-              : "Surplus Anggaran Terjaga"}
+                ? "Anggaran Berimbang"
+                : "Surplus Anggaran Terjaga"}
           </span>
         </div>
 
@@ -1194,33 +1198,30 @@ export function ApbdesTotalTab() {
               <button
                 type="button"
                 onClick={() => setViewMode("infografis")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === "infografis"
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "infografis"
                     ? "bg-slate-900 text-white shadow-sm font-extrabold"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <BarChart3 size={15} /> Infografis
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === "table"
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "table"
                     ? "bg-white text-slate-900 shadow-sm font-extrabold"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <Table size={15} /> Tabel Data
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("preview")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                  viewMode === "preview"
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "preview"
                     ? "bg-emerald-600 text-white shadow-sm font-extrabold"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <Eye size={15} /> Preview Dokumen
               </button>
@@ -1384,11 +1385,10 @@ export function ApbdesTotalTab() {
                 <button
                   key={cat.id}
                   onClick={() => setActiveFilterCategory(cat.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                    activeFilterCategory === cat.id
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${activeFilterCategory === cat.id
                       ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
                       : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-                  }`}
+                    }`}
                 >
                   {cat.label}
                 </button>
@@ -1489,11 +1489,10 @@ export function ApbdesTotalTab() {
                           <button
                             type="button"
                             onClick={() => setShowAllTemplateBelanja((v) => !v)}
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition-colors cursor-pointer ${
-                              showAllTemplateBelanja
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition-colors cursor-pointer ${showAllTemplateBelanja
                                 ? "bg-slate-900 text-white border-slate-900"
                                 : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
-                            }`}
+                              }`}
                           >
                             {showAllTemplateBelanja ? "Hanya Kegiatan Terisi" : "Tampilkan Semua Template Bidang"}
                           </button>
@@ -1883,7 +1882,7 @@ export function ApbdesTotalTab() {
                       const found = savedKodeKegiatan.find(k => k.id === selectedId);
                       if (found) {
                         const bCode = found.kodeBidang.replace(/^0/, "") as any;
-                        setNewBidangCode(["1","2","3","4","5"].includes(bCode) ? bCode : "1");
+                        setNewBidangCode(["1", "2", "3", "4", "5"].includes(bCode) ? bCode : "1");
                         setNewSubBidangCode(formatKodeKegiatanForApbdes(found.kodeSubBidang));
                         setNewSubBidangName(found.namaSubBidang);
                         setNewKodeRekeningKegiatan(formatKodeKegiatanForApbdes(found.kodeKegiatan));
@@ -1939,7 +1938,7 @@ export function ApbdesTotalTab() {
                       const found = savedKodeRekening.find(k => k.id === selectedId);
                       if (found) {
                         const bCode = found.kodeBidang.replace(/^0/, "") as any;
-                        setNewBidangCode(["1","2","3","4","5"].includes(bCode) ? bCode : "1");
+                        setNewBidangCode(["1", "2", "3", "4", "5"].includes(bCode) ? bCode : "1");
                         setNewSubBidangCode(formatKodeKegiatanForApbdes(found.kodeSubBidang));
                         setNewSubBidangName(found.namaSubBidang);
                         setNewKodeRekeningKegiatan(formatKodeKegiatanForApbdes(found.kodeKegiatan));

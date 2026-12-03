@@ -115,44 +115,47 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    let nextData: Record<string, string> = sanitizedIncoming;
-    if (mode === "merge") {
-      const existing = await prisma.systemSetting.findUnique({ where: { id: recordId } });
-      const existingObj =
-        existing?.settings && typeof existing.settings === "object"
-          ? (existing.settings as Record<string, any>)
-          : null;
-      const existingData =
-        existingObj?.data && typeof existingObj.data === "object"
-          ? (existingObj.data as Record<string, string>)
-          : {};
-      nextData = { ...existingData, ...sanitizedIncoming };
-      for (const delKey of deletedKeys) {
-        delete nextData[delKey];
+    const saved = await prisma.$transaction(async (tx) => {
+      let nextData: Record<string, string> = sanitizedIncoming;
+      if (mode === "merge") {
+        const existing = await tx.systemSetting.findUnique({ where: { id: recordId } });
+        const existingObj =
+          existing?.settings && typeof existing.settings === "object"
+            ? (existing.settings as Record<string, any>)
+            : null;
+        const existingData =
+          existingObj?.data && typeof existingObj.data === "object"
+            ? (existingObj.data as Record<string, string>)
+            : {};
+        nextData = { ...existingData, ...sanitizedIncoming };
+        for (const delKey of deletedKeys) {
+          delete nextData[delKey];
+        }
       }
-    }
 
-    const payload = {
-      tenantId,
-      updatedBy: (session.user as any).email || (session.user as any).name || "unknown",
-      data: nextData,
-    };
+      const payload = {
+        tenantId,
+        updatedBy: (session.user as any).email || (session.user as any).name || "unknown",
+        data: nextData,
+      };
 
-    const saved = await prisma.systemSetting.upsert({
-      where: { id: recordId },
-      create: {
-        id: recordId,
-        settings: payload as any,
-      },
-      update: {
-        settings: payload as any,
-      },
+      const upserted = await tx.systemSetting.upsert({
+        where: { id: recordId },
+        create: {
+          id: recordId,
+          settings: payload as any,
+        },
+        update: {
+          settings: payload as any,
+        },
+      });
+      return { upserted, count: Object.keys(nextData).length };
     });
 
     return NextResponse.json({
       success: true,
-      updatedAt: saved.updatedAt.toISOString(),
-      count: Object.keys(nextData).length,
+      updatedAt: saved.upserted.updatedAt.toISOString(),
+      count: saved.count,
     });
   } catch (error: any) {
     console.error("[PERENCANAAN_SYNC_POST]", error);
