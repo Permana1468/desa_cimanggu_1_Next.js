@@ -215,16 +215,16 @@ export function RkkdBhprdSection() {
       loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
     );
     try {
-      const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") === "1";
+      const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v2") === "1";
       const has2026Items = loaded.some((it) => it.id === "bh-13m" || it.id === "bh-21b");
       if (!hasSeeded2026 && !has2026Items) {
         loaded = defaultBhprdList;
         saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
         updateRkkdPagu("PBH", 580468289);
-        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
         skipPersistRef.current = false;
       } else if (!hasSeeded2026) {
-        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+        localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
       }
     } catch {}
     setItems(loaded);
@@ -246,13 +246,13 @@ export function RkkdBhprdSection() {
         loadRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList)
       );
       try {
-        const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v1") === "1";
+        const hasSeeded2026 = localStorage.getItem("rkkd_bhprd_2026_excel_seed_v2") === "1";
         const has2026Items = syncedItems.some((it) => it.id === "bh-13m" || it.id === "bh-21b");
         if (!hasSeeded2026 && !has2026Items) {
           syncedItems = defaultBhprdList;
           saveRkkdSectionItems("rkkd_items_bhprd_v2", defaultBhprdList);
           updateRkkdPagu("PBH", 580468289);
-          localStorage.setItem("rkkd_bhprd_2026_excel_seed_v1", "1");
+          localStorage.setItem("rkkd_bhprd_2026_excel_seed_v2", "1");
           skipPersistRef.current = false;
         }
       } catch {}
