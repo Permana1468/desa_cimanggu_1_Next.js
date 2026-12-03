@@ -16,6 +16,7 @@ import {
 import {
   getRkkdBelanjaStore,
   classifyRkkdToRkpUmum,
+  consolidateRkkdItemsPerSumberForRkp,
   formatKegiatanTitleCase,
   type RkkdSyncedBelanjaItem,
   type PolaPelaksanaan,
@@ -179,91 +180,10 @@ export function RkpUmumTab() {
   }, [meta, mounted]);
 
   const enrichedItems = useMemo(() => {
-    const rawAll = [...rkkdItems, ...customItems];
-
-    // Kelompokkan item rutin sejenis dalam 1 sumber anggaran + bidang + sub-bidang yang sama
-    const getGroupSpec = (it: RkkdSyncedBelanjaItem): { key: string; label: string; volume: string } | null => {
-      if (!consolidateSiltap) return null;
-      const k = (it.kegiatan || "").toUpperCase().trim();
-      const bNo = String(it.bidangNo || "01").padStart(2, "0");
-      const baseScope = `${it.sumberDana}::${bNo}::${it.subBidangName}`;
-
-      if (
-        k.includes("SEKRETARIS DESA") ||
-        k.includes("KASI ") ||
-        k.includes("KAUR ") ||
-        k.includes("KEPALA DUSUN") ||
-        k.includes("SILTAP PERANGKAT") ||
-        k.includes("PENGHASILAN TETAP PERANGKAT")
-      ) {
-        return { key: `${baseScope}::siltap-perangkat`, label: "Penghasilan Tetap Perangkat Desa", volume: "11 OB" };
-      }
-
-      if (
-        k.includes("KETUA BPD") ||
-        k.includes("WAKIL KETUA BPD") ||
-        k.includes("SEKRETARIS BPD") ||
-        k.includes("ANGGOTA BPD") ||
-        (k.includes("TUNJANGAN") && k.includes("BPD") && !k.includes("THR") && !k.includes("HARI RAYA"))
-      ) {
-        return { key: `${baseScope}::tunjangan-bpd`, label: "Tunjangan Ketua dan Anggota BPD", volume: "9 OB" };
-      }
-
-      if (
-        k === "RT" ||
-        k === "RW" ||
-        k.includes("INSENTIF RT") ||
-        k.includes("INSENTIF RW") ||
-        k.includes("KETUA RT") ||
-        k.includes("KETUA RW")
-      ) {
-        return { key: `${baseScope}::insentif-rtrw`, label: "Insentif Ketua RT/RW", volume: "41 Orang X 12 Bulan" };
-      }
-
-      if (k.includes("TUNJANGAN KINERJA") && k.includes("PERANGKAT")) {
-        return { key: `${baseScope}::tunjangan-kinerja-perangkat`, label: "Tunjangan Kinerja Perangkat Desa", volume: "11 OB" };
-      }
-
-      if ((k.includes("THR") || k.includes("HARI RAYA")) && k.includes("PERANGKAT")) {
-        return { key: `${baseScope}::thr-perangkat`, label: "Tunjangan Hari Raya Keagamaan Perangkat Desa", volume: "11 OB" };
-      }
-
-      if (k.includes("OPERASIONAL BPD") || (k.includes("BPD") && (k.includes("ATK") || k.includes("RAPAT")))) {
-        return { key: `${baseScope}::operasional-bpd`, label: "Operasional BPD (Rapat, ATK, Seragam)", volume: "1 Paket" };
-      }
-
-      return null;
-    };
-
-    const groupedMap = new Map<string, RkkdSyncedBelanjaItem & { _count?: number }>();
-    const consolidatedSource: RkkdSyncedBelanjaItem[] = [];
-
-    for (const it of rawAll) {
-      const spec = getGroupSpec(it);
-      if (!spec) {
-        consolidatedSource.push(it);
-        continue;
-      }
-      const existing = groupedMap.get(spec.key);
-      if (existing) {
-        existing.anggaran = (Number(existing.anggaran) || 0) + (Number(it.anggaran) || 0);
-        existing._count = (existing._count || 1) + 1;
-      } else {
-        const merged: RkkdSyncedBelanjaItem & { _count?: number } = {
-          ...it,
-          id: `consolidated-${spec.key}`,
-          bidangNo: String(it.bidangNo || "01").padStart(2, "0"),
-          kegiatan: spec.label,
-          lokasi: it.lokasi || "Cimanggu I",
-          volume: spec.volume,
-          anggaran: Number(it.anggaran) || 0,
-          polaPelaksanaan: it.polaPelaksanaan || "SWAKELOLA",
-          _count: 1,
-        };
-        groupedMap.set(spec.key, merged);
-        consolidatedSource.push(merged);
-      }
-    }
+    const rawRkkd = consolidateSiltap
+      ? consolidateRkkdItemsPerSumberForRkp(rkkdItems)
+      : rkkdItems;
+    const consolidatedSource = [...rawRkkd, ...customItems];
 
     return consolidatedSource.map((it) => {
       const bNo = String(it.bidangNo || "01").padStart(2, "0");

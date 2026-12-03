@@ -95,7 +95,16 @@ export const SISKEUDES_BIDANG_OPTIONS: SiskeudesBidangOption[] = [
 export function formatKodeKegiatanForApbdes(kodeKegiatan: string): string {
   const parts = (kodeKegiatan || "").split(".").filter(Boolean);
   if (parts.length === 0) return "";
-  return parts.map((p) => String(parseInt(p, 10) || 0)).join(".");
+  return parts
+    .map((p, idx) => {
+      const trimmed = p.trim();
+      if (idx === 2) {
+        if (/^\d+$/.test(trimmed)) return String(parseInt(trimmed, 10)).padStart(2, "0");
+        return trimmed;
+      }
+      return /^\d+$/.test(trimmed) ? String(parseInt(trimmed, 10)) : trimmed;
+    })
+    .join(".");
 }
 
 export function getMasterBidangOptions(): Array<{ bidangNo: string; bidangName: string }> {
@@ -173,11 +182,16 @@ export function suggestRekeningBelanjaFromText(
     };
   };
 
-  if (bidangNo === "05" || k.includes("BLT") || k.includes("MENDESAK") || k.includes("BENCANA") || k.includes("DARURAT") || k.includes("DESTANA")) {
-    return findByCode("5.4.1.01.", "Belanja Tidak Terduga (Bencana, Darurat & Mendesak / BLT)");
-  }
-  if (k.includes("PELATIHAN KEPALA DESA") || (k.includes("PELATIHAN") && bidangNo === "04")) {
+  if (k.includes("PELATIHAN KEPALA DESA") || k.includes("PENINGKATAN KAPASITAS") || (k.includes("PELATIHAN") && bidangNo === "04")) {
     return findByCode("5.2.3.03.", "Belanja Kursus / Pelatihan / Bimbingan Teknis");
+  }
+  if (
+    bidangNo === "05" ||
+    k.includes("BLT") ||
+    k.includes("MENDESAK") ||
+    ((k.includes("BENCANA") || k.includes("DARURAT") || k.includes("DESTANA")) && !k.includes("KAPASITAS") && !k.includes("PELATIHAN"))
+  ) {
+    return findByCode("5.4.1.01.", "Belanja Tidak Terduga (Bencana, Darurat & Mendesak / BLT)");
   }
   if (bidangNo === "01") {
     if (k.includes("BPJS") || k.includes("JAMINAN SOSIAL") || k.includes("JAMINAN KES")) {
@@ -242,7 +256,7 @@ export function suggestRekeningBelanjaFromText(
   if (k.includes("JALAN") || k.includes("JALING") || k.includes("HOTMIX") || k.includes("BETON") || k.includes("ASPAL") || k.includes("RABAT") || kodeKegiatan === "02.03.10" || kodeKegiatan === "02.03.11") {
     return findByCode("5.3.5.03.", "Belanja Modal Jalan / Prasarana Jalan - Bahan Baku/Material");
   }
-  if (k.includes("TENSI") || k.includes("GULA DARAH") || k.includes("TIMBANGAN") || k.includes("ALAT UNTUK BIDES")) {
+  if (/\bTENSI(METER)?\b/.test(k) || k.includes("GULA DARAH") || k.includes("TIMBANGAN") || k.includes("ALAT UNTUK BIDES")) {
     return findByCode("5.3.2.06.", "Belanja Modal Peralatan Alat Ukur / Alat Kesehatan");
   }
   if (k.includes("GEDUNG") || (k.includes("POSYANDU") && (k.includes("BANGUN") || k.includes("REHAB"))) || k.includes("MCK") || (k.includes("MADRASAH") && (k.includes("BANGUN") || k.includes("REHAB")))) {
@@ -430,9 +444,9 @@ export function classifyRkkdToSiskeudes(
       "BIDANG PENYELENGGARAAN PEMERINTAHAN DESA",
       "01.01",
       "Penyelenggaraan Belanja Siltap, Tunjangan dan Operasional Pemerintahan Desa",
-      isBpd ? "01.01.06" : "01.01.03",
+      isBpd ? "01.01.05" : "01.01.03",
       isBpd
-        ? "Penyediaan Operasional BPD"
+        ? "Penyediaan Tunjangan BPD"
         : "Penyediaan Jaminan Sosial bagi Kepala Desa dan Perangkat Desa",
       "Jaminan Sosial Aparatur Desa",
       "12 Bulan"
@@ -1545,3 +1559,73 @@ export function mapRkkdToApbdesRekening(it: RkkdSyncedBelanjaItem): {
     uraian: rekInfo.uraian,
   };
 }
+
+/**
+ * Mengkonsolidasi rincian item RKKD untuk dokumen RKP berdasarkan
+ * `(sumberDana + kodeKegiatanSiskeudes)` sehingga item individu seperti
+ * 11 Perangkat Desa, 32 RT + 9 RW, atau rincian dalam 1 kegiatan dirangkum
+ * menjadi satu baris kegiatan PER sumber anggaran tanpa menggabungkan lintas sumber dana.
+ */
+export function consolidateRkkdItemsPerSumberForRkp(
+  items: RkkdSyncedBelanjaItem[]
+): RkkdSyncedBelanjaItem[] {
+  const kegList = getSavedKodeKegiatanList();
+  const groupMap = new Map<string, RkkdSyncedBelanjaItem & { _count: number }>();
+
+  for (const it of items) {
+    const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
+    const rawKegCode = it.kodeKegiatan || cls.kodeKegiatan || "01.01.99";
+    const matchedKeg = kegList.find((k) => k.kodeKegiatan === rawKegCode);
+
+    const bNo = String(
+      parseInt(it.bidangNo || matchedKeg?.kodeBidang || cls.bidangNo || "01", 10) || 1
+    ).padStart(2, "0");
+    const bName = matchedKeg?.namaBidang || it.bidangName || cls.bidangName;
+    const subCode = it.subBidangCode || matchedKeg?.kodeSubBidang || cls.subBidangCode || `${bNo}.01`;
+    const subName = matchedKeg?.namaSubBidang || it.subBidangName || cls.subBidangName;
+    const kegTitle =
+      matchedKeg?.namaKegiatan ||
+      cls.namaKegiatanSiskeudes ||
+      it.namaKegiatanSiskeudes ||
+      formatKegiatanTitleCase(it.kegiatan);
+    const sumber = (it.sumberDana || "DDS").toUpperCase().trim();
+    const key = `${sumber}::${rawKegCode}`;
+
+    const amt = Math.round(Number(it.anggaran) || 0);
+    const existing = groupMap.get(key);
+    if (existing) {
+      existing.anggaran = Math.round(existing.anggaran || 0) + amt;
+      existing._count += 1;
+      existing.volume = `1 Paket (${existing._count} Item)`;
+    } else {
+      groupMap.set(key, {
+        ...it,
+        id: `rkp-grp-${sumber}-${rawKegCode}`,
+        bidangNo: bNo,
+        bidangName: bName,
+        subBidangCode: subCode,
+        subBidangName: subName,
+        kodeKegiatan: rawKegCode,
+        namaKegiatanSiskeudes: kegTitle,
+        kegiatan: kegTitle,
+        lokasi: it.lokasi || "Desa Cimanggu I",
+        volume: it.volume || "1 Paket",
+        sasaranManfaat: it.sasaranManfaat || cls.sasaranManfaat || "Pemerintah Desa / Masyarakat",
+        waktuPelaksanaan: it.waktuPelaksanaan || cls.waktuPelaksanaan || "12 Bulan",
+        anggaran: amt,
+        sumberDana: sumber as RkkdSourceKey,
+        polaPelaksanaan: it.polaPelaksanaan || "SWAKELOLA",
+        _count: 1,
+      });
+    }
+  }
+
+  return Array.from(groupMap.values())
+    .map(({ _count, ...rest }) => rest)
+    .sort(
+      (a, b) =>
+        (a.kodeKegiatan || "").localeCompare(b.kodeKegiatan || "", undefined, { numeric: true }) ||
+        (a.sumberDana || "").localeCompare(b.sumberDana || "")
+    );
+}
+

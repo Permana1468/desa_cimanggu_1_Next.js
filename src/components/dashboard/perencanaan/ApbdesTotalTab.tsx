@@ -38,6 +38,7 @@ import {
   RekeningApbdesItem
 } from "@/lib/kodeRekeningData";
 import { getRkkdPagus, getRkkdBelanjaStore, formatKodeKegiatanForApbdes, mapRkkdToApbdesRekening, type RkkdSourceKey } from "@/lib/rkkdStore";
+import { buildPermendagriApbdesTree } from "@/lib/apbdesPermendagriTemplate";
 import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
@@ -248,6 +249,7 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
   // View Mode Switcher (Default: Infografis untuk acuan presentasi)
   const [viewMode, setViewMode] = useState<"infografis" | "table" | "preview">("infografis");
+  const [showAllTemplateBelanja, setShowAllTemplateBelanja] = useState<boolean>(false);
   const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(100);
   const [showKopForm, setShowKopForm] = useState(false);
@@ -845,6 +847,51 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
   );
 
   // Renderer Tabel Resmi SiskeuDes (Persis Gambar 1: 5 Kolom, Tanpa Realisasi)
+  const permendagriPreviewTree = useMemo(
+    () => buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: true }),
+    [belanjaList]
+  );
+
+  const permendagriTableTree = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const tree = buildPermendagriApbdesTree(belanjaList, { usePdfSourceNames: false });
+    return tree
+      .map((bid) => {
+        const subBidangs = bid.subBidangs
+          .map((sb) => {
+            const kegiatanList = sb.kegiatanList.filter((keg) => {
+              const hasFund = keg.anggaran > 0;
+              if (!showAllTemplateBelanja && !q && !hasFund) return false;
+              if (!q) return true;
+              const kegMatch =
+                keg.kodeKegiatan.toLowerCase().includes(q) ||
+                keg.namaKegiatan.toLowerCase().includes(q) ||
+                sb.namaSubBidang.toLowerCase().includes(q) ||
+                bid.namaBidang.toLowerCase().includes(q) ||
+                keg.sumberDanaText.toLowerCase().includes(q) ||
+                keg.jenisList.some((j) => j.jenisName.toLowerCase().includes(q) || j.sumberDanaText.toLowerCase().includes(q));
+              return kegMatch;
+            });
+            return { ...sb, kegiatanList };
+          })
+          .filter((sb) => sb.kegiatanList.length > 0);
+        return { ...bid, subBidangs };
+      })
+      .filter((bid) => bid.subBidangs.length > 0);
+  }, [belanjaList, searchQuery, showAllTemplateBelanja]);
+
+  const getPdfSumberCellClass = (jenisCode: string, sumberText: string) => {
+    if (!sumberText) return "";
+    if (jenisCode === "5.1") return "bg-[#38bdf8] text-black";
+    if (jenisCode === "5.4") return "bg-[#fef08a] text-black";
+    const tokens = sumberText.split(",").map((s) => s.trim()).filter(Boolean);
+    if (tokens.length >= 3) return "bg-[#f8d7da] text-black";
+    if (tokens.includes("PBK") && tokens.includes("DD")) return "bg-[#a7f3d0] text-black";
+    if (tokens.includes("PBH") && !tokens.includes("ADD")) return "bg-[#fbcfe8] text-black";
+    if (tokens.includes("DD") && !tokens.includes("ADD") && !tokens.includes("PBH")) return "bg-[#bbf7d0] text-black";
+    return "bg-[#ffc000] text-black";
+  };
+
   const renderOfficialSiskeudesDocumentTable = () => {
     // Dynamic Pendapatan Subtotals
     const padItems = pendapatanList.filter(p => p.kode.startsWith("4.1."));
@@ -866,24 +913,38 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
     return (
       <table className="w-full border-collapse border border-black text-[7.5pt] leading-snug table-fixed font-serif">
         <colgroup>
-          <col style={{ width: "7%" }} />
-          <col style={{ width: "13%" }} />
-          <col style={{ width: "53%" }} />
+          <col style={{ width: "3%" }} />
+          <col style={{ width: "3%" }} />
+          <col style={{ width: "4.5%" }} />
+          <col style={{ width: "2.75%" }} />
+          <col style={{ width: "2.75%" }} />
+          <col style={{ width: "56%" }} />
           <col style={{ width: "16%" }} />
-          <col style={{ width: "11%" }} />
+          <col style={{ width: "12%" }} />
         </colgroup>
         <thead className="table-header-group">
           <tr className="bg-[#95d35a] text-center font-bold border-b border-black text-black">
-            <th className="border border-black p-1 text-center align-middle font-bold" colSpan={2}>
+            <th className="border border-black p-1 text-center align-middle font-bold" colSpan={5}>
               KODE REKENING
             </th>
-            <th className="border border-black p-1 text-center align-middle font-bold">URAIAN</th>
-            <th className="border border-black p-1 text-center align-middle font-bold">ANGGARAN<br/>( Rp )</th>
-            <th className="border border-black p-1 text-center align-middle font-bold">SUMBER DANA</th>
+            <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>URAIAN</th>
+            <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>ANGGARAN<br/>( Rp )</th>
+            <th className="border border-black p-1 text-center align-middle font-bold" rowSpan={3}>SUMBER DANA</th>
+          </tr>
+          <tr className="bg-[#95d35a] text-center font-bold text-[7pt] border-b border-black text-black">
+            <th className="border border-black p-0.5 text-center font-bold" colSpan={3}>1</th>
+            <th className="border border-black p-0.5 text-center font-bold" colSpan={2}>2</th>
+          </tr>
+          <tr className="bg-[#95d35a] text-center font-bold text-[7pt] border-b border-black text-black">
+            <th className="border border-black p-0.5 text-center font-bold">a</th>
+            <th className="border border-black p-0.5 text-center font-bold">b</th>
+            <th className="border border-black p-0.5 text-center font-bold">c</th>
+            <th className="border border-black p-0.5 text-center font-bold">a</th>
+            <th className="border border-black p-0.5 text-center font-bold">b</th>
           </tr>
           <tr className="bg-white text-center font-bold text-[7pt] border-b border-black text-black">
-            <td className="border border-black p-0.5 text-center font-bold">1</td>
-            <td className="border border-black p-0.5 text-center font-bold">2</td>
+            <td className="border border-black p-0.5 text-center font-bold" colSpan={3}>1</td>
+            <td className="border border-black p-0.5 text-center font-bold" colSpan={2}>2</td>
             <td className="border border-black p-0.5 text-center font-bold">3</td>
             <td className="border border-black p-0.5 text-center font-bold">4</td>
             <td className="border border-black p-0.5 text-center font-bold">5</td>
@@ -893,237 +954,187 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
           {/* --- 4. PENDAPATAN --- */}
           <tr className="font-bold border-b border-black bg-[#95d35a] text-black">
             <td className="border border-black p-1"></td>
-            <td className="border border-black p-1 font-mono font-bold">4</td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono font-bold">4</td>
+            <td className="border border-black p-1"></td>
             <td className="border border-black p-1 uppercase font-bold">PENDAPATAN</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(totalAnggaranPendapatan)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
           {/* Group 4.1. PAD */}
-          {padItems.length > 0 && (
-            <>
-              <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
-                <td className="border border-black p-1"></td>
-                <td className="border border-black p-1 font-mono">4.1</td>
-                <td className="border border-black p-1">Pendapatan Asli Desa</td>
-                <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(padAnggaran)}</td>
-                <td className="border border-black p-1"></td>
-              </tr>
-              {padItems.map(p => (
-                <tr key={p.id} className="border-b border-slate-300">
-                  <td className="border border-black p-1"></td>
-                  <td className="border border-black p-1 font-mono">{p.kode}</td>
-                  <td className="border border-black p-1">{p.nama}</td>
-                  <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7.5pt]">{p.sumberDana}</td>
-                </tr>
-              ))}
-            </>
-          )}
+          <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono">4</td>
+            <td className="border border-black p-1 text-center font-mono">1</td>
+            <td className="border border-black p-1">Pendapatan Asli Desa</td>
+            <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(padAnggaran)}</td>
+            <td className="border border-black p-1"></td>
+          </tr>
+          {padItems.map((p, idx) => (
+            <tr key={p.id} className="border-b border-slate-300">
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1 pl-3">{idx + 1}. {p.nama}</td>
+              <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
+              <td className="border border-black p-1 text-center font-bold text-[7pt]">{p.sumberDana}</td>
+            </tr>
+          ))}
 
           {/* Group 4.2. Transfer */}
-          {transferItems.length > 0 && (
-            <>
-              <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
-                <td className="border border-black p-1"></td>
-                <td className="border border-black p-1 font-mono">4.2</td>
-                <td className="border border-black p-1">Transfer</td>
-                <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(transferAnggaran)}</td>
-                <td className="border border-black p-1"></td>
-              </tr>
-              {transferItems.map((p, idx) => (
-                <tr key={p.id} className="border-b border-slate-300">
-                  <td className="border border-black p-1"></td>
-                  <td className="border border-black p-1 font-mono text-center"></td>
-                  <td className="border border-black p-1">{idx + 1}. {p.nama}</td>
-                  <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7.5pt]">{p.sumberDana}</td>
-                </tr>
-              ))}
-            </>
-          )}
+          <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono">4</td>
+            <td className="border border-black p-1 text-center font-mono">2</td>
+            <td className="border border-black p-1">Transfer</td>
+            <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(transferAnggaran)}</td>
+            <td className="border border-black p-1"></td>
+          </tr>
+          {transferItems.map((p, idx) => (
+            <tr key={p.id} className="border-b border-slate-300">
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1 pl-3">{idx + 1}. {p.nama}</td>
+              <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
+              <td className="border border-black p-1 text-center font-bold text-[7pt]">{p.sumberDana}</td>
+            </tr>
+          ))}
 
           {/* Group 4.3. Lain-lain */}
-          {lainItems.length > 0 && (
-            <>
-              <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
-                <td className="border border-black p-1"></td>
-                <td className="border border-black p-1 font-mono">4.3</td>
-                <td className="border border-black p-1">Pendapatan Lain-lain</td>
-                <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(lainAnggaran)}</td>
-                <td className="border border-black p-1"></td>
-              </tr>
-              {lainItems.map(p => (
-                <tr key={p.id} className="border-b border-slate-300">
-                  <td className="border border-black p-1"></td>
-                  <td className="border border-black p-1 font-mono">{p.kode}</td>
-                  <td className="border border-black p-1">{p.nama}</td>
-                  <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7.5pt]">{p.sumberDana}</td>
-                </tr>
-              ))}
-            </>
-          )}
+          <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono">4</td>
+            <td className="border border-black p-1 text-center font-mono">3</td>
+            <td className="border border-black p-1">Pendapatan Lain-lain</td>
+            <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(lainAnggaran)}</td>
+            <td className="border border-black p-1"></td>
+          </tr>
+          {lainItems.map((p, idx) => (
+            <tr key={p.id} className="border-b border-slate-300">
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1"></td>
+              <td className="border border-black p-1 pl-3">{idx + 1}. {p.nama}</td>
+              <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(p.paguAnggaran)}</td>
+              <td className="border border-black p-1 text-center font-bold text-[7pt]">{p.sumberDana}</td>
+            </tr>
+          ))}
 
           <tr className="font-extrabold border-t-2 border-b-2 border-black bg-[#95d35a] text-black">
-            <td className="border border-black p-1 text-center" colSpan={3}>JUMLAH PENDAPATAN</td>
+            <td className="border border-black p-1 text-center" colSpan={6}>JUMLAH PENDAPATAN</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(totalAnggaranPendapatan)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
-          {/* --- 5. BELANJA --- */}
+          {/* --- 5. BELANJA (FORMAT PERDES KONSOLIDASI PERMENDAGRI 20/2018: STOP LEVEL JENIS BELANJA) --- */}
           <tr className="font-bold border-b border-black bg-[#95d35a] text-black">
             <td className="border border-black p-1"></td>
-            <td className="border border-black p-1 font-mono font-bold">5</td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono font-bold">5</td>
+            <td className="border border-black p-1"></td>
             <td className="border border-black p-1 uppercase font-bold">BELANJA</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(totalAnggaranBelanja)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
-          {/* DYNAMIC 6-LEVEL TREE SISKEUDES FOR BELANJA */}
-          {(["1", "2", "3", "4", "5"] as const).map(bCode => {
-            const bItems = belanjaList.filter(b => b.bidangCode === bCode);
-            if (bItems.length === 0) return null;
+          {permendagriPreviewTree.map(bid => (
+            <React.Fragment key={`bid-${bid.bidangCode}`}>
+              {/* Level 1: BIDANG */}
+              <tr className="font-bold border-b border-black bg-[#eeb32a] text-black">
+                <td className="border border-black p-1 font-mono font-black text-center">{bid.bidangCode}</td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1 font-bold">{bid.namaBidang}</td>
+                <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(bid.anggaran)}</td>
+                <td className="border border-black p-1"></td>
+              </tr>
 
-            const bName = bItems[0].bidangName;
-            const bAnggaran = bItems.reduce((a, b) => a + b.anggaran, 0);
+              {bid.subBidangs.map(sb => (
+                <React.Fragment key={`sb-${sb.subBidangCode}`}>
+                  {/* Level 2: SUB-BIDANG */}
+                  <tr className="font-bold border-b border-slate-500 bg-[#f2a996] text-black">
+                    <td className="border border-black p-1 font-mono text-center">{sb.partA}</td>
+                    <td className="border border-black p-1 font-mono text-center">{sb.partB}</td>
+                    <td className="border border-black p-1"></td>
+                    <td className="border border-black p-1"></td>
+                    <td className="border border-black p-1"></td>
+                    <td className="border border-black p-1 font-bold">{sb.namaSubBidang}</td>
+                    <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(sb.anggaran)}</td>
+                    <td className="border border-black p-1"></td>
+                  </tr>
 
-            const subBidangCodes = Array.from(new Set(bItems.map(i => i.subBidangCode))).sort((a, b) =>
-              a.localeCompare(b, undefined, { numeric: true })
-            );
-
-            return (
-              <React.Fragment key={`bid-${bCode}`}>
-                {/* Level 1: BIDANG */}
-                <tr className="font-bold border-b border-black bg-[#eeb32a] text-black">
-                  <td className="border border-black p-1 font-mono font-black text-center">{bCode}</td>
-                  <td className="border border-black p-1"></td>
-                  <td className="border border-black p-1 uppercase">{bName}</td>
-                  <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(bAnggaran)}</td>
-                  <td className="border border-black p-1"></td>
-                </tr>
-
-                {subBidangCodes.map(sbCode => {
-                  const sbItems = bItems.filter(i => i.subBidangCode === sbCode);
-                  const sbName = sbItems[0].subBidangName;
-                  const sbAnggaran = sbItems.reduce((a, b) => a + b.anggaran, 0);
-
-                  const kegiatanCodes = Array.from(new Set(sbItems.map(i => i.kodeRekeningKegiatan))).sort((a, b) =>
-                    a.localeCompare(b, undefined, { numeric: true })
-                  );
-
-                  return (
-                    <React.Fragment key={`sb-${sbCode}`}>
-                      {/* Level 2: SUB-BIDANG */}
-                      <tr className="font-bold border-b border-slate-400 bg-[#f2a996] text-black">
-                        <td className="border border-black p-1 font-mono">{sbCode.split(".")[0]}</td>
-                        <td className="border border-black p-1 font-mono">{sbCode.split(".")[1]}</td>
-                        <td className="border border-black p-1">{sbName}</td>
-                        <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(sbAnggaran)}</td>
+                  {sb.kegiatanList.map(keg => (
+                    <React.Fragment key={`keg-${keg.kodeKegiatan}`}>
+                      {/* Level 3: KEGIATAN */}
+                      <tr className="font-semibold italic border-b border-slate-400 bg-white text-black">
+                        <td className="border border-black p-1 font-mono text-center not-italic">{keg.partA}</td>
+                        <td className="border border-black p-1 font-mono text-center not-italic">{keg.partB}</td>
+                        <td className="border border-black p-1 font-mono text-center not-italic">{keg.partC}</td>
+                        <td className="border border-black p-1"></td>
+                        <td className="border border-black p-1"></td>
+                        <td className="border border-black p-1 italic">{keg.namaKegiatan}</td>
+                        <td className="border border-black p-1 text-right font-mono">{formatAnggaranVal(keg.anggaran)}</td>
                         <td className="border border-black p-1"></td>
                       </tr>
 
-                      {kegiatanCodes.map(kegCode => {
-                        const kegItems = sbItems.filter(i => i.kodeRekeningKegiatan === kegCode);
-                        const kegName = kegItems[0].uraianSubKegiatan;
-                        const kegAnggaran = kegItems.reduce((a, b) => a + b.anggaran, 0);
-
-                        const uniqueSumberDana = Array.from(
-                          new Set(
-                            kegItems
-                              .flatMap(i => i.sumberDana.split(","))
-                              .map(s => s.trim())
-                              .filter(Boolean)
-                          )
-                        ).join(", ");
-
-                        const jenisCodes = Array.from(new Set(kegItems.map(i => i.jenisBelanjaKode))).sort((a, b) =>
-                          a.localeCompare(b, undefined, { numeric: true })
-                        );
-
-                        return (
-                          <React.Fragment key={`keg-${kegCode}`}>
-                            {/* Level 3: KEGIATAN */}
-                            <tr className="font-semibold italic border-b border-slate-300">
-                              <td className="border border-black p-1 font-mono">{kegCode.split(".")[0]}</td>
-                              <td className="border border-black p-1 font-mono">{kegCode.split(".")[1]}</td>
-                              <td className="border border-black p-1 italic">{kegName}</td>
-                              <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(kegAnggaran)}</td>
-                              <td className="border border-black p-1 text-center font-bold text-[7.5pt]">{uniqueSumberDana}</td>
-                            </tr>
-
-                            {jenisCodes.map(jbCode => {
-                              const jbItems = kegItems.filter(i => i.jenisBelanjaKode === jbCode);
-                              const jbName = jbItems[0].jenisBelanjaName;
-                              const jbAnggaran = jbItems.reduce((a, b) => a + b.anggaran, 0);
-
-                              const obyekCodes = Array.from(new Set(jbItems.map(i => getObyekCode(i.kodeRekeningRincian)))).sort((a, b) =>
-                                a.localeCompare(b, undefined, { numeric: true })
-                              );
-
-                              return (
-                                <React.Fragment key={`jb-${kegCode}-${jbCode}`}>
-                                  {/* Level 4: JENIS BELANJA */}
-                                  <tr className="font-bold border-b border-slate-300 text-rose-900">
-                                    <td className="border border-black p-1 font-mono">{kegCode.split(".")[0]}</td>
-                                    <td className="border border-black p-1 font-mono">{kegCode.split(".")[1]}</td>
-                                    <td className="border border-black p-1 text-rose-900 font-bold">{jbName}</td>
-                                    <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(jbAnggaran)}</td>
-                                    <td className="border border-black p-1"></td>
-                                  </tr>
-
-                                  {/* Level 5: OBYEK BELANJA KONSOLIDASI (Gabungan seluruh sumber dana, bukan APBDes Penjabaran) */}
-                                  {obyekCodes.map(obCode => {
-                                    const obItems = jbItems.filter(i => getObyekCode(i.kodeRekeningRincian) === obCode);
-                                    const obName = obyekNameMap[obCode] || obItems[0]?.uraian || jbName;
-                                    const obAnggaran = obItems.reduce((a, b) => a + b.anggaran, 0);
-                                    const obSources = Array.from(
-                                      new Set(
-                                        obItems
-                                          .flatMap(i => i.sumberDana.split(","))
-                                          .map(s => s.trim())
-                                          .filter(Boolean)
-                                      )
-                                    ).join(", ");
-
-                                    return (
-                                      <tr key={`ob-${kegCode}-${obCode}`} className="font-semibold border-b border-slate-200">
-                                        <td className="border border-black p-1 font-mono text-[7.5pt]">{kegCode}</td>
-                                        <td className="border border-black p-1 font-mono">{obCode}</td>
-                                        <td className="border border-black p-1">{obName}</td>
-                                        <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(obAnggaran)}</td>
-                                        <td className="border border-black p-1 text-center font-bold text-[7pt]">{obSources}</td>
-                                      </tr>
-                                    );
-                                  })}
-                                </React.Fragment>
-                              );
-                            })}
-                          </React.Fragment>
-                        );
-                      })}
+                      {/* Level 4: JENIS BELANJA (Merah - gabungan seluruh sumber dana RKKD, tanpa penjabaran rincian) */}
+                      {keg.jenisList.map(jb => (
+                        <tr key={`jb-${keg.kodeKegiatan}-${jb.jenisCode}`} className="border-b border-slate-400 text-[#b91c1c]">
+                          <td className="border border-black p-1 font-mono text-center text-black">{keg.partA}</td>
+                          <td className="border border-black p-1 font-mono text-center text-black">{keg.partB}</td>
+                          <td className="border border-black p-1 font-mono text-center text-black">{keg.partC}</td>
+                          <td className="border border-black p-1 font-mono text-center">{jb.ak1}</td>
+                          <td className="border border-black p-1 font-mono text-center">{jb.ak2}</td>
+                          <td className="border border-black p-1 font-medium">{jb.jenisName}</td>
+                          <td className="border border-black p-1 text-right font-mono">{formatAnggaranVal(jb.anggaran)}</td>
+                          <td className={`border border-black p-1 text-center font-bold text-[7pt] ${getPdfSumberCellClass(jb.jenisCode, jb.sumberDanaText)}`}>
+                            {jb.sumberDanaText || ""}
+                          </td>
+                        </tr>
+                      ))}
                     </React.Fragment>
-                  );
-                })}
-              </React.Fragment>
-            );
-          })}
+                  ))}
+                </React.Fragment>
+              ))}
+            </React.Fragment>
+          ))}
 
           <tr className="font-extrabold border-t-2 border-b-2 border-black bg-[#95d35a] text-black">
-            <td className="border border-black p-1 text-center" colSpan={3}>JUMLAH BELANJA</td>
+            <td className="border border-black p-1 text-center" colSpan={6}>JUMLAH BELANJA</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(totalAnggaranBelanja)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
           <tr className="font-extrabold border-b-2 border-black bg-[#eeb32a] text-black">
-            <td className="border border-black p-1 text-center" colSpan={3}>SURPLUS / (DEFISIT)</td>
+            <td className="border border-black p-1 text-center" colSpan={6}>SURPLUS / (DEFISIT)</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(surplusDefisitAnggaran)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
           {/* --- 6. PEMBIAYAAN --- */}
           <tr className="font-bold border-b border-black bg-[#95d35a] text-black">
-            <td className="border border-black p-1 font-mono font-bold">6</td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1"></td>
+            <td className="border border-black p-1 text-center font-mono font-bold">6</td>
             <td className="border border-black p-1"></td>
             <td className="border border-black p-1 uppercase font-bold">PEMBIAYAAN</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pembiayaanNettoPrint)}</td>
@@ -1134,7 +1145,10 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             <>
               <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
                 <td className="border border-black p-1"></td>
-                <td className="border border-black p-1 font-mono">6.1</td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1 text-center font-mono">6</td>
+                <td className="border border-black p-1 text-center font-mono">1</td>
                 <td className="border border-black p-1">Penerimaan Pembiayaan</td>
                 <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pembiayaanPenerimaanAnggaran)}</td>
                 <td className="border border-black p-1"></td>
@@ -1142,11 +1156,14 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
               {pembiayaanPenerimaan.map(pem => (
                 <tr key={pem.id} className="border-b border-slate-300">
-                  <td className="border border-black p-1 font-mono text-[7.5pt]">6.1.1</td>
-                  <td className="border border-black p-1 font-mono">{pem.kode}</td>
-                  <td className="border border-black p-1">{pem.nama}</td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1 text-center font-mono">6</td>
+                  <td className="border border-black p-1 text-center font-mono">1</td>
+                  <td className="border border-black p-1 pl-3">{pem.nama}</td>
                   <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pem.anggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7.5pt]">SILPA</td>
+                  <td className="border border-black p-1 text-center font-bold text-[7pt]">SILPA</td>
                 </tr>
               ))}
             </>
@@ -1156,7 +1173,10 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
             <>
               <tr className="font-bold border-b border-slate-400 bg-[#eeb32a] text-black">
                 <td className="border border-black p-1"></td>
-                <td className="border border-black p-1 font-mono">6.2</td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1"></td>
+                <td className="border border-black p-1 text-center font-mono">6</td>
+                <td className="border border-black p-1 text-center font-mono">2</td>
                 <td className="border border-black p-1">Pengeluaran Pembiayaan</td>
                 <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pembiayaanPengeluaranAnggaran)}</td>
                 <td className="border border-black p-1"></td>
@@ -1164,24 +1184,27 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
 
               {pembiayaanPengeluaran.map(pem => (
                 <tr key={pem.id} className="border-b border-slate-300">
-                  <td className="border border-black p-1 font-mono text-[7.5pt]">6.2.2</td>
-                  <td className="border border-black p-1 font-mono">{pem.kode}</td>
-                  <td className="border border-black p-1">{pem.nama}</td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1"></td>
+                  <td className="border border-black p-1 text-center font-mono">6</td>
+                  <td className="border border-black p-1 text-center font-mono">2</td>
+                  <td className="border border-black p-1 pl-3">{pem.nama}</td>
                   <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pem.anggaran)}</td>
-                  <td className="border border-black p-1 text-center font-bold text-[7.5pt]">DDS</td>
+                  <td className="border border-black p-1 text-center font-bold text-[7pt]">DDS</td>
                 </tr>
               ))}
             </>
           )}
 
           <tr className="font-extrabold border-t-2 border-b-2 border-black bg-[#95d35a] text-black">
-            <td className="border border-black p-1 text-center" colSpan={3}>JUMLAH PEMBIAYAAN NETTO</td>
+            <td className="border border-black p-1 text-center" colSpan={6}>JUMLAH PEMBIAYAAN NETTO</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(pembiayaanNettoPrint)}</td>
             <td className="border border-black p-1"></td>
           </tr>
 
           <tr className="font-extrabold border-b-2 border-black bg-[#eeb32a] text-black">
-            <td className="border border-black p-1 text-center" colSpan={3}>SILPA/SiLPA TAHUN BERJALAN</td>
+            <td className="border border-black p-1 text-center" colSpan={6}>SISA LEBIH / (KURANG) PEMBIAYAAN ANGGARAN</td>
             <td className="border border-black p-1 text-right font-mono font-bold">{formatAnggaranVal(silpaTahunBerjalan)}</td>
             <td className="border border-black p-1"></td>
           </tr>
@@ -1542,66 +1565,96 @@ export function ApbdesTotalTab({ rkkdActivities, onNavigateToRkkd }: ApbdesTotal
                   </>
                 )}
 
-                {/* Render Belanja Rows (APBDes Konsolidasi: Bidang -> Kegiatan -> Obyek Gabungan Lintas Sumber) */}
+                {/* Render Belanja Rows (APBDes Konsolidasi Permendagri 20/2018: Bidang -> Sub-Bidang -> Kegiatan -> Jenis Belanja) */}
                 {(activeFilterCategory === "ALL" || activeFilterCategory === "BELANJA") && (
                   <>
                     <tr className="bg-rose-50/70 font-bold text-rose-900 border-t-2 border-rose-200">
                       <td className="py-2.5 px-4 font-mono font-black">5.</td>
-                      <td className="py-2.5 px-4">BELANJA DESA (KONSOLIDASI GABUNGAN SEMUA SUMBER RKKD)</td>
+                      <td className="py-2.5 px-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>BELANJA DESA (KONSOLIDASI PERDES PERMENDAGRI)</span>
+                          <button
+                            type="button"
+                            onClick={() => setShowAllTemplateBelanja((v) => !v)}
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition-colors cursor-pointer ${
+                              showAllTemplateBelanja
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
+                            }`}
+                          >
+                            {showAllTemplateBelanja ? "Hanya Kegiatan Terisi" : "Tampilkan Semua Template Bidang"}
+                          </button>
+                        </div>
+                      </td>
                       <td className="py-2.5 px-4 text-right font-black">Rp {totalAnggaranBelanja.toLocaleString("id-ID")}</td>
-                      <td className="py-2.5 px-4">---</td>
+                      <td className="py-2.5 px-4 text-[10px] text-rose-700">Stop Level Jenis</td>
                       <td className="py-2.5 px-4 text-center">---</td>
                     </tr>
 
-                    {consolidatedBelanjaByBidang.map((bidGroup) => (
+                    {permendagriTableTree.map((bidGroup) => (
                       <React.Fragment key={`tbl-bid-${bidGroup.bidangCode}`}>
-                        <tr className="bg-amber-50/80 font-extrabold text-amber-950 border-t border-amber-200/80">
-                          <td className="py-2 px-4 font-mono font-black">0{bidGroup.bidangCode}.</td>
-                          <td className="py-2 px-4 uppercase tracking-tight text-xs">{bidGroup.bidangName}</td>
-                          <td className="py-2 px-4 text-right font-mono font-black text-amber-950">Rp {bidGroup.bidangTotal.toLocaleString("id-ID")}</td>
-                          <td className="py-2 px-4 text-[10px] font-bold text-amber-700">{bidGroup.kegiatanList.length} Kegiatan</td>
+                        <tr className="bg-amber-100/80 font-extrabold text-amber-950 border-t border-amber-300/80">
+                          <td className="py-2 px-4 font-mono font-black">{bidGroup.bidangCode}</td>
+                          <td className="py-2 px-4 uppercase tracking-tight text-xs">{bidGroup.namaBidang}</td>
+                          <td className="py-2 px-4 text-right font-mono font-black text-amber-950">Rp {bidGroup.anggaran.toLocaleString("id-ID")}</td>
+                          <td className="py-2 px-4 text-[10px] font-bold text-amber-800">{bidGroup.subBidangs.length} Sub-Bidang</td>
                           <td className="py-2 px-4 text-center">---</td>
                         </tr>
 
-                        {bidGroup.kegiatanList.map((keg) => (
-                          <React.Fragment key={`tbl-keg-${keg.kodeKegiatan}`}>
-                            <tr className="bg-slate-50/90 font-bold text-slate-800 border-t border-slate-200/70">
-                              <td className="py-2 px-4 font-mono text-[11px] text-slate-600">{keg.kodeKegiatan}</td>
-                              <td className="py-2 px-4">
-                                <p className="text-xs font-extrabold text-slate-900">{keg.uraianSubKegiatan}</p>
-                                <p className="text-[10px] font-medium text-slate-500">{keg.subBidangName}</p>
-                              </td>
-                              <td className="py-2 px-4 text-right font-mono font-extrabold text-slate-900">Rp {keg.kegTotal.toLocaleString("id-ID")}</td>
-                              <td className="py-2 px-4">{renderSumberDanaBadge(keg.kegSources)}</td>
-                              <td className="py-2 px-4 text-center text-[10px] text-slate-400">Otomatis</td>
+                        {bidGroup.subBidangs.map((sb) => (
+                          <React.Fragment key={`tbl-sb-${sb.subBidangCode}`}>
+                            <tr className="bg-rose-100/70 font-bold text-slate-900 border-t border-rose-200/80">
+                              <td className="py-1.5 px-4 pl-5 font-mono text-[11px]">{sb.subBidangCode}</td>
+                              <td className="py-1.5 px-4 text-xs">{sb.namaSubBidang}</td>
+                              <td className="py-1.5 px-4 text-right font-mono font-extrabold">Rp {sb.anggaran.toLocaleString("id-ID")}</td>
+                              <td className="py-1.5 px-4 text-[10px] text-slate-600">{sb.kegiatanList.length} Kegiatan</td>
+                              <td className="py-1.5 px-4 text-center">---</td>
                             </tr>
 
-                            {keg.obyekList.map((ob) => (
-                              <tr key={`tbl-ob-${keg.kodeKegiatan}-${ob.obCode}`} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-2 px-4 pl-7 font-mono">
-                                  <span className="font-extrabold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
-                                    {ob.obCode}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-4 pl-6">
-                                  <p className="font-semibold text-slate-800 text-xs">{ob.obName}</p>
-                                </td>
-                                <td className="py-2 px-4 text-right font-bold text-slate-900 font-mono">Rp {ob.anggaran.toLocaleString("id-ID")}</td>
-                                <td className="py-2 px-4">{renderSumberDanaBadge(ob.sumberDana)}</td>
-                                <td className="py-2 px-4 text-center">
-                                  {ob.customItems.length > 0 ? (
-                                    <button
-                                      onClick={() => handleDeleteBelanjaItem(ob.customItems[0].id)}
-                                      className="text-rose-400 hover:text-rose-600 p-1 cursor-pointer"
-                                      title="Hapus Item Tambahan Manual"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  ) : (
-                                    <span className="text-[10px] text-emerald-700 font-bold">RKKD</span>
-                                  )}
-                                </td>
-                              </tr>
+                            {sb.kegiatanList.map((keg) => (
+                              <React.Fragment key={`tbl-keg-${keg.kodeKegiatan}`}>
+                                <tr className="bg-slate-50/90 font-semibold italic text-slate-800 border-t border-slate-200/70">
+                                  <td className="py-2 px-4 pl-6 font-mono text-[11px] text-slate-600 not-italic">{keg.kodeKegiatan}</td>
+                                  <td className="py-2 px-4 text-xs text-slate-900">{keg.namaKegiatan}</td>
+                                  <td className="py-2 px-4 text-right font-mono font-bold text-slate-900 not-italic">
+                                    {keg.anggaran > 0 ? `Rp ${keg.anggaran.toLocaleString("id-ID")}` : "-"}
+                                  </td>
+                                  <td className="py-2 px-4 not-italic"></td>
+                                  <td className="py-2 px-4 text-center text-[10px] text-slate-400 not-italic">Kegiatan</td>
+                                </tr>
+
+                                {keg.jenisList.map((jb) => (
+                                  <tr key={`tbl-jb-${keg.kodeKegiatan}-${jb.jenisCode}`} className="hover:bg-slate-50 transition-colors border-t border-slate-100">
+                                    <td className="py-1.5 px-4 pl-8 font-mono">
+                                      <span className="font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-[11px]">
+                                        {jb.jenisCode}
+                                      </span>
+                                    </td>
+                                    <td className="py-1.5 px-4 pl-6">
+                                      <p className="font-semibold text-rose-700 text-xs">{jb.jenisName}</p>
+                                    </td>
+                                    <td className="py-1.5 px-4 text-right font-bold text-rose-700 font-mono">
+                                      {jb.anggaran > 0 ? `Rp ${jb.anggaran.toLocaleString("id-ID")}` : "-"}
+                                    </td>
+                                    <td className="py-1.5 px-4">{renderSumberDanaBadge(jb.sumberDanaText)}</td>
+                                    <td className="py-1.5 px-4 text-center">
+                                      {jb.customItemIds.length > 0 ? (
+                                        <button
+                                          onClick={() => handleDeleteBelanjaItem(jb.customItemIds[0])}
+                                          className="text-rose-400 hover:text-rose-600 p-1 cursor-pointer"
+                                          title="Hapus Item Tambahan Manual"
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      ) : jb.anggaran > 0 ? (
+                                        <span className="text-[10px] text-emerald-700 font-bold">RKKD</span>
+                                      ) : (
+                                        <span className="text-[10px] text-slate-300">-</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </React.Fragment>
                             ))}
                           </React.Fragment>
                         ))}

@@ -19,6 +19,7 @@ import {
   getRkkdBelanjaStore,
   getRkkdPagus,
   classifyRkkdToSiskeudes,
+  consolidateRkkdItemsPerSumberForRkp,
   formatKegiatanTitleCase,
   type RkkdSyncedBelanjaItem,
   type PolaPelaksanaan,
@@ -86,13 +87,14 @@ export function RkpDesaTab() {
 
   const loadFromStore = useCallback(() => {
     const store = getRkkdBelanjaStore();
-    const combined: RkkdSyncedBelanjaItem[] = [
+    const rawCombined: RkkdSyncedBelanjaItem[] = [
       ...store.ADD,
       ...store.DDS,
       ...store.PBH,
       ...store.PBK,
       ...store.PBP,
-    ].map((it) => {
+    ];
+    const consolidated = consolidateRkkdItemsPerSumberForRkp(rawCombined).map((it) => {
       const cls = classifyRkkdToSiskeudes(it.kegiatan, it.sumberDana);
       return {
         ...it,
@@ -101,7 +103,7 @@ export function RkpDesaTab() {
         subBidangName: it.subBidangName || cls.subBidangName,
       };
     });
-    setRkkdItems(combined);
+    setRkkdItems(consolidated);
   }, []);
 
   const skipPersistRef = useRef(true);
