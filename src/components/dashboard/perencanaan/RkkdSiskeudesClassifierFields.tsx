@@ -267,12 +267,15 @@ export function RkkdSiskeudesClassifierFields({
           <span>Klasifikasi Otomatis SiskeuDes (Bidang → Sub Bidang → Rekening APBDes)</span>
           {aiLoading && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/80 text-blue-700 text-[9px] font-bold">
-              <Loader2 size={10} className="animate-spin" /> AI Gemini...
+              <Loader2 size={10} className="animate-spin" /> AI...
             </span>
           )}
           {!aiLoading && aiSource === "gemini" && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black">
-              <Sparkles size={9} /> Gemini AI
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black"
+              title="Terklasifikasi otomatis oleh AI"
+            >
+              <Sparkles size={9} /> AI
             </span>
           )}
         </div>
@@ -285,10 +288,10 @@ export function RkkdSiskeudesClassifierFields({
               ? "bg-emerald-600 text-white shadow-xs hover:bg-emerald-700"
               : "bg-white/90 text-slate-700 border border-slate-300 hover:bg-white"
           }`}
-          title="Perbaiki typo otomatis & klasifikasikan menggunakan AI Gemini Master Admin"
+          title="Perbaiki typo & klasifikasikan secara otomatis"
         >
           {aiLoading ? <Loader2 size={11} className="animate-spin" /> : <Wand2 size={11} />}
-          <span>{autoLocked ? "Auto + AI Gemini" : "Deteksi AI & Typo"}</span>
+          <span>{autoLocked ? "Auto + AI" : "Deteksi Otomatis"}</span>
         </button>
       </div>
 
