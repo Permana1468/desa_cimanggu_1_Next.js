@@ -1,20 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { 
-  AreaChart, 
-  Area, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer, 
-  Legend,
-  Cell
-} from "recharts";
-import { 
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import {
   Activity, 
   TrendingUp, 
   Users, 
@@ -47,6 +34,7 @@ import {
   type InterUserNode,
   type InterUserActivityLog
 } from "@/actions/perencanaanRealtime";
+import { getRkkdPagus, getRkkdBelanjaStore, type RkkdSourceKey } from "@/lib/rkkdStore";
 import { CloudSyncIndicator, usePerencanaanSyncStatus } from "./CloudSyncIndicator";
 
 interface KaurPerencanaanRealtimeHubProps {
@@ -69,11 +57,32 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
   const { synced: isCloudSynced } = usePerencanaanSyncStatus();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeView, setActiveView] = useState<"ALL" | "CHARTS" | "TRACKING" | "PROJECTS">("ALL");
+  const [activeView, setActiveView] = useState<"ALL" | "TRACKING" | "PROJECTS">("ALL");
+  const [liveRkkdStats, setLiveRkkdStats] = useState<{ totalPagu: number; serapanPercent: number }>({
+    totalPagu: 0,
+    serapanPercent: 0,
+  });
   const [selectedProject, setSelectedProject] = useState<PhysicalProjectProgress | null>(null);
   const selectedProjectRef = useRef<PhysicalProjectProgress | null>(null);
   selectedProjectRef.current = selectedProject;
   const [lastSyncTime, setLastSyncTime] = useState<string>("Baru Saja");
+
+  const syncLiveRkkdStats = useCallback(() => {
+    try {
+      const pagus = getRkkdPagus();
+      const store = getRkkdBelanjaStore();
+      const sources: RkkdSourceKey[] = ["ADD", "DDS", "PBH", "PBK", "PBP"];
+      const totalPagu = sources.reduce((acc, k) => acc + (pagus[k] || 0), 0);
+      const totalBelanja = sources.reduce(
+        (acc, k) => acc + (store[k] || []).reduce((s, it) => s + (it.anggaran || 0), 0),
+        0
+      );
+      const pct = totalPagu > 0 ? Number(((totalBelanja / totalPagu) * 100).toFixed(1)) : 0;
+      setLiveRkkdStats({ totalPagu, serapanPercent: pct });
+    } catch {
+      // ignore client storage errors
+    }
+  }, []);
 
   // Load Real-time Data
   const loadData = useCallback(async (isManual = false) => {
@@ -97,13 +106,18 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
 
   useEffect(() => {
     loadData();
+    syncLiveRkkdStats();
 
     // Listen to real-time events and broadcast channel
     const handleRefresh = () => {
       loadData();
+      syncLiveRkkdStats();
     };
 
     window.addEventListener("refresh-notifications", handleRefresh);
+    window.addEventListener("rkkd_belanja_updated", syncLiveRkkdStats);
+    window.addEventListener("rkkd_pagu_updated", syncLiveRkkdStats);
+    window.addEventListener("perencanaan_cloud_synced", syncLiveRkkdStats);
 
     let bc: BroadcastChannel | null = null;
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
@@ -111,6 +125,7 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
         bc = new BroadcastChannel("desa_cimanggu_realtime_sync");
         bc.onmessage = () => {
           loadData();
+          syncLiveRkkdStats();
         };
       } catch (e) {}
     }
@@ -124,10 +139,13 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
 
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
+      window.removeEventListener("rkkd_belanja_updated", syncLiveRkkdStats);
+      window.removeEventListener("rkkd_pagu_updated", syncLiveRkkdStats);
+      window.removeEventListener("perencanaan_cloud_synced", syncLiveRkkdStats);
       if (bc) bc.close();
       clearInterval(interval);
     };
-  }, [loadData]);
+  }, [loadData, syncLiveRkkdStats]);
 
   if (loading && !data) {
     return (
@@ -141,8 +159,6 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
   }
 
   const summary = data?.summary;
-  const sCurveData = data?.sCurveData || [];
-  const musrenbangWilayah = data?.musrenbangWilayah || [];
   const activeProjects = data?.activeProjects || [];
   const tosBreakdown = data?.tosBreakdown || [];
   const interUserNodes = data?.interUserNodes || [];
@@ -155,61 +171,51 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
       {/* ============================================================= */}
       {/* HEADER BAR: TITLE, SYNC PULSE, & VIEW SELECTOR                */}
       {/* ============================================================= */}
-      <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-lg relative overflow-hidden border border-sky-900/50">
-        <div className="absolute right-0 top-0 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -left-10 -bottom-10 w-60 h-60 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+      <div className="bg-gradient-to-r from-sky-50 via-white to-emerald-50 text-slate-900 rounded-3xl p-6 sm:p-7 shadow-sm relative overflow-hidden border border-sky-200">
+        <div className="absolute right-0 top-0 w-80 h-80 bg-sky-200/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -left-10 -bottom-10 w-60 h-60 bg-emerald-200/25 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] font-black uppercase tracking-widest shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-mono text-[10px] font-black uppercase tracking-widest shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
                 LIVE SYNC ENGINE v2.6
               </span>
-              <span className="text-[11px] font-mono text-sky-300/80 flex items-center gap-1">
+              <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
                 <Clock size={12} /> Terakhir diperbarui: {lastSyncTime}
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white flex items-center gap-2.5">
-              <Zap className="text-amber-400 fill-amber-400" size={24} />
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+              <Zap className="text-amber-500 fill-amber-500" size={24} />
               PUSAT KONTROL & REAL-TIME ANALYTICS KAUR
             </h2>
 
-            <p className="text-slate-300 text-xs sm:text-sm font-medium leading-relaxed">
-              Monitoring multi-fitur terpadu: Kurva-S realisasi fisik proyek desa, pipa aspirasi Musrenbang RW, Take Off Sheet (TOS), dan tracking aktif integrasi lintas aparatur.
+            <p className="text-slate-600 text-xs sm:text-sm font-medium leading-relaxed">
+              Ringkasan terpadu real-time: realisasi fisik proyek desa, aspirasi Musrenbang RW, Take Off Sheet (TOS), pagu RKKD, dan integrasi lintas aparatur.
             </p>
           </div>
 
           {/* Right Action: View Filters & Refresh Button */}
           <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-            <div className="bg-slate-800/80 p-1 rounded-2xl border border-slate-700/80 flex items-center gap-1 shadow-inner">
+            <div className="bg-white/90 p-1 rounded-2xl border border-slate-200 flex items-center gap-1 shadow-xs">
               <button 
                 onClick={() => setActiveView("ALL")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeView === "ALL" 
-                    ? "bg-sky-600 text-white shadow-sm" 
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-blue-600 text-white shadow-sm" 
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Semua
               </button>
               <button 
-                onClick={() => setActiveView("CHARTS")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeView === "CHARTS" 
-                    ? "bg-sky-600 text-white shadow-sm" 
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                Grafik
-              </button>
-              <button 
                 onClick={() => setActiveView("TRACKING")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeView === "TRACKING" 
-                    ? "bg-sky-600 text-white shadow-sm" 
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-blue-600 text-white shadow-sm" 
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Tracking Integrasi
@@ -317,195 +323,12 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
             <span className="text-xs font-bold text-slate-500">Volume Terukur</span>
           </div>
           <p className="text-[11px] text-slate-500 mt-2 font-medium flex items-center justify-between">
-            <span>Pagu {formatRupiahShort(summary?.totalAlokasiRkkd || 4618746299)} ({summary?.serapanAnggaranPercent || 88.2}% Serap)</span>
+            <span>Pagu {formatRupiahShort(liveRkkdStats.totalPagu || summary?.totalAlokasiRkkd || 0)} ({liveRkkdStats.totalPagu > 0 ? liveRkkdStats.serapanPercent : (summary?.serapanAnggaranPercent || 0)}% Serap)</span>
             <ArrowUpRight size={13} className="text-slate-400 group-hover:text-indigo-600 transition-colors" />
           </p>
         </div>
 
       </div>
-
-      {/* ============================================================= */}
-      {/* SECTION A: REAL-TIME CHARTS (KURVA-S & PIPA MUSRENBANG)       */}
-      {/* ============================================================= */}
-      {(activeView === "ALL" || activeView === "CHARTS") && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* CHART 1: KURVA-S REALISASI FISIK VS TARGET RENCANA (MINGGUAN) */}
-          <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 border border-sky-200 flex items-center justify-center shrink-0">
-                    <TrendingUp size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-slate-900 tracking-tight">
-                      Kurva-S Realisasi Fisik Desa
-                    </h3>
-                    <p className="text-slate-500 text-xs font-medium">Target Rencana vs Realisasi Lapangan (Minggu 1 - 8)</p>
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => onNavigateTab("scurve")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold transition-all border border-sky-200 cursor-pointer self-start sm:self-auto"
-                >
-                  <span>Detail Kurva-S</span>
-                  <ExternalLink size={12} />
-                </button>
-              </div>
-
-              {/* Chart Container */}
-              <div className="h-[270px] w-full pt-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={sCurveData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorRencana" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0284c7" stopOpacity={0.25}/>
-                        <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0}/>
-                      </linearGradient>
-                      <linearGradient id="colorRealisasi" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.35}/>
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0.0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                    <XAxis dataKey="minggu" stroke="#64748b" fontSize={11} tickLine={false} />
-                    <YAxis stroke="#64748b" fontSize={11} tickLine={false} unit="%" domain={[0, 100]} />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#0f172a', 
-                        borderRadius: '16px', 
-                        border: '1px solid #1e293b', 
-                        color: '#fff',
-                        fontSize: '12px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.3)'
-                      }}
-                      formatter={(val: any, name: any) => [
-                        `${val}%`, 
-                        name === 'rencana' ? 'Target Rencana' : 'Realisasi Fisik'
-                      ]}
-                      labelFormatter={(l) => `Progres ${l}`}
-                    />
-                    <Legend 
-                      verticalAlign="top" 
-                      align="right" 
-                      height={30}
-                      formatter={(value) => (
-                        <span className="text-xs font-bold text-slate-700 capitalize">
-                          {value === 'rencana' ? 'Target Rencana (%)' : 'Realisasi Fisik (%)'}
-                        </span>
-                      )}
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="rencana" 
-                      stroke="#0284c7" 
-                      strokeWidth={2.5} 
-                      fillOpacity={1} 
-                      fill="url(#colorRencana)" 
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="realisasi" 
-                      stroke="#10b981" 
-                      strokeWidth={3} 
-                      fillOpacity={1} 
-                      fill="url(#colorRealisasi)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Bottom Status Bar */}
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
-              <span className="font-semibold flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                Minggu Berjalan: <span className="font-bold text-slate-900">M5 (78% Aktual vs 74% Target)</span>
-              </span>
-              <span className="text-[11px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                STATUS: SURPLUS PROGRES (+4.0%)
-              </span>
-            </div>
-          </div>
-
-          {/* CHART 2: PIPA ASPIRASI MUSRENBANG PER WILAYAH */}
-          <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
-                    <Building2 size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-slate-900 tracking-tight">
-                      Pipa Usulan Musrenbang per Wilayah
-                    </h3>
-                    <p className="text-slate-500 text-xs font-medium">Distribusi Usulan RW & Dusun (Disetujui vs Proses)</p>
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => onNavigateTab("musling-rw")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold transition-all border border-amber-200 cursor-pointer self-start sm:self-auto"
-                >
-                  <span>Papan Musrenbang</span>
-                  <ExternalLink size={12} />
-                </button>
-              </div>
-
-              {/* Chart Container */}
-              <div className="h-[270px] w-full pt-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={musrenbangWilayah} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                    <XAxis dataKey="wilayah" stroke="#64748b" fontSize={10} tickLine={false} />
-                    <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#0f172a', 
-                        borderRadius: '16px', 
-                        border: '1px solid #1e293b', 
-                        color: '#fff',
-                        fontSize: '12px' 
-                      }}
-                      formatter={(val: any, name: any) => [
-                        `${val} Usulan`,
-                        name === 'disetujui' ? 'Disetujui' : name === 'verifikasi' ? 'Dalam Verifikasi' : 'Pending'
-                      ]}
-                    />
-                    <Legend 
-                      verticalAlign="top" 
-                      align="right" 
-                      height={30}
-                      formatter={(value) => (
-                        <span className="text-xs font-bold text-slate-700 capitalize">
-                          {value === 'disetujui' ? 'Disetujui' : value === 'verifikasi' ? 'Verifikasi' : 'Pending'}
-                        </span>
-                      )}
-                    />
-                    <Bar dataKey="disetujui" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="verifikasi" stackId="a" fill="#0284c7" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="pending" stackId="a" fill="#f59e0b" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Bottom Status Bar */}
-            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
-              <span className="font-semibold text-slate-700">
-                Total Usulan Terinput: <span className="font-bold text-slate-900">{summary?.totalUsulanMusrenbang} Kegiatan</span>
-              </span>
-              <span className="text-[11px] font-mono font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full border border-sky-200">
-                TOTAL NILAI: {formatRupiahShort(summary?.totalNilaiAspirasi || 844000000)}
-              </span>
-            </div>
-          </div>
-
-        </div>
-      )}
 
       {/* ============================================================= */}
       {/* SECTION B: PUSAT TRACKING INTEGRASI MULTI-USER LINTAS APARATUR*/}
@@ -689,16 +512,16 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
           </div>
 
           {/* 3. LIVE ACTIVITY FEED (REALTIME EVENT STREAM) */}
-          <div className="bg-slate-900 text-slate-100 rounded-2xl p-5 border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-slate-50/70 text-slate-800 rounded-2xl p-5 border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div className="flex items-center gap-2">
-                <Activity size={18} className="text-emerald-400 animate-pulse" />
-                <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                <Activity size={18} className="text-emerald-600 animate-pulse" />
+                <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900">
                   Live Activity Stream Lintas Aktor (Real-time Feed)
                 </h4>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">
-                Terhubung ke WebSocket / Storage Sync
+              <span className="text-[10px] font-mono text-slate-500">
+                Terhubung ke Cloud / Storage Sync
               </span>
             </div>
 
@@ -707,28 +530,28 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
                 return (
                   <div 
                     key={act.id}
-                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    className="p-3 rounded-xl bg-white hover:bg-sky-50/40 border border-slate-200 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs"
                   >
                     <div className="flex items-start sm:items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-sky-950 text-sky-400 border border-sky-800 flex items-center justify-center shrink-0 font-black text-xs">
+                      <div className="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0 font-black text-xs">
                         {act.actorRole.charAt(0)}
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-black text-white">{act.actorName}</span>
-                          <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-slate-700 text-sky-300">
+                          <span className="text-xs font-black text-slate-900">{act.actorName}</span>
+                          <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700">
                             {act.actorRole}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 font-medium mt-0.5">
-                          <span className="font-bold text-sky-400">{act.actionTitle}:</span> {act.description}
+                        <p className="text-xs text-slate-600 font-medium mt-0.5">
+                          <span className="font-bold text-sky-700">{act.actionTitle}:</span> {act.description}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto text-[10px] font-mono text-slate-400">
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto text-[10px] font-mono text-slate-500">
                       <span>{act.timestamp}</span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
                     </div>
                   </div>
                 );

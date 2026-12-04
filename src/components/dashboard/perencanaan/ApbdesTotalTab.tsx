@@ -1132,46 +1132,46 @@ export function ApbdesTotalTab() {
       {/* 1. TOP SUMMARY CARDS (ON SCREEN VIEW)                         */}
       {/* ------------------------------------------------------------- */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 no-print">
-        <div className="bg-slate-900 p-6 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-emerald-50 to-white p-6 rounded-3xl border border-emerald-200 text-slate-900 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Pendapatan</span>
-            <Coins size={18} className="text-emerald-400" />
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Total Pendapatan</span>
+            <Coins size={18} className="text-emerald-600" />
           </div>
-          <p className="text-2xl font-black text-white">Rp {totalAnggaranPendapatan.toLocaleString("id-ID")}</p>
-          <p className="text-[10px] text-emerald-400 font-semibold mt-1">✓ Anggaran Konsolidasi Murni</p>
+          <p className="text-2xl font-black text-slate-900">Rp {totalAnggaranPendapatan.toLocaleString("id-ID")}</p>
+          <p className="text-[10px] text-emerald-700 font-semibold mt-1">✓ Anggaran Konsolidasi Murni</p>
         </div>
 
-        <div className="bg-slate-900 p-6 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-sky-50 to-white p-6 rounded-3xl border border-sky-200 text-slate-900 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Belanja</span>
-            <Banknote size={18} className="text-rose-400" />
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-700">Total Belanja</span>
+            <Banknote size={18} className="text-sky-600" />
           </div>
-          <p className="text-2xl font-black text-white">Rp {totalAnggaranBelanja.toLocaleString("id-ID")}</p>
-          <p className="text-[10px] text-rose-400 font-semibold mt-1">✓ Total Alokasi Kegiatan</p>
+          <p className="text-2xl font-black text-slate-900">Rp {totalAnggaranBelanja.toLocaleString("id-ID")}</p>
+          <p className="text-[10px] text-sky-700 font-semibold mt-1">✓ Total Alokasi Kegiatan RKKD</p>
         </div>
 
-        <div className={`${surplusDefisitAnggaran < 0 ? "bg-rose-700" : "bg-emerald-700"} p-6 rounded-3xl text-white shadow-xl relative overflow-hidden`}>
+        <div className={`${surplusDefisitAnggaran < 0 ? "bg-gradient-to-br from-rose-50 to-white border-rose-200 text-rose-950" : "bg-gradient-to-br from-teal-50 to-emerald-50 border-emerald-200 text-emerald-950"} border p-6 rounded-3xl shadow-sm relative overflow-hidden`}>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">Surplus / (Defisit)</span>
-            <TrendingUp size={18} className="text-white" />
+            <span className={`text-xs font-bold uppercase tracking-wider ${surplusDefisitAnggaran < 0 ? "text-rose-700" : "text-emerald-700"}`}>Surplus / (Defisit)</span>
+            <TrendingUp size={18} className={surplusDefisitAnggaran < 0 ? "text-rose-600" : "text-emerald-600"} />
           </div>
-          <p className="text-2xl font-black text-white">Rp {formatAnggaranVal(surplusDefisitAnggaran)}</p>
-          <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-white/20 text-white uppercase">
+          <p className="text-2xl font-black">Rp {formatAnggaranVal(surplusDefisitAnggaran)}</p>
+          <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${surplusDefisitAnggaran < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>
             {surplusDefisitAnggaran < 0
               ? "Defisit (Ditutup Pembiayaan)"
               : surplusDefisitAnggaran === 0
                 ? "Anggaran Berimbang"
-                : "Surplus Anggaran Terjaga"}
+                : "Sisa Pagu Belum Terpakai"}
           </span>
         </div>
 
-        <div className="bg-indigo-700 p-6 rounded-3xl text-white shadow-xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-indigo-50 to-white p-6 rounded-3xl border border-indigo-200 text-indigo-950 shadow-sm relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-100">SiLPA Tahun Berjalan</span>
-            <Calculator size={18} className="text-indigo-200" />
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">SiLPA Tahun Berjalan</span>
+            <Calculator size={18} className="text-indigo-600" />
           </div>
-          <p className="text-2xl font-black text-white">Rp {silpaTahunBerjalan.toLocaleString("id-ID")}</p>
-          <p className="text-[10px] text-indigo-200 font-semibold mt-1">Net Pembiayaan + Surplus</p>
+          <p className="text-2xl font-black">Rp {silpaTahunBerjalan.toLocaleString("id-ID")}</p>
+          <p className="text-[10px] text-indigo-700 font-semibold mt-1">Net Pembiayaan (6.1) + Surplus</p>
         </div>
       </div>
 
@@ -1199,7 +1199,7 @@ export function ApbdesTotalTab() {
                 type="button"
                 onClick={() => setViewMode("infografis")}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "infografis"
-                    ? "bg-slate-900 text-white shadow-sm font-extrabold"
+                    ? "bg-blue-600 text-white shadow-sm font-extrabold"
                     : "text-slate-600 hover:text-slate-900"
                   }`}
               >
@@ -1251,7 +1251,7 @@ export function ApbdesTotalTab() {
             <button
               type="button"
               onClick={() => setIsAddBelanjaModalOpen(true)}
-              className="px-3.5 py-2 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+              className="px-3.5 py-2 rounded-2xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
             >
               <Plus size={15} /> Tambah Belanja
             </button>
@@ -1323,18 +1323,18 @@ export function ApbdesTotalTab() {
       </div>
 
       {cppAuditResult && (
-        <div className="no-print bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-slate-700 shadow-sm text-xs">
+        <div className="no-print bg-emerald-50 text-emerald-950 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-emerald-200 shadow-sm text-xs">
           <div className="flex items-center gap-3">
-            <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
             <div>
               <span className="font-black">Audit Presisi {cppAuditResult.executionMode}: </span>
-              <span className="text-slate-300">
-                Status <strong className="text-amber-300">{cppAuditResult.balanceStatus}</strong> • SILPA Rp {cppAuditResult.silpa.toLocaleString("id-ID")} • Digest <span className="font-mono text-emerald-300">{cppAuditResult.integrityHash.slice(0, 12)}</span>
+              <span className="text-emerald-800">
+                Status <strong className="text-amber-700">{cppAuditResult.balanceStatus}</strong> • SILPA Rp {cppAuditResult.silpa.toLocaleString("id-ID")} • Digest <span className="font-mono text-emerald-700">{cppAuditResult.integrityHash.slice(0, 12)}</span>
               </span>
             </div>
           </div>
           {cppAuditResult.overBudgetSources?.length > 0 && (
-            <span className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold">
+            <span className="px-3 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-800 font-bold">
               Peringatan Over-Pagu: {cppAuditResult.overBudgetSources.map((s) => s.sumber).join(", ")}
             </span>
           )}
@@ -1437,7 +1437,7 @@ export function ApbdesTotalTab() {
                           </button>
                           <button
                             onClick={handleSyncPendapatanFromRkkd}
-                            className="px-2.5 py-1 rounded-xl bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1 hover:bg-slate-800 transition-all cursor-pointer shadow-sm"
+                            className="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-[10px] font-bold flex items-center gap-1 hover:bg-sky-700 transition-all cursor-pointer shadow-sm"
                             title="Sinkronkan Pagu Pendapatan dengan Pagu RKKD Masing-masing Sumber Dana"
                           >
                             <RefreshCw size={12} /> Sinkronkan Pagu RKKD
@@ -1490,7 +1490,7 @@ export function ApbdesTotalTab() {
                             type="button"
                             onClick={() => setShowAllTemplateBelanja((v) => !v)}
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition-colors cursor-pointer ${showAllTemplateBelanja
-                                ? "bg-slate-900 text-white border-slate-900"
+                                ? "bg-blue-600 text-white border-blue-600"
                                 : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                               }`}
                           >
@@ -1631,7 +1631,7 @@ export function ApbdesTotalTab() {
               <button
                 type="button"
                 onClick={() => setIsPreviewFullscreen(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
               >
                 <Maximize2 size={14} /> Full Screen
               </button>
@@ -1667,15 +1667,15 @@ export function ApbdesTotalTab() {
 
       {/* FULLSCREEN PREVIEW MODAL OVERLAY */}
       {isPreviewFullscreen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col no-print">
-          <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-white">
+        <div className="fixed inset-0 z-50 bg-slate-200/90 backdrop-blur-md flex flex-col no-print">
+          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-slate-900 shadow-xs">
             <div className="flex items-center gap-3">
-              <Eye size={18} className="text-emerald-400" />
+              <Eye size={18} className="text-emerald-600" />
               <div>
                 <h4 className="text-sm font-black tracking-tight">
                   Preview Layar Penuh — APBDes TA {kopHeaderData.tahunAnggaran} ({kopHeaderData.namaDesa})
                 </h4>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-slate-500">
                   Tekan ESC atau klik Tutup Full Screen untuk kembali
                 </p>
               </div>

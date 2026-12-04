@@ -274,36 +274,36 @@ export function ApbdesInfografisView({
   return (
     <div className="space-y-6 no-print animate-in fade-in duration-300">
       {/* PRESENTATION HERO BANNER */}
-      <div className="bg-gradient-to-br from-slate-950 via-[#0f172a] to-emerald-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl border border-slate-800 relative overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-br from-sky-50 via-white to-emerald-50 rounded-3xl p-6 sm:p-8 text-slate-900 shadow-sm border border-emerald-200/80 relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 w-72 h-72 bg-emerald-300/20 rounded-full blur-3xl pointer-events-none" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10px] font-black uppercase tracking-widest">
               <Sparkles size={12} /> Infografis Presentasi APBDes TA {kopHeaderData.tahunAnggaran}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
               Postur Anggaran Desa {kopHeaderData.namaDesa}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-              Peraturan Desa Nomor <span className="font-bold text-white">{kopHeaderData.nomorPerdes}</span> Tahun{" "}
-              <span className="font-bold text-white">{kopHeaderData.tahunPerdes}</span> • Rasio Alokasi Belanja{" "}
-              <span className="font-black text-emerald-300">{pctAlokasi}%</span> dari Total Pendapatan
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              Peraturan Desa Nomor <span className="font-bold text-slate-900">{kopHeaderData.nomorPerdes}</span> Tahun{" "}
+              <span className="font-bold text-slate-900">{kopHeaderData.tahunPerdes}</span> • Rasio Alokasi Belanja{" "}
+              <span className="font-black text-emerald-700">{pctAlokasi}%</span> dari Total Pendapatan
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+            <div className="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Status Postur APBDes
               </p>
-              <p className="text-xs sm:text-sm font-black flex items-center gap-1.5 mt-0.5 text-emerald-300">
+              <p className={`text-xs sm:text-sm font-black flex items-center gap-1.5 mt-0.5 ${surplusDefisit >= 0 ? "text-emerald-700" : "text-amber-700"}`}>
                 {surplusDefisit >= 0 ? (
                   <>
                     <CheckCircle2 size={15} /> Surplus {formatRp(surplusDefisit)}
                   </>
                 ) : (
                   <>
-                    <AlertTriangle size={15} className="text-amber-300" /> Defisit {formatRp(Math.abs(surplusDefisit))}
+                    <AlertTriangle size={15} className="text-amber-600" /> Defisit {formatRp(Math.abs(surplusDefisit))}
                   </>
                 )}
               </p>
@@ -312,7 +312,7 @@ export function ApbdesInfografisView({
             <button
               type="button"
               onClick={onOpenTable}
-              className="px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-extrabold flex items-center gap-2 transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-2 transition-all shadow-xs cursor-pointer"
             >
               <Table size={15} /> Kelola Tabel Data
             </button>
@@ -320,7 +320,7 @@ export function ApbdesInfografisView({
             <button
               type="button"
               onClick={onOpenFullscreenPreview}
-              className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-2 transition-all shadow-lg shadow-emerald-500/25 cursor-pointer"
+              className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-2 transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
             >
               <Maximize2 size={15} /> Preview Full Screen
             </button>
@@ -523,7 +523,7 @@ export function ApbdesInfografisView({
             className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-3"
           >
             <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-xl bg-slate-900 text-white font-mono text-[11px] font-black">
+              <span className="px-2.5 py-1 rounded-xl bg-blue-600 text-white font-mono text-[11px] font-black">
                 {jb.kode}
               </span>
               <span className="text-sm font-black text-slate-800">{jb.percent}%</span>
@@ -597,40 +597,40 @@ export function ApbdesInfografisView({
         </div>
 
         {/* RINGKASAN PEMBIAYAAN & SALDO AKHIR */}
-        <div className="bg-slate-950 rounded-3xl p-6 text-white shadow-xl border border-slate-800 flex flex-col justify-between space-y-4">
-          <div className="space-y-1 border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2 text-indigo-400 text-xs font-black uppercase tracking-wider">
+        <div className="bg-gradient-to-br from-indigo-50/70 via-white to-sky-50 rounded-3xl p-6 text-slate-900 shadow-sm border border-indigo-200 flex flex-col justify-between space-y-4">
+          <div className="space-y-1 border-b border-indigo-100 pb-3">
+            <div className="flex items-center gap-2 text-indigo-700 text-xs font-black uppercase tracking-wider">
               <TrendingUp size={15} /> Ringkasan Pembiayaan (Akun 6)
             </div>
-            <h3 className="text-lg font-black">SiLPA &amp; Keseimbangan Akhir</h3>
+            <h3 className="text-lg font-black text-slate-900">SiLPA &amp; Keseimbangan Akhir</h3>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="flex justify-between items-center p-3 rounded-2xl bg-slate-900 border border-slate-800">
-              <span className="font-semibold text-slate-300">6.1 Penerimaan Pembiayaan</span>
-              <span className="font-mono font-black text-emerald-400">
+            <div className="flex justify-between items-center p-3 rounded-2xl bg-white border border-slate-200">
+              <span className="font-semibold text-slate-700">6.1 Penerimaan Pembiayaan</span>
+              <span className="font-mono font-black text-emerald-700">
                 {formatRp(pembiayaanSummary.penerimaan)}
               </span>
             </div>
-            <div className="flex justify-between items-center p-3 rounded-2xl bg-slate-900 border border-slate-800">
-              <span className="font-semibold text-slate-300">6.2 Pengeluaran Pembiayaan</span>
-              <span className="font-mono font-black text-rose-400">
+            <div className="flex justify-between items-center p-3 rounded-2xl bg-white border border-slate-200">
+              <span className="font-semibold text-slate-700">6.2 Pengeluaran Pembiayaan</span>
+              <span className="font-mono font-black text-rose-700">
                 {formatRp(pembiayaanSummary.pengeluaran)}
               </span>
             </div>
-            <div className="flex justify-between items-center p-3 rounded-2xl bg-slate-900 border border-slate-800">
-              <span className="font-semibold text-slate-300">Pembiayaan Netto</span>
-              <span className="font-mono font-black text-indigo-300">
+            <div className="flex justify-between items-center p-3 rounded-2xl bg-white border border-slate-200">
+              <span className="font-semibold text-slate-700">Pembiayaan Netto</span>
+              <span className="font-mono font-black text-indigo-700">
                 {formatRp(pembiayaanSummary.netto)}
               </span>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-600/30 to-emerald-600/30 border border-indigo-400/30">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-100 to-emerald-100 border border-indigo-200">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-900">
               SiLPA Tahun Berjalan
             </p>
-            <p className="text-2xl font-black font-mono text-white mt-0.5">
+            <p className="text-2xl font-black font-mono text-slate-900 mt-0.5">
               {formatRp(silpaBerjalan)}
             </p>
           </div>
