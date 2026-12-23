@@ -16,7 +16,7 @@
     "cap:sync:ios": "npx cap sync ios",
     "cap:android": "npx cap open android",
     "cap:ios": "npx cap open ios",
-    "cap:assets": "npx capacitor-assets generate --iconBackgroundColor '#0b1120' --iconBackgroundColorDark '#0b1120' --splashBackgroundColor '#0b1120' --splashBackgroundColorDark '#0b1120'",
+    "cap:assets": "npx capacitor-assets generate --iconBackgroundColor '#050d1c' --iconBackgroundColorDark '#050d1c' --splashBackgroundColor '#050d1c' --splashBackgroundColorDark '#050d1c'",
     "mobile:dev:android": "cross-env CAPACITOR_SERVER_URL=http://10.0.2.2:3000 npx cap sync android",
     "mobile:dev:ios": "cross-env CAPACITOR_SERVER_URL=http://localhost:3000 npx cap sync ios",
     "mobile:sync:lan": "node scripts/cap-sync-lan.mjs",

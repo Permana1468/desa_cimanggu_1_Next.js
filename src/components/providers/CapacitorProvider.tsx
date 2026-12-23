@@ -25,7 +25,7 @@ export function CapacitorProvider() {
       try {
         await StatusBar.setStyle({ style: Style.Dark });
         if (platform === "android") {
-          await StatusBar.setBackgroundColor({ color: "#061730" });
+          await StatusBar.setBackgroundColor({ color: "#050d1c" });
           await StatusBar.setOverlaysWebView({ overlay: false });
         }
       } catch {

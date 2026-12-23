@@ -2,8 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Download, Smartphone, Monitor, X, Share, PlusSquare, Sparkles } from "lucide-react";
-import { PwaAnimatedSplash } from "./PwaAnimatedSplash";
+import { Download, Smartphone, Monitor, X, Share, PlusSquare } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -16,7 +15,6 @@ interface PwaInstallContextValue {
   isIos: boolean;
   canPromptNative: boolean;
   triggerInstall: () => Promise<void>;
-  triggerSplashPreview: () => void;
 }
 
 const PwaInstallContext = createContext<PwaInstallContextValue>({
@@ -24,7 +22,6 @@ const PwaInstallContext = createContext<PwaInstallContextValue>({
   isIos: false,
   canPromptNative: false,
   triggerInstall: async () => {},
-  triggerSplashPreview: () => {},
 });
 
 export function usePwaInstall() {
@@ -36,16 +33,6 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
-  const [showSplashPreview, setShowSplashPreview] = useState(false);
-
-  const triggerSplashPreview = useCallback(() => {
-    setShowGuideModal(false);
-    setShowSplashPreview(true);
-  }, []);
-
-  const handleSplashFinish = useCallback(() => {
-    setShowSplashPreview(false);
-  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -126,15 +113,13 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         isIos,
         canPromptNative: Boolean(deferredPrompt),
         triggerInstall,
-        triggerSplashPreview,
       }}
     >
-      <PwaAnimatedSplash forceShow={showSplashPreview} onFinish={handleSplashFinish} />
       {children}
 
       {showGuideModal && (
         <div
-          className="fixed inset-0 z-[9999] bg-[#030b18]/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-[#050d1c]/80 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setShowGuideModal(false)}
         >
           <div
@@ -146,7 +131,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
               className="relative px-6 pt-5 pb-5 text-white overflow-hidden"
               style={{
                 background:
-                  "radial-gradient(ellipse 90% 100% at 50% 0%, #123769 0%, #092042 58%, #051226 100%)",
+                  "radial-gradient(ellipse 90% 100% at 50% 0%, #123769 0%, #092042 58%, #050d1c 100%)",
               }}
             >
               <button
@@ -159,17 +144,17 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
               </button>
 
               <div className="flex items-center gap-3.5 pr-8">
-                <div className="relative w-14 h-14 rounded-2xl bg-[#0b274f] border border-[#f3cf72]/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(243,207,114,0.28)]">
+                <div className="relative w-14 h-14 rounded-2xl bg-[#050d1c] border border-[#f3cf72]/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(243,207,114,0.28)] overflow-hidden p-1">
                   <img
-                    src="/images/logo-192.png"
-                    alt="Logo Desa Cimanggu I"
-                    className="w-11 h-11 object-contain drop-shadow"
+                    src="/images/pwa-mascot-192.png"
+                    alt="Mascot Desa Cimanggu I"
+                    className="w-full h-full object-contain drop-shadow"
                   />
                 </div>
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-400/15 border border-sky-300/30 text-[10px] font-black tracking-wider uppercase text-sky-200 mb-1">
                     {isIos ? <Smartphone size={11} /> : <Monitor size={11} />}
-                    <span>PWA VERSI 2.0</span>
+                    <span>PWA RESMI</span>
                   </div>
                   <h3 className="text-base font-black tracking-wide text-[#fbe49d]">
                     Install Desa Cimanggu I
@@ -210,23 +195,13 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
                 </div>
               )}
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={triggerSplashPreview}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#092042] hover:bg-[#103260] text-[#fbe49d] border border-[#d4a23f]/40 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <Sparkles size={14} />
-                  <span>Preview Animasi Splash</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowGuideModal(false)}
-                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#1d64ec] hover:bg-blue-700 text-white font-bold text-xs transition-all cursor-pointer"
-                >
-                  Mengerti
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuideModal(false)}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#1d64ec] hover:bg-blue-700 text-white font-bold text-xs transition-all cursor-pointer"
+              >
+                Mengerti
+              </button>
             </div>
           </div>
         </div>

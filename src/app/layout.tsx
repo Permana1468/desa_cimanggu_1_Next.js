@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: "/images/LOGO-DESA 2026.png",
-    apple: "/images/logo-192.png",
+    apple: "/images/pwa-mascot-apple.png",
   }
 };
 
@@ -39,7 +39,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#061730",
+  themeColor: "#050d1c",
 };
 
 export default function RootLayout({
@@ -52,7 +52,7 @@ export default function RootLayout({
       lang="id"
       className={`${inter.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#061730] font-sans">
+      <body className="min-h-full flex flex-col bg-[#050d1c] font-sans">
         <Script id="pwa-prompt-capture" strategy="beforeInteractive">
           {`window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaDeferredPrompt=e;window.dispatchEvent(new Event('pwa-prompt-ready'));});`}
         </Script>

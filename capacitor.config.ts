@@ -51,7 +51,7 @@ const config: CapacitorConfig = {
   appId: "id.go.desacimanggu1.app",
   appName: "Desa Cimanggu I",
   webDir: "mobile-shell",
-  backgroundColor: "#0b1120",
+  backgroundColor: "#050d1c",
   ...(serverUrl
     ? {
         server: {
@@ -75,7 +75,7 @@ const config: CapacitorConfig = {
       launchShowDuration: 1500,
       launchAutoHide: true,
       launchFadeOutDuration: 300,
-      backgroundColor: "#0b1120",
+      backgroundColor: "#050d1c",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
@@ -84,7 +84,7 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: "DARK",
-      backgroundColor: "#0b1120",
+      backgroundColor: "#050d1c",
       overlaysWebView: false,
     },
   },
@@ -92,14 +92,14 @@ const config: CapacitorConfig = {
     allowMixedContent: isHttpDev,
     captureInput: true,
     webContentsDebuggingEnabled: isHttpDev,
-    backgroundColor: "#0b1120",
+    backgroundColor: "#050d1c",
   },
   ios: {
     contentInset: "never",
     allowsLinkPreview: false,
     scrollEnabled: true,
     preferredContentMode: "mobile",
-    backgroundColor: "#0b1120",
+    backgroundColor: "#050d1c",
     limitsNavigationsToAppBoundDomains: false,
   },
 };
