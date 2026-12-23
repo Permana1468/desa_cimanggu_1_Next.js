@@ -3,16 +3,16 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Desa Cimanggu I — Sistem Informasi & Perencanaan Desa",
+    name: "Desa Cimanggu I — Smart Village",
     short_name: "Desa Cimanggu I",
     description:
-      "Aplikasi resmi layanan warga, RKP, RKKD, APBDes, dan manajemen digital Pemerintah Desa Cimanggu I.",
+      "Progressive Web App resmi layanan warga, RKP, RKKD, APBDes, dan informasi digital Pemerintah Desa Cimanggu I, Kabupaten Bogor.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
     orientation: "any",
-    background_color: "#0b1120",
-    theme_color: "#0b1120",
+    background_color: "#061730",
+    theme_color: "#061730",
     categories: ["government", "productivity"],
     icons: [
       {

@@ -1,7 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { Download, Smartphone, Monitor, X, Share, PlusSquare } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Download, Smartphone, Monitor, X, Share, PlusSquare, Sparkles } from "lucide-react";
+import { PwaAnimatedSplash } from "./PwaAnimatedSplash";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -14,6 +16,7 @@ interface PwaInstallContextValue {
   isIos: boolean;
   canPromptNative: boolean;
   triggerInstall: () => Promise<void>;
+  triggerSplashPreview: () => void;
 }
 
 const PwaInstallContext = createContext<PwaInstallContextValue>({
@@ -21,6 +24,7 @@ const PwaInstallContext = createContext<PwaInstallContextValue>({
   isIos: false,
   canPromptNative: false,
   triggerInstall: async () => {},
+  triggerSplashPreview: () => {},
 });
 
 export function usePwaInstall() {
@@ -32,14 +36,26 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showSplashPreview, setShowSplashPreview] = useState(false);
+
+  const triggerSplashPreview = useCallback(() => {
+    setShowGuideModal(false);
+    setShowSplashPreview(true);
+  }, []);
+
+  const handleSplashFinish = useCallback(() => {
+    setShowSplashPreview(false);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    const isCapacitorNative = Capacitor.isNativePlatform();
+
     const checkStandalone = () => {
       const standaloneMedia = window.matchMedia("(display-mode: standalone)").matches;
       const iosStandalone = Boolean((window.navigator as any).standalone);
-      setIsStandalone(standaloneMedia || iosStandalone);
+      setIsStandalone(isCapacitorNative || standaloneMedia || iosStandalone);
     };
 
     checkStandalone();
@@ -47,7 +63,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
     const ua = window.navigator.userAgent || "";
     setIsIos(/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream);
 
-    if ("serviceWorker" in navigator) {
+    if (!isCapacitorNative && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
         // Silent fallback if SW registration is blocked in restricted mode
       });
@@ -110,77 +126,108 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         isIos,
         canPromptNative: Boolean(deferredPrompt),
         triggerInstall,
+        triggerSplashPreview,
       }}
     >
+      <PwaAnimatedSplash forceShow={showSplashPreview} onFinish={handleSplashFinish} />
       {children}
 
       {showGuideModal && (
         <div
-          className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] bg-[#030b18]/80 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setShowGuideModal(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 text-slate-800 space-y-4"
+            className="w-full max-w-md rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.65)] border border-[#f3cf72]/30 overflow-hidden bg-white text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-[#1d64ec]/10 text-[#1d64ec] flex items-center justify-center shrink-0">
-                  {isIos ? <Smartphone size={22} /> : <Monitor size={22} />}
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    Install Aplikasi Desa Cimanggu I
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Tampil penuh seperti aplikasi software/HP tanpa address bar browser
-                  </p>
-                </div>
-              </div>
+            {/* Header Royal Navy & Gold */}
+            <div
+              className="relative px-6 pt-5 pb-5 text-white overflow-hidden"
+              style={{
+                background:
+                  "radial-gradient(ellipse 90% 100% at 50% 0%, #123769 0%, #092042 58%, #051226 100%)",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                className="absolute top-3.5 right-3.5 p-1.5 rounded-xl text-sky-200/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 aria-label="Tutup"
               >
                 <X size={18} />
               </button>
+
+              <div className="flex items-center gap-3.5 pr-8">
+                <div className="relative w-14 h-14 rounded-2xl bg-[#0b274f] border border-[#f3cf72]/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(243,207,114,0.28)]">
+                  <img
+                    src="/images/logo-192.png"
+                    alt="Logo Desa Cimanggu I"
+                    className="w-11 h-11 object-contain drop-shadow"
+                  />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-400/15 border border-sky-300/30 text-[10px] font-black tracking-wider uppercase text-sky-200 mb-1">
+                    {isIos ? <Smartphone size={11} /> : <Monitor size={11} />}
+                    <span>PWA VERSI 2.0</span>
+                  </div>
+                  <h3 className="text-base font-black tracking-wide text-[#fbe49d]">
+                    Install Desa Cimanggu I
+                  </h3>
+                  <p className="text-[11px] text-sky-100/80 leading-snug">
+                    Smart Village • Tampil layar penuh layaknya aplikasi resmi
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {isIos ? (
-              <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <p className="font-bold text-slate-800">Langkah Install di iPhone / iPad (Safari):</p>
-                <div className="flex items-center gap-2 text-slate-600">
-                  <Share size={15} className="text-[#1d64ec] shrink-0" />
-                  <span>1. Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah Safari.</span>
+            {/* Konten Panduan Bersih & Terang */}
+            <div className="p-6 space-y-4">
+              {isIos ? (
+                <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                  <p className="font-bold text-slate-900">Langkah Install di iPhone / iPad (Safari):</p>
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Share size={15} className="text-[#1d64ec] shrink-0" />
+                    <span>1. Ketuk tombol <strong>Bagikan (Share)</strong> di bilah bawah Safari.</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <PlusSquare size={15} className="text-[#1d64ec] shrink-0" />
+                    <span>2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>, lalu ketuk <strong>Tambah</strong>.</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-slate-600">
-                  <PlusSquare size={15} className="text-[#1d64ec] shrink-0" />
-                  <span>2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>, lalu ketuk <strong>Tambah</strong>.</span>
+              ) : (
+                <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                  <p className="font-bold text-slate-900">Cara Install di Komputer / Android (Chrome &amp; Edge):</p>
+                  <p className="text-slate-600 leading-relaxed">
+                    1. Klik ikon <strong>Install / Layar dengan Panah</strong> di ujung kanan address bar browser, atau buka menu titik tiga (<span className="font-mono">⋮</span>) di pojok kanan atas.
+                  </p>
+                  <p className="text-slate-600 leading-relaxed">
+                    2. Pilih <strong>Install Aplikasi / Pasang Desa Cimanggu I</strong> (atau <em>Simpan dan bagikan → Install halaman sebagai aplikasi</em>).
+                  </p>
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">
+                    Catatan: Pastikan membuka alamat melalui <strong>HTTPS</strong> (domain production) atau <strong>localhost</strong> agar tombol install otomatis muncul.
+                  </p>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-2xl p-4">
-                <p className="font-bold text-slate-800">Cara Install di Komputer / Android (Chrome &amp; Edge):</p>
-                <p className="text-slate-600 leading-relaxed">
-                  1. Klik ikon <strong>Install / Layar dengan Panah</strong> di ujung kanan address bar browser, atau buka menu titik tiga (<span className="font-mono">⋮</span>) di pojok kanan atas.
-                </p>
-                <p className="text-slate-600 leading-relaxed">
-                  2. Pilih <strong>Install Aplikasi / Pasang Desa Cimanggu I</strong> (atau <em>Simpan dan bagikan → Install halaman sebagai aplikasi</em>).
-                </p>
-                <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">
-                  Catatan: Pastikan membuka alamat melalui <strong>HTTPS</strong> (domain production) atau <strong>localhost</strong> agar tombol install otomatis muncul.
-                </p>
-              </div>
-            )}
+              )}
 
-            <button
-              type="button"
-              onClick={() => setShowGuideModal(false)}
-              className="w-full py-2.5 rounded-xl bg-[#1d64ec] hover:bg-blue-700 text-white font-bold text-xs transition-all cursor-pointer"
-            >
-              Mengerti
-            </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={triggerSplashPreview}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#092042] hover:bg-[#103260] text-[#fbe49d] border border-[#d4a23f]/40 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Sparkles size={14} />
+                  <span>Preview Animasi Splash</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGuideModal(false)}
+                  className="flex-1 py-2.5 px-3 rounded-xl bg-[#1d64ec] hover:bg-blue-700 text-white font-bold text-xs transition-all cursor-pointer"
+                >
+                  Mengerti
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

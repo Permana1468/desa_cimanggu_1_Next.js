@@ -33,6 +33,10 @@ const eslintConfig = defineConfig([
     "!postcss.config.mjs",
     // Utility scripts — Node.js CommonJS, tidak di-lint dengan rules Next.js
     "scripts/**",
+    "android/**",
+    "ios/**",
+    "mobile-shell/**",
+    "resources/**",
     "query.js",
     "prisma/seed.ts",
   ]),

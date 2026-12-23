@@ -54,3 +54,16 @@ scripts/export_accounts_excel.ts
 # Catatan Kuliah & Modul Skripsi (Private Notes)
 catatan_kuliah_si/
 *.docx
+
+# Capacitor Native Build Artifacts (Android & iOS)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/public/
+ios/App/Pods/
+ios/App/build/
+ios/DerivedData/
+ios/App/App/public/
+

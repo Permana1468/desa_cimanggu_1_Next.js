@@ -6,6 +6,7 @@ import { AuthProvider } from "@/components/providers/SessionProvider";
 import SessionTimeoutHandler from "@/components/providers/SessionTimeoutHandler";
 import { ProgressBarProvider } from "@/components/providers/ProgressBarProvider";
 import { PwaInstallProvider } from "@/components/providers/PwaInstallProvider";
+import { CapacitorProvider } from "@/components/providers/CapacitorProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -35,7 +36,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1120",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#061730",
 };
 
 export default function RootLayout({
@@ -48,12 +52,13 @@ export default function RootLayout({
       lang="id"
       className={`${inter.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#0b1120] font-sans">
+      <body className="min-h-full flex flex-col bg-[#061730] font-sans">
         <Script id="pwa-prompt-capture" strategy="beforeInteractive">
           {`window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaDeferredPrompt=e;window.dispatchEvent(new Event('pwa-prompt-ready'));});`}
         </Script>
         <AuthProvider>
           <PwaInstallProvider>
+            <CapacitorProvider />
             <SessionTimeoutHandler />
             <ProgressBarProvider>
               {children}

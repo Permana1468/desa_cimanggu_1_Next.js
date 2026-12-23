@@ -709,3 +709,29 @@ html.lenis,
     margin: 10mm 10mm;
   }
 }
+
+/* Native Android & iOS (Capacitor) Safe-Area & Touch Polish */
+html.capacitor-native {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.capacitor-native input,
+html.capacitor-native textarea,
+html.capacitor-native select,
+html.capacitor-native [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+html.capacitor-native body {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+html.capacitor-ios body {
+  padding-top: env(safe-area-inset-top, 0px);
+}
