@@ -3,18 +3,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
   Eye,
   Printer,
-  Search,
-  RotateCcw,
-  ShieldCheck,
-  X,
-  MessageSquareWarning,
-  Banknote,
-  Check,
-  Lock,
+  Maximize2,
+  Minimize2,
+  ZoomIn,
+  ZoomOut,
+  FileText,
+  RefreshCw,
 } from "lucide-react";
 import {
   getRkkdBelanjaStore,
@@ -27,12 +23,6 @@ import {
   installPerencanaanStorageHook,
   syncPerencanaanFromCloud,
 } from "@/lib/perencanaanCloudSync";
-import {
-  fetchRkkdReviews,
-  makeReviewKey,
-  submitSekdesReview,
-} from "@/lib/perencanaanReviewStore";
-import { usePerencanaanReviews } from "../perencanaan/RkkdSekdesReviewBadge";
 import { CloudSyncIndicator } from "../perencanaan/CloudSyncIndicator";
 import { SafePrintPortal } from "../perencanaan/SafePrintPortal";
 
@@ -95,33 +85,43 @@ export function SekdesRkkdPreviewTab({
   const [activeSource, setActiveSource] = useState<RkkdSourceKey>(initialSource);
   const [pagus, setPagus] = useState(() => getRkkdPagus());
   const [belanjaStore, setBelanjaStore] = useState(() => getRkkdBelanjaStore());
-  const reviews = usePerencanaanReviews();
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<
-    "ALL" | "PENDING" | "TERVERIFIKASI" | "PERLU_KOREKSI"
-  >("ALL");
-
-  // Modal Catatan Koreksi Sekdes
-  const [correctionTarget, setCorrectionTarget] = useState<RkkdSyncedBelanjaItem | null>(null);
-  const [correctionNote, setCorrectionNote] = useState("");
-  const [submittingKey, setSubmittingKey] = useState<string | null>(null);
-  const [feedbackMsg, setFeedbackMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [previewZoom, setPreviewZoom] = useState(100);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     setActiveSource(initialSource);
   }, [initialSource]);
+
+  // Tutup Full Screen dengan tombol ESC
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen]);
 
   const reloadLocalData = useCallback(() => {
     setPagus(getRkkdPagus());
     setBelanjaStore(getRkkdBelanjaStore());
   }, []);
 
+  const handleManualSync = useCallback(async () => {
+    setSyncing(true);
+    try {
+      await syncPerencanaanFromCloud();
+      reloadLocalData();
+    } finally {
+      setSyncing(false);
+    }
+  }, [reloadLocalData]);
+
   useEffect(() => {
     installPerencanaanStorageHook();
     reloadLocalData();
     void syncPerencanaanFromCloud();
-    void fetchRkkdReviews(true);
 
     let scheduledReload = false;
     let lastRemoteFetchAt = Date.now();
@@ -134,18 +134,19 @@ export function SekdesRkkdPreviewTab({
         reloadLocalData();
       });
     };
+
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key.startsWith("rkkd_")) {
         onCloudOrStoreUpdate();
       }
     };
+
     const onFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
         const now = Date.now();
         if (now - lastRemoteFetchAt < 5000) return;
         lastRemoteFetchAt = now;
         void syncPerencanaanFromCloud();
-        void fetchRkkdReviews(true);
       }
     };
 
@@ -184,106 +185,255 @@ export function SekdesRkkdPreviewTab({
     [sourceItems]
   );
   const sourceSisa = sourcePagu - sourceTotalBelanja;
+  const persenSerap =
+    sourcePagu > 0
+      ? Math.min(100, Number(((sourceTotalBelanja / sourcePagu) * 100).toFixed(1)))
+      : 0;
 
-  const reviewStats = useMemo(() => {
-    let verified = 0;
-    let correction = 0;
-    let pending = 0;
+  // Pengelompokan rapi berdasarkan Bidang untuk tampilan dokumen resmi
+  const groupedByBidang = useMemo(() => {
+    const map = new Map<
+      string,
+      { bidangNo: string; bidangName: string; items: RkkdSyncedBelanjaItem[]; subtotal: number }
+    >();
     for (const it of sourceItems) {
-      const rev = reviews[makeReviewKey(activeSource, it.id)];
-      if (!rev) pending += 1;
-      else if (rev.status === "TERVERIFIKASI") verified += 1;
-      else correction += 1;
+      const bNo = String(it.bidangNo || "01").padStart(2, "0");
+      const bName = it.bidangName || `BIDANG ${bNo}`;
+      const existing = map.get(bNo);
+      if (existing) {
+        existing.items.push(it);
+        existing.subtotal += Math.round(it.anggaran || 0);
+      } else {
+        map.set(bNo, {
+          bidangNo: bNo,
+          bidangName: bName,
+          items: [it],
+          subtotal: Math.round(it.anggaran || 0),
+        });
+      }
     }
-    return { verified, correction, pending };
-  }, [sourceItems, reviews, activeSource]);
-
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return sourceItems.filter((it) => {
-      const rev = reviews[makeReviewKey(activeSource, it.id)];
-      const st = !rev ? "PENDING" : rev.status;
-      if (filterStatus !== "ALL" && st !== filterStatus) return false;
-      if (!q) return true;
-      return (
-        (it.kegiatan || "").toLowerCase().includes(q) ||
-        (it.subBidangName || "").toLowerCase().includes(q) ||
-        (it.lokasi || "").toLowerCase().includes(q) ||
-        (rev?.note || "").toLowerCase().includes(q)
-      );
-    });
-  }, [sourceItems, reviews, activeSource, filterStatus, searchQuery]);
-
-  const showToast = (type: "ok" | "err", text: string) => {
-    setFeedbackMsg({ type, text });
-    setTimeout(() => setFeedbackMsg(null), 3500);
-  };
-
-  const handleQuickAction = async (
-    item: RkkdSyncedBelanjaItem,
-    action: "verify" | "clear"
-  ) => {
-    const key = makeReviewKey(activeSource, item.id);
-    setSubmittingKey(key);
-    const res = await submitSekdesReview({
-      sourceKey: activeSource,
-      itemId: item.id,
-      itemTitle: formatKegiatanTitleCase(item.kegiatan),
-      action,
-    });
-    setSubmittingKey(null);
-    if (res.success) {
-      showToast(
-        "ok",
-        action === "verify"
-          ? `Item "${formatKegiatanTitleCase(item.kegiatan)}" ditandai Terverifikasi.`
-          : `Status verifikasi item "${formatKegiatanTitleCase(item.kegiatan)}" direset.`
-      );
-    } else {
-      showToast("err", res.error || "Gagal menyimpan verifikasi");
-    }
-  };
-
-  const handleOpenCorrection = (item: RkkdSyncedBelanjaItem) => {
-    const existing = reviews[makeReviewKey(activeSource, item.id)];
-    setCorrectionTarget(item);
-    setCorrectionNote(existing?.status === "PERLU_KOREKSI" ? existing.note : "");
-  };
-
-  const handleSubmitCorrection = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!correctionTarget) return;
-    const cleanNote = correctionNote.trim();
-    if (!cleanNote) {
-      showToast("err", "Catatan koreksi wajib diisi!");
-      return;
-    }
-
-    const key = makeReviewKey(activeSource, correctionTarget.id);
-    setSubmittingKey(key);
-    const res = await submitSekdesReview({
-      sourceKey: activeSource,
-      itemId: correctionTarget.id,
-      itemTitle: formatKegiatanTitleCase(correctionTarget.kegiatan),
-      action: "correct",
-      note: cleanNote,
-    });
-    setSubmittingKey(null);
-
-    if (res.success) {
-      showToast(
-        "ok",
-        `Catatan koreksi terkirim otomatis sebagai notifikasi & penanda ke Kaur Perencanaan.`
-      );
-      setCorrectionTarget(null);
-      setCorrectionNote("");
-    } else {
-      showToast("err", res.error || "Gagal menyimpan catatan koreksi");
-    }
-  };
+    return Array.from(map.values()).sort((a, b) => a.bidangNo.localeCompare(b.bidangNo));
+  }, [sourceItems]);
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const renderOfficialDocument = () => {
+    let rowNumber = 0;
+    return (
+      <div
+        style={{
+          fontFamily: "Cambria, 'Times New Roman', serif",
+          color: "#000",
+          fontSize: "9pt",
+          lineHeight: 1.35,
+        }}
+      >
+        {/* KOP DOKUMEN RESMI */}
+        <div style={{ textAlign: "center", marginBottom: "12px" }}>
+          <div style={{ fontWeight: 900, fontSize: "12pt", textTransform: "uppercase" }}>
+            RENCANA KEGIATAN KERJA DESA (RKKD)
+          </div>
+          <div style={{ fontWeight: 700, fontSize: "10.5pt", textTransform: "uppercase" }}>
+            SUMBER ANGGARAN: {activeMeta.fullTitle} • TAHUN ANGGARAN 2026
+          </div>
+          <div style={{ fontWeight: 700, fontSize: "9.5pt", textTransform: "uppercase" }}>
+            DESA CIMANGGU I KECAMATAN CIBUNGBULANG KABUPATEN BOGOR
+          </div>
+        </div>
+
+        {/* BAR RINGKASAN PAGU */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "8px",
+            border: "1px solid #000",
+            backgroundColor: "#f8fafc",
+            padding: "6px 10px",
+            marginBottom: "10px",
+            fontSize: "8.5pt",
+            fontWeight: 700,
+          }}
+        >
+          <span>Pagu Indikatif: {formatRp(sourcePagu)}</span>
+          <span>Total Rincian ({sourceItems.length} Kegiatan): {formatRp(sourceTotalBelanja)}</span>
+          <span>Sisa Pagu: {formatRp(sourceSisa)}</span>
+          <span>Alokasi: {persenSerap}%</span>
+        </div>
+
+        {/* TABEL RESMI RKKD */}
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "8.5pt" }}>
+          <thead>
+            <tr style={{ backgroundColor: "#e2e8f0" }}>
+              <th style={{ border: "1px solid #000", padding: "6px 5px", width: "34px", textAlign: "center" }}>
+                NO
+              </th>
+              <th style={{ border: "1px solid #000", padding: "6px 5px", width: "84px", textAlign: "center" }}>
+                KODE KEG.
+              </th>
+              <th style={{ border: "1px solid #000", padding: "6px 5px", width: "86px", textAlign: "center" }}>
+                REKENING
+              </th>
+              <th style={{ border: "1px solid #000", padding: "6px 6px", textAlign: "left" }}>
+                BIDANG / SUB BIDANG / URAIAN KEGIATAN
+              </th>
+              <th style={{ border: "1px solid #000", padding: "6px 6px", width: "145px", textAlign: "left" }}>
+                VOLUME &amp; LOKASI
+              </th>
+              <th style={{ border: "1px solid #000", padding: "6px 6px", width: "120px", textAlign: "right" }}>
+                ANGGARAN (RP)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {groupedByBidang.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={6}
+                  style={{
+                    border: "1px solid #000",
+                    padding: "16px",
+                    textAlign: "center",
+                    fontStyle: "italic",
+                    color: "#64748b",
+                  }}
+                >
+                  Belum ada rincian kegiatan pada {activeMeta.label}.
+                </td>
+              </tr>
+            ) : (
+              groupedByBidang.map((grp) => (
+                <React.Fragment key={grp.bidangNo}>
+                  <tr style={{ backgroundColor: "#fef3c7", fontWeight: 900 }}>
+                    <td style={{ border: "1px solid #000", padding: "5px", textAlign: "center" }}>
+                      {grp.bidangNo}
+                    </td>
+                    <td colSpan={4} style={{ border: "1px solid #000", padding: "5px 6px", textTransform: "uppercase" }}>
+                      {grp.bidangName}
+                    </td>
+                    <td style={{ border: "1px solid #000", padding: "5px 6px", textAlign: "right" }}>
+                      {grp.subtotal.toLocaleString("id-ID")}
+                    </td>
+                  </tr>
+                  {grp.items.map((it) => {
+                    rowNumber += 1;
+                    return (
+                      <tr key={it.id}>
+                        <td style={{ border: "1px solid #000", padding: "4px 5px", textAlign: "center" }}>
+                          {rowNumber}
+                        </td>
+                        <td
+                          style={{
+                            border: "1px solid #000",
+                            padding: "4px 5px",
+                            textAlign: "center",
+                            fontFamily: "monospace",
+                            fontSize: "8pt",
+                          }}
+                        >
+                          {it.kodeKegiatan || "-"}
+                        </td>
+                        <td
+                          style={{
+                            border: "1px solid #000",
+                            padding: "4px 5px",
+                            textAlign: "center",
+                            fontFamily: "monospace",
+                            fontSize: "8pt",
+                          }}
+                        >
+                          {it.kodeRekeningBelanja || "-"}
+                        </td>
+                        <td style={{ border: "1px solid #000", padding: "4px 6px" }}>
+                          <div style={{ fontWeight: 700 }}>
+                            {formatKegiatanTitleCase(it.kegiatan)}
+                          </div>
+                          <div style={{ fontSize: "7.5pt", color: "#334155" }}>
+                            {it.subBidangName}
+                            {it.uraianRekeningBelanja ? ` — ${it.uraianRekeningBelanja}` : ""}
+                          </div>
+                        </td>
+                        <td style={{ border: "1px solid #000", padding: "4px 6px" }}>
+                          <div style={{ fontWeight: 600 }}>{it.volume || "1 Paket"}</div>
+                          <div style={{ fontSize: "7.5pt", color: "#334155" }}>
+                            {it.lokasi || "Desa Cimanggu I"}
+                          </div>
+                        </td>
+                        <td
+                          style={{
+                            border: "1px solid #000",
+                            padding: "4px 6px",
+                            textAlign: "right",
+                            fontWeight: 700,
+                            fontFamily: "monospace",
+                          }}
+                        >
+                          {Math.round(it.anggaran || 0).toLocaleString("id-ID")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </React.Fragment>
+              ))
+            )}
+            <tr style={{ backgroundColor: "#dcfce7", fontWeight: 900 }}>
+              <td colSpan={5} style={{ border: "1px solid #000", padding: "6px", textAlign: "center" }}>
+                JUMLAH TOTAL {activeMeta.label} ({activeMeta.fullTitle.toUpperCase()})
+              </td>
+              <td
+                style={{
+                  border: "1px solid #000",
+                  padding: "6px",
+                  textAlign: "right",
+                  fontFamily: "monospace",
+                }}
+              >
+                {Math.round(sourceTotalBelanja).toLocaleString("id-ID")}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* TANDA TANGAN SEKRETARIS DESA & KEPALA DESA */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginTop: "26px",
+            pageBreakInside: "avoid",
+            padding: "0 18px",
+          }}
+        >
+          <div style={{ textAlign: "center", width: "240px", fontSize: "9pt" }}>
+            <div>Mengetahui,</div>
+            <div style={{ fontWeight: 700, marginTop: "2px" }}>Kepala Desa Cimanggu I</div>
+            <div style={{ height: "54px" }} />
+            <div style={{ fontWeight: 900, textDecoration: "underline", textTransform: "uppercase" }}>
+              HERNAWAN M. SODIK
+            </div>
+          </div>
+
+          <div style={{ textAlign: "center", width: "240px", fontSize: "9pt" }}>
+            <div>
+              Cimanggu I,{" "}
+              {new Date().toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </div>
+            <div style={{ fontWeight: 700, marginTop: "2px" }}>Sekretaris Desa Cimanggu I</div>
+            <div style={{ height: "54px" }} />
+            <div style={{ fontWeight: 900, textDecoration: "underline", textTransform: "uppercase" }}>
+              {sekdesName}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -311,27 +461,13 @@ export function SekdesRkkdPreviewTab({
             margin: 0 !important;
             background: white !important;
             color: black !important;
-            font-family: Arial, Helvetica, sans-serif !important;
           }
         }
       `}</style>
 
-      {feedbackMsg && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl shadow-xl font-bold text-xs flex items-center gap-2 no-print ${
-            feedbackMsg.type === "ok"
-              ? "bg-emerald-600 text-white"
-              : "bg-rose-600 text-white"
-          }`}
-        >
-          {feedbackMsg.type === "ok" ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-          <span>{feedbackMsg.text}</span>
-        </div>
-      )}
-
-      {/* HEADER CARD */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* HEADER & SOURCE SWITCHER */}
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs no-print space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {onBack && (
               <button
@@ -344,18 +480,15 @@ export function SekdesRkkdPreviewTab({
               </button>
             )}
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 mb-1">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 mb-1">
                 <Eye size={12} />
-                <span>Preview &amp; Verifikasi Sekretaris Desa (Read-Only)</span>
+                <span>Preview &amp; Cetak Dokumen RKKD (Real-Time)</span>
               </div>
-              <h1 className="text-lg sm:text-2xl font-black text-slate-900 uppercase tracking-tight">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 uppercase tracking-tight">
                 {activeMeta.label} — {activeMeta.fullTitle}
               </h1>
-              <p className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1.5">
-                <Lock size={12} className="text-slate-400 shrink-0" />
-                <span>
-                  Data tersinkron langsung dari inputan Kaur Perencanaan. Anda dapat memverifikasi, memberi catatan koreksi, dan mencetak hasil.
-                </span>
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                Tersinkron otomatis secara real-time dengan inputan Kaur Perencanaan.
               </p>
             </div>
           </div>
@@ -364,8 +497,26 @@ export function SekdesRkkdPreviewTab({
             <CloudSyncIndicator />
             <button
               type="button"
+              onClick={() => void handleManualSync()}
+              disabled={syncing}
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+              title="Sinkronkan ulang dari server"
+            >
+              <RefreshCw size={14} className={syncing ? "animate-spin" : ""} />
+              <span>Sync</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+            >
+              <Maximize2 size={14} />
+              <span>Full Screen</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrint}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
             >
               <Printer size={15} />
               <span>Cetak</span>
@@ -374,14 +525,9 @@ export function SekdesRkkdPreviewTab({
         </div>
 
         {/* 5 SOURCE SWITCHER TABS */}
-        <div className="flex flex-wrap gap-2 pt-4 mt-4 border-t border-slate-100">
+        <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
           {SOURCE_TABS.map((tab) => {
             const tabItems = belanjaStore[tab.key] || [];
-            const tabCorrections = tabItems.filter((it) => {
-              const r = reviews[makeReviewKey(tab.key, it.id)];
-              return r?.status === "PERLU_KOREKSI" && !r.resolvedByPerencanaan;
-            }).length;
-
             const isActive = tab.key === activeSource;
             return (
               <button
@@ -402,438 +548,150 @@ export function SekdesRkkdPreviewTab({
                 >
                   {tabItems.length}
                 </span>
-                {tabCorrections > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black">
-                    {tabCorrections} Koreksi
-                  </span>
-                )}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* KPI SUMMARY */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+      {/* 3 KARTU RINGKASAN RINGAN & TERANG */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print">
+        <div className="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-4 border border-blue-200 shadow-2xs">
+          <div className="text-[10px] font-black uppercase text-blue-700 tracking-wider">
             Pagu {activeMeta.label}
           </div>
-          <div className="text-base sm:text-lg font-black text-slate-900 mt-1">
-            {formatRp(sourcePagu)}
-          </div>
+          <div className="text-lg font-black text-slate-900 mt-1">{formatRp(sourcePagu)}</div>
         </div>
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-          <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
-            Total Input Perencanaan
+        <div className="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-4 border border-emerald-200 shadow-2xs">
+          <div className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">
+            Total Alokasi RKKD ({persenSerap}%)
           </div>
-          <div className="text-base sm:text-lg font-black text-blue-700 mt-1">
+          <div className="text-lg font-black text-emerald-800 mt-1">
             {formatRp(sourceTotalBelanja)}
           </div>
-          <div className="text-[11px] font-bold text-slate-500 mt-0.5">
-            {sourceItems.length} Kegiatan • Sisa {formatRp(sourceSisa)}
-          </div>
         </div>
-        <div className="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 shadow-xs">
-          <div className="text-[10px] font-black uppercase text-emerald-700 tracking-wider">
-            Terverifikasi Sekdes
+        <div className="bg-gradient-to-br from-amber-50 to-white rounded-2xl p-4 border border-amber-200 shadow-2xs">
+          <div className="text-[10px] font-black uppercase text-amber-700 tracking-wider">
+            Sisa Pagu Belum Terpakai
           </div>
-          <div className="text-xl font-black text-emerald-700 mt-1">
-            {reviewStats.verified} Item
-          </div>
-          <div className="text-[11px] font-bold text-emerald-600 mt-0.5">
-            {reviewStats.pending} Menunggu Cek
-          </div>
-        </div>
-        <div className="bg-rose-50/70 rounded-2xl p-4 border border-rose-200 shadow-xs">
-          <div className="text-[10px] font-black uppercase text-rose-700 tracking-wider">
-            Catatan Koreksi
-          </div>
-          <div className="text-xl font-black text-rose-700 mt-1">
-            {reviewStats.correction} Item
-          </div>
-          <div className="text-[11px] font-bold text-rose-600 mt-0.5">
-            Otomatis jadi notifikasi Perencanaan
-          </div>
+          <div className="text-lg font-black text-amber-800 mt-1">{formatRp(sourceSisa)}</div>
         </div>
       </div>
 
-      {/* FILTER BAR & READ-ONLY TABLE */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs overflow-hidden no-print">
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search
-              size={15}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Cari kegiatan, sub bidang, atau catatan koreksi di ${activeMeta.label}...`}
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500 focus:bg-white"
-            />
+      {/* PANEL PREVIEW DOKUMEN RESMI (F4 LANDSCAPE) */}
+      <div className="bg-slate-100/90 rounded-3xl p-4 sm:p-5 border border-slate-200 no-print space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700">
+            <FileText size={15} className="text-blue-600" />
+            <span>Preview Output Cetak Resmi — Kertas F4 Landscape</span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "ALL", label: "Semua" },
-              { id: "PENDING", label: "Menunggu" },
-              { id: "TERVERIFIKASI", label: "Terverifikasi" },
-              { id: "PERLU_KOREKSI", label: "Perlu Koreksi" },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilterStatus(f.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
-                  filterStatus === f.id
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPreviewZoom((z) => Math.max(60, z - 10))}
+              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              title="Perkecil"
+            >
+              <ZoomOut size={14} />
+            </button>
+            <span className="text-xs font-mono font-bold text-slate-700 min-w-[44px] text-center">
+              {previewZoom}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setPreviewZoom((z) => Math.min(140, z + 10))}
+              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              title="Perbesar"
+            >
+              <ZoomIn size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Maximize2 size={13} /> Full Screen
+            </button>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4 w-12 text-center">No</th>
-                <th className="py-3 px-4">Uraian Kegiatan &amp; Bidang SiskeuDes</th>
-                <th className="py-3 px-4">Volume &amp; Lokasi</th>
-                <th className="py-3 px-4 text-right">Anggaran</th>
-                <th className="py-3 px-4">Status &amp; Catatan Sekdes</th>
-                <th className="py-3 px-4 text-right">Verifikasi / Koreksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {filteredItems.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-slate-400 font-semibold">
-                    Tidak ada rincian kegiatan pada filter ini.
-                  </td>
-                </tr>
-              ) : (
-                filteredItems.map((it, idx) => {
-                  const key = makeReviewKey(activeSource, it.id);
-                  const rev = reviews[key];
-                  const isBusy = submittingKey === key;
-                  const isCorrection = rev?.status === "PERLU_KOREKSI";
-                  const isVerified = rev?.status === "TERVERIFIKASI";
-
-                  return (
-                    <tr
-                      key={it.id}
-                      className={`transition-colors ${
-                        isCorrection
-                          ? "bg-rose-50/60"
-                          : isVerified
-                          ? "bg-emerald-50/30"
-                          : "hover:bg-slate-50/80"
-                      }`}
-                    >
-                      <td className="py-3.5 px-4 text-center font-bold text-slate-500">
-                        {idx + 1}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-black text-slate-900">
-                          {formatKegiatanTitleCase(it.kegiatan)}
-                        </div>
-                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                          [{it.bidangNo}] {it.bidangName} • {it.subBidangName}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-700">{it.volume || "1 Paket"}</div>
-                        <div className="text-[11px] text-slate-500">{it.lokasi || "Desa Cimanggu I"}</div>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-black text-slate-900 whitespace-nowrap">
-                        {formatRp(it.anggaran)}
-                      </td>
-                      <td className="py-3.5 px-4 max-w-xs">
-                        {!rev ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-black">
-                            Menunggu Verifikasi
-                          </span>
-                        ) : rev.status === "TERVERIFIKASI" ? (
-                          <div>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                              <CheckCircle2 size={12} /> Terverifikasi Sekdes
-                            </span>
-                            <div className="text-[10px] text-slate-400 mt-1">
-                              Oleh {rev.reviewerName}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-1">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black ${
-                                rev.resolvedByPerencanaan
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-rose-100 text-rose-800"
-                              }`}
-                            >
-                              <AlertTriangle size={12} />
-                              {rev.resolvedByPerencanaan
-                                ? "Sudah Diperbaiki Perencanaan"
-                                : "Perlu Koreksi"}
-                            </span>
-                            <p className="text-[11px] font-bold text-rose-700 bg-white border border-rose-200 rounded-lg px-2.5 py-1.5">
-                              &ldquo;{rev.note}&rdquo;
-                            </p>
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleQuickAction(it, "verify")}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 ${
-                              isVerified
-                                ? "bg-emerald-600 text-white"
-                                : "bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200"
-                            }`}
-                          >
-                            <Check size={13} />
-                            <span>Verifikasi</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleOpenCorrection(it)}
-                            className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-black flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                          >
-                            <MessageSquareWarning size={13} />
-                            <span>Koreksi</span>
-                          </button>
-                          {rev && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleQuickAction(it, "clear")}
-                              title="Reset status review"
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer disabled:opacity-50"
-                            >
-                              <RotateCcw size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* MODAL CATATAN KOREKSI SEKDES */}
-      {correctionTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print"
-          onClick={() => setCorrectionTarget(null)}
-        >
+        <div className="flex justify-center overflow-x-auto py-2">
           <div
-            className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-4"
-            onClick={(e) => e.stopPropagation()}
+            className="bg-white text-black p-[10mm] rounded-sm shadow-xl border border-slate-300 w-[297mm] min-h-[210mm] shrink-0 box-border origin-top transition-transform"
+            style={{ transform: `scale(${previewZoom / 100})` }}
           >
-            <div className="flex items-start justify-between gap-3">
+            {renderOfficialDocument()}
+          </div>
+        </div>
+      </div>
+
+      {/* FULLSCREEN PREVIEW MODAL OVERLAY */}
+      {isFullscreen && (
+        <div className="fixed inset-0 z-50 bg-slate-200/95 backdrop-blur-md flex flex-col no-print">
+          <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-slate-900 shadow-xs">
+            <div className="flex items-center gap-3">
+              <Eye size={18} className="text-blue-600" />
               <div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black uppercase">
-                  <MessageSquareWarning size={12} /> Catatan Koreksi Sekdes
-                </span>
-                <h3 className="text-base font-black text-slate-900 mt-1.5">
-                  {formatKegiatanTitleCase(correctionTarget.kegiatan)}
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {activeMeta.label} • Anggaran {formatRp(correctionTarget.anggaran)}
+                <h4 className="text-sm font-black tracking-tight">
+                  Preview Layar Penuh — {activeMeta.label} ({activeMeta.fullTitle})
+                </h4>
+                <p className="text-[10px] text-slate-500">
+                  Tekan ESC atau klik Tutup Full Screen untuk kembali
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setCorrectionTarget(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-              >
-                <X size={18} />
-              </button>
             </div>
 
-            <form onSubmit={handleSubmitCorrection} className="space-y-4">
-              <div>
-                <label className="block text-xs font-black text-slate-700 mb-1.5">
-                  Catatan / Arahan Perbaikan untuk Kaur Perencanaan *
-                </label>
-                <textarea
-                  rows={4}
-                  required
-                  value={correctionNote}
-                  onChange={(e) => setCorrectionNote(e.target.value)}
-                  placeholder="Contoh: Volume belum sesuai RAB lapangan, mohon sesuaikan satuan harga dan lokasi RT/RW..."
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-rose-500 text-xs font-semibold text-slate-900 outline-none"
-                />
-                <p className="text-[11px] text-slate-500 mt-1.5">
-                  Catatan ini otomatis dikirim sebagai <strong>Notifikasi Prioritas Tinggi</strong> dan menandai baris kegiatan terkait di dashboard Kaur Perencanaan.
-                </p>
-              </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.max(60, z - 10))}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
+                title="Perkecil"
+              >
+                <ZoomOut size={15} />
+              </button>
+              <span className="text-xs font-mono font-bold text-slate-800 min-w-[46px] text-center">
+                {previewZoom}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewZoom((z) => Math.min(150, z + 10))}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
+                title="Perbesar"
+              >
+                <ZoomIn size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Printer size={15} /> Cetak
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen(false)}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Minimize2 size={15} /> Tutup Full Screen
+              </button>
+            </div>
+          </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCorrectionTarget(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={Boolean(submittingKey)}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs cursor-pointer disabled:opacity-50"
-                >
-                  Kirim Catatan Koreksi
-                </button>
-              </div>
-            </form>
+          <div className="flex-1 overflow-auto p-6 flex justify-center items-start">
+            <div
+              className="bg-white text-black p-[10mm] rounded-sm shadow-2xl border border-slate-300 w-[297mm] min-h-[210mm] shrink-0 box-border origin-top transition-transform"
+              style={{ transform: `scale(${previewZoom / 100})` }}
+            >
+              {renderOfficialDocument()}
+            </div>
           </div>
         </div>
       )}
 
-      {/* OFFICIAL F4 LANDSCAPE PRINT PORTAL (HASIL PREVIEW & VERIFIKASI/KOREKSI SEKDES) */}
-      <SafePrintPortal
-        portalId="sekdes-rkkd-print-mount-root"
-        enablePageFrame
-      >
-        <div
-          id="sekdes-rkkd-print-portal"
-          style={{ fontFamily: "Arial, Helvetica, sans-serif", color: "#000", fontSize: "9pt" }}
-        >
-          <div style={{ textAlign: "center", marginBottom: "10px" }}>
-            <div style={{ fontWeight: 900, fontSize: "12pt", textTransform: "uppercase" }}>
-              LEMBAR VERIFIKASI &amp; PREVIEW RENCANA KEGIATAN KERJA DESA (RKKD)
-            </div>
-            <div style={{ fontWeight: 700, fontSize: "10pt", textTransform: "uppercase" }}>
-              SUMBER ANGGARAN: {activeMeta.fullTitle} • TAHUN ANGGARAN 2026
-            </div>
-            <div style={{ fontWeight: 700, fontSize: "9.5pt" }}>
-              PEMERINTAH DESA CIMANGGU I KECAMATAN CIBUNGBULANG KABUPATEN BOGOR
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              border: "1px solid #000",
-              padding: "6px 10px",
-              marginBottom: "8px",
-              fontSize: "8.5pt",
-              fontWeight: 700,
-            }}
-          >
-            <span>Pagu: {formatRp(sourcePagu)}</span>
-            <span>Total Rincian: {formatRp(sourceTotalBelanja)}</span>
-            <span>Terverifikasi: {reviewStats.verified}</span>
-            <span>Perlu Koreksi: {reviewStats.correction}</span>
-          </div>
-
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "8.5pt" }}>
-            <thead>
-              <tr style={{ backgroundColor: "#e2e8f0" }}>
-                <th style={{ border: "1px solid #000", padding: "5px", width: "32px", textAlign: "center" }}>
-                  NO
-                </th>
-                <th style={{ border: "1px solid #000", padding: "5px", textAlign: "left" }}>
-                  BIDANG / SUB BIDANG / URAIAN KEGIATAN
-                </th>
-                <th style={{ border: "1px solid #000", padding: "5px", textAlign: "left", width: "125px" }}>
-                  VOLUME &amp; LOKASI
-                </th>
-                <th style={{ border: "1px solid #000", padding: "5px", textAlign: "right", width: "110px" }}>
-                  ANGGARAN (RP)
-                </th>
-                <th style={{ border: "1px solid #000", padding: "5px", textAlign: "center", width: "105px" }}>
-                  STATUS SEKDES
-                </th>
-                <th style={{ border: "1px solid #000", padding: "5px", textAlign: "left", width: "190px" }}>
-                  CATATAN KOREKSI SEKDES
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sourceItems.map((it, idx) => {
-                const rev = reviews[makeReviewKey(activeSource, it.id)];
-                const statusText = !rev
-                  ? "Menunggu"
-                  : rev.status === "TERVERIFIKASI"
-                  ? "Terverifikasi"
-                  : rev.resolvedByPerencanaan
-                  ? "Diperbaiki"
-                  : "Perlu Koreksi";
-                return (
-                  <tr key={it.id}>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px", textAlign: "center" }}>
-                      {idx + 1}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px" }}>
-                      <div style={{ fontWeight: 700 }}>{formatKegiatanTitleCase(it.kegiatan)}</div>
-                      <div style={{ fontSize: "7.5pt", color: "#334155" }}>
-                        [{it.bidangNo}] {it.subBidangName}
-                      </div>
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px" }}>
-                      <div>{it.volume || "1 Paket"}</div>
-                      <div style={{ fontSize: "7.5pt" }}>{it.lokasi || "Desa Cimanggu I"}</div>
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px", textAlign: "right", fontWeight: 700 }}>
-                      {Math.round(it.anggaran || 0).toLocaleString("id-ID")}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px", textAlign: "center", fontWeight: 700 }}>
-                      {statusText}
-                    </td>
-                    <td style={{ border: "1px solid #000", padding: "4px 5px" }}>
-                      {rev?.status === "PERLU_KOREKSI" ? rev.note : rev?.status === "TERVERIFIKASI" ? "Sesuai" : "-"}
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr style={{ backgroundColor: "#f1f5f9", fontWeight: 900 }}>
-                <td colSpan={3} style={{ border: "1px solid #000", padding: "5px", textAlign: "center" }}>
-                  TOTAL ANGGARAN {activeMeta.label}
-                </td>
-                <td style={{ border: "1px solid #000", padding: "5px", textAlign: "right" }}>
-                  {Math.round(sourceTotalBelanja).toLocaleString("id-ID")}
-                </td>
-                <td colSpan={2} style={{ border: "1px solid #000", padding: "5px" }}>
-                  Terverifikasi: {reviewStats.verified} • Koreksi: {reviewStats.correction}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              marginTop: "24px",
-              pageBreakInside: "avoid",
-            }}
-          >
-            <div style={{ textAlign: "center", width: "260px", fontSize: "9pt" }}>
-              <div>Cimanggu I, {new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</div>
-              <div style={{ fontWeight: 700, marginTop: "2px" }}>Sekretaris Desa Cimanggu I</div>
-              <div style={{ height: "54px" }} />
-              <div style={{ fontWeight: 900, textDecoration: "underline", textTransform: "uppercase" }}>
-                {sekdesName}
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* OFFICIAL F4 LANDSCAPE PRINT PORTAL */}
+      <SafePrintPortal portalId="sekdes-rkkd-print-mount-root" enablePageFrame>
+        <div id="sekdes-rkkd-print-portal">{renderOfficialDocument()}</div>
       </SafePrintPortal>
     </div>
   );

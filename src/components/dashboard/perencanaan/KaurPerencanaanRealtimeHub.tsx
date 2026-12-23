@@ -114,10 +114,16 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
       syncLiveRkkdStats();
     };
 
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("rkkd_")) {
+        syncLiveRkkdStats();
+      }
+    };
+
     window.addEventListener("refresh-notifications", handleRefresh);
-    window.addEventListener("rkkd_belanja_updated", syncLiveRkkdStats);
     window.addEventListener("rkkd_pagu_updated", syncLiveRkkdStats);
-    window.addEventListener("perencanaan_cloud_synced", syncLiveRkkdStats);
+    window.addEventListener("perencanaan-cloud-synced", syncLiveRkkdStats);
+    window.addEventListener("storage", handleStorage);
 
     let bc: BroadcastChannel | null = null;
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
@@ -139,9 +145,9 @@ export function KaurPerencanaanRealtimeHub({ onNavigateTab, isHackerTheme }: Kau
 
     return () => {
       window.removeEventListener("refresh-notifications", handleRefresh);
-      window.removeEventListener("rkkd_belanja_updated", syncLiveRkkdStats);
       window.removeEventListener("rkkd_pagu_updated", syncLiveRkkdStats);
-      window.removeEventListener("perencanaan_cloud_synced", syncLiveRkkdStats);
+      window.removeEventListener("perencanaan-cloud-synced", syncLiveRkkdStats);
+      window.removeEventListener("storage", handleStorage);
       if (bc) bc.close();
       clearInterval(interval);
     };

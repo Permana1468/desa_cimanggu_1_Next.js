@@ -86,11 +86,19 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getVillageDashboardStats } from "@/actions/village";
 import { detectUserPosyanduUnit } from "@/lib/posyandu";
 
-const sekdesMenuGroups = [
+const sekdesMenuGroups: Array<{
+  category: string;
+  items: Array<{
+    name: string;
+    icon: any;
+    href: string;
+    badgeKey?: string;
+    badgeColor?: string;
+  }>;
+}> = [
   {
     category: "Sekretariat & Persuratan",
     items: [
-      { name: "Dashboard Sekdes", icon: LayoutDashboard, href: "/dashboard" },
       { name: "Pusat Persuratan & Paraf", icon: FileText, href: "/dashboard/surat", badgeKey: "suratPending", badgeColor: "bg-rose-500 text-white" },
       { name: "Verifikasi Akun Warga", icon: UserCog, href: "/dashboard/verifikasi-warga", badgeKey: "unverifiedWarga", badgeColor: "bg-amber-500 text-white" },
     ],
@@ -98,34 +106,27 @@ const sekdesMenuGroups = [
   {
     category: "Koordinator Keuangan (PPKD)",
     items: [
-      { name: "APBDes Transparansi", icon: PieChart, href: "/dashboard/apbdes" },
+      { name: "APBDes (Preview & Cetak)", icon: PieChart, href: "/dashboard?tab=sekdes-apbdes" },
       { name: "Infrastruktur & Proyek", icon: HardHat, href: "/dashboard/infrastruktur" },
     ],
   },
   {
-    category: "RKKD Perencanaan (Preview & Koreksi)",
+    category: "RKKD Perencanaan (Preview)",
     items: [
-      { name: "1. RKKD ADD (Preview)", icon: Banknote, href: "/dashboard?tab=rkkd-add" },
-      { name: "2. RKKD DD (Preview)", icon: Wallet, href: "/dashboard?tab=rkkd-dd" },
-      { name: "3. RKKD BHPRD (Preview)", icon: ShieldCheck, href: "/dashboard?tab=rkkd-bhprd" },
-      { name: "4. RKKD BANKEU (Preview)", icon: BarChart3, href: "/dashboard?tab=rkkd-bankeu" },
-      { name: "5. RKKD BANPROV (Preview)", icon: Award, href: "/dashboard?tab=rkkd-banprov" },
+      { name: "1. RKKD ADD", icon: Banknote, href: "/dashboard?tab=rkkd-add" },
+      { name: "2. RKKD DD", icon: Wallet, href: "/dashboard?tab=rkkd-dd" },
+      { name: "3. RKKD BHPRD", icon: ShieldCheck, href: "/dashboard?tab=rkkd-bhprd" },
+      { name: "4. RKKD BANKEU", icon: BarChart3, href: "/dashboard?tab=rkkd-bankeu" },
+      { name: "5. RKKD BANPROV", icon: Award, href: "/dashboard?tab=rkkd-banprov" },
     ],
   },
   {
-    category: "Kepegawaian & Kelembagaan",
+    category: "Kepegawaian & Kearsipan",
     items: [
       { name: "Aparatur Desa", icon: Users, href: "/dashboard/aparatur" },
       { name: "E-Absensi Aparatur", icon: QrCode, href: "/dashboard/e-absensi" },
-      { name: "Kelembagaan Desa", icon: Building2, href: "/dashboard/kelembagaan" },
-    ],
-  },
-  {
-    category: "Kependudukan & Kearsipan",
-    items: [
       { name: "Data Kependudukan", icon: Database, href: "/dashboard/warga" },
       { name: "Arsip Digital", icon: Archive, href: "/dashboard/arsip" },
-      { name: "Arsip Laporan", icon: Folder, href: "/dashboard/arsip-laporan" },
       { name: "Format Dokumen", icon: FileText, href: "/dashboard/format-dokumen" },
     ],
   },
@@ -265,6 +266,29 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
   const toggleGroup = (group: string) => {
     setOpenGroup(prev => prev === group ? null : group);
   };
+
+  const [openSekdesGroup, setOpenSekdesGroup] = useState<string | null>(() => {
+    if (tabParam?.startsWith("rkkd-")) return "RKKD Perencanaan (Preview)";
+    if (tabParam === "sekdes-apbdes" || pathname.startsWith("/dashboard/apbdes") || pathname.startsWith("/dashboard/infrastruktur")) {
+      return "Koordinator Keuangan (PPKD)";
+    }
+    if (["/dashboard/aparatur", "/dashboard/e-absensi", "/dashboard/warga", "/dashboard/arsip", "/dashboard/format-dokumen"].some((p) => pathname.startsWith(p))) {
+      return "Kepegawaian & Kearsipan";
+    }
+    return "Sekretariat & Persuratan";
+  });
+
+  useEffect(() => {
+    if (tabParam?.startsWith("rkkd-")) {
+      setOpenSekdesGroup("RKKD Perencanaan (Preview)");
+    } else if (tabParam === "sekdes-apbdes" || pathname.startsWith("/dashboard/apbdes") || pathname.startsWith("/dashboard/infrastruktur")) {
+      setOpenSekdesGroup("Koordinator Keuangan (PPKD)");
+    } else if (["/dashboard/aparatur", "/dashboard/e-absensi", "/dashboard/warga", "/dashboard/arsip", "/dashboard/format-dokumen"].some((p) => pathname.startsWith(p))) {
+      setOpenSekdesGroup("Kepegawaian & Kearsipan");
+    } else if (pathname.startsWith("/dashboard/surat") || pathname.startsWith("/dashboard/verifikasi-warga")) {
+      setOpenSekdesGroup("Sekretariat & Persuratan");
+    }
+  }, [tabParam, pathname]);
 
   const getQuickActions = () => {
     if (role === "POSYANDU") {
@@ -1798,10 +1822,146 @@ export const VillageSidebar = ({ session: propSession, isHackerTheme }: VillageS
                  {(!isCollapsed || isOpen) && <span className="text-sm">Pengaturan</span>}
                </Link>
              </div>
-          ) : ["ADMIN_DESA", "ADMIN_MASTER", "KADES", "SEKDES"].includes(role as string) ? (
-            // === ADMIN DESA / EKSEKUTIF / SEKDES ORGANIZED CATEGORIZED SIDEBAR ===
+          ) : role === "SEKDES" ? (
+            // === SEKRETARIS DESA COLLAPSIBLE DROPDOWN SIDEBAR ===
             <div className="space-y-2 pb-6">
-              {(role === "SEKDES" ? sekdesMenuGroups : adminDesaMenuGroups).map((group, groupIdx) => (
+              <Link
+                href="/dashboard"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl transition-all group ${
+                  pathname === "/dashboard" && (!tabParam || tabParam === "overview")
+                    ? (isAdminDesaRole
+                        ? "bg-white text-[#1d64ec] font-black shadow-lg shadow-black/10"
+                        : "bg-emerald-600 text-white font-bold shadow-lg shadow-emerald-600/20")
+                    : (isAdminDesaRole
+                        ? "text-white/85 hover:bg-white/10 hover:text-white font-semibold"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-semibold")
+                } ${isCollapsed && !isOpen ? "justify-center !px-2" : ""}`}
+                title={isCollapsed && !isOpen ? "Dashboard Sekdes" : undefined}
+              >
+                <LayoutDashboard size={19} className="shrink-0" />
+                {(!isCollapsed || isOpen) && <span className="text-sm truncate">Dashboard Sekdes</span>}
+              </Link>
+
+              {sekdesMenuGroups.map((group) => {
+                const isGroupOpen = openSekdesGroup === group.category;
+                const isGroupActive = group.items.some((item) => {
+                  const [itemPath, itemQuery] = item.href.split("?");
+                  if (itemQuery) {
+                    const qTab = new URLSearchParams(itemQuery).get("tab");
+                    if (qTab === "sekdes-apbdes" && pathname.startsWith("/dashboard/apbdes")) return true;
+                    return pathname === "/dashboard" && tabParam === qTab;
+                  }
+                  return pathname === itemPath || pathname.startsWith(itemPath + "/");
+                });
+                const totalGroupBadge = group.items.reduce((acc, it) => {
+                  if (it.badgeKey === "suratPending") return acc + adminStats.suratPending;
+                  if (it.badgeKey === "unverifiedWarga") return acc + adminStats.unverifiedWarga;
+                  return acc;
+                }, 0);
+
+                return (
+                  <div key={group.category} className="pt-1">
+                    {(!isCollapsed || isOpen) ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenSekdesGroup((prev) =>
+                              prev === group.category ? null : group.category
+                            )
+                          }
+                          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl transition-all cursor-pointer ${
+                            isGroupActive
+                              ? (isAdminDesaRole ? "bg-white/20 text-white font-extrabold" : "bg-blue-50 text-blue-700 font-extrabold")
+                              : (isAdminDesaRole ? "text-white/80 hover:bg-white/10 hover:text-white font-bold" : "text-slate-600 hover:bg-slate-50 font-bold")
+                          }`}
+                        >
+                          <span className="text-xs truncate">{group.category}</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {totalGroupBadge > 0 && (
+                              <span className="px-1.5 py-0.5 text-[9px] font-black rounded-full bg-rose-500 text-white">
+                                {totalGroupBadge > 99 ? "99+" : totalGroupBadge}
+                              </span>
+                            )}
+                            <ChevronDown
+                              size={15}
+                              className={`transition-transform duration-200 ${isGroupOpen ? "rotate-180" : ""}`}
+                            />
+                          </div>
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {isGroupOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.18 }}
+                              className="overflow-hidden pl-2.5 mt-1 space-y-1 border-l border-white/20 ml-3"
+                            >
+                              {group.items.map((item) => {
+                                const [itemPath, itemQuery] = item.href.split("?");
+                                const qTab = itemQuery ? new URLSearchParams(itemQuery).get("tab") : null;
+                                const isActive = itemQuery
+                                  ? (pathname === "/dashboard" && tabParam === qTab) ||
+                                    (qTab === "sekdes-apbdes" && pathname.startsWith("/dashboard/apbdes"))
+                                  : pathname === itemPath || pathname.startsWith(itemPath + "/");
+
+                                const badgeCount = item.badgeKey === "unverifiedWarga"
+                                  ? adminStats.unverifiedWarga
+                                  : item.badgeKey === "suratPending"
+                                  ? adminStats.suratPending
+                                  : 0;
+
+                                return (
+                                  <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={() => setIsOpen(false)}
+                                    className={`flex items-center justify-between px-3 py-2 rounded-xl transition-all group ${
+                                      isActive
+                                        ? (isAdminDesaRole
+                                            ? "bg-white text-[#1d64ec] font-black shadow-md"
+                                            : "bg-emerald-600 text-white font-bold shadow-sm")
+                                        : (isAdminDesaRole
+                                            ? "text-white/80 hover:bg-white/10 hover:text-white font-medium"
+                                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium")
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <item.icon size={16} className="shrink-0" />
+                                      <span className="text-xs truncate">{item.name}</span>
+                                    </div>
+                                    {badgeCount > 0 && (
+                                      <span
+                                        className={`ml-2 px-1.5 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${
+                                          isActive
+                                            ? (isAdminDesaRole ? "bg-[#1d64ec] text-white" : "bg-white text-emerald-700")
+                                            : item.badgeColor || "bg-rose-500 text-white"
+                                        }`}
+                                      >
+                                        {badgeCount > 99 ? "99+" : badgeCount}
+                                      </span>
+                                    )}
+                                  </Link>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </>
+                    ) : (
+                      <div className="h-[1px] w-full my-1 bg-white/20" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : ["ADMIN_DESA", "ADMIN_MASTER", "KADES"].includes(role as string) ? (
+            // === ADMIN DESA / EKSEKUTIF ORGANIZED CATEGORIZED SIDEBAR ===
+            <div className="space-y-2 pb-6">
+              {adminDesaMenuGroups.map((group, groupIdx) => (
                 <div key={group.category} className="space-y-1">
                   {/* Section Header */}
                   <div className={`pb-1 ${groupIdx > 0 ? "pt-3.5" : "pt-1"} ${isCollapsed && !isOpen ? "px-1" : "px-3"}`}>

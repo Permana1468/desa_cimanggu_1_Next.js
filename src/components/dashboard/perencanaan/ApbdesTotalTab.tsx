@@ -24,7 +24,8 @@ import {
   Minimize2,
   ChevronDown,
   ZoomIn,
-  ZoomOut
+  ZoomOut,
+  ArrowLeft
 } from "lucide-react";
 import {
   getSavedKodeRekeningList,
@@ -190,7 +191,13 @@ const defaultPembiayaanList: PembiayaanApbdesItem[] = [
   { id: "pem-1", type: "PENERIMAAN", kode: "6.1.1.01.", nama: "SILPA Tahun Sebelumnya", anggaran: 2491315, sumberDana: "SILPA" }
 ];
 
-export function ApbdesTotalTab() {
+export function ApbdesTotalTab({
+  previewOnly = false,
+  onBack,
+}: {
+  previewOnly?: boolean;
+  onBack?: () => void;
+} = {}) {
   const [mounted, setMounted] = useState(false);
   const initialCloudSettledRef = useRef(false);
   const skipSyncPersistRef = useRef<{ pen?: string; bel?: string; pem?: string }>({});
@@ -212,12 +219,23 @@ export function ApbdesTotalTab() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilterCategory, setActiveFilterCategory] = useState<string>("ALL");
 
-  // View Mode Switcher (Default: Infografis untuk acuan presentasi)
-  const [viewMode, setViewMode] = useState<"infografis" | "table" | "preview">("infografis");
+  // View Mode Switcher (Default: Infografis untuk acuan presentasi, atau Preview untuk Sekdes)
+  const [viewMode, setViewMode] = useState<"infografis" | "table" | "preview">(
+    previewOnly ? "preview" : "infografis"
+  );
   const [showAllTemplateBelanja, setShowAllTemplateBelanja] = useState<boolean>(false);
   const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(100);
   const [showKopForm, setShowKopForm] = useState(false);
+
+  // Pastikan saat prop previewOnly berubah (mis. setelah useSession selesai resolve untuk SEKDES),
+  // viewMode selalu terkunci di "preview"
+  useEffect(() => {
+    if (previewOnly) {
+      setViewMode("preview");
+      setShowKopForm(false);
+    }
+  }, [previewOnly]);
 
   // Modal State for Add Belanja
   const [isAddBelanjaModalOpen, setIsAddBelanjaModalOpen] = useState(false);
@@ -448,15 +466,45 @@ export function ApbdesTotalTab() {
       }
     };
 
+    let lastRemoteFetchAt = Date.now();
+    const onFocusOrVisible = () => {
+      if (!previewOnly) return;
+      if (document.visibilityState === "visible") {
+        const now = Date.now();
+        if (now - lastRemoteFetchAt < 5000) return;
+        lastRemoteFetchAt = now;
+        void syncPerencanaanFromCloud();
+      }
+    };
+
     window.addEventListener("rkkd_pagu_updated", onRkkdUpdated);
     window.addEventListener("perencanaan-cloud-synced", onCloudSynced);
     window.addEventListener("storage", onStorage);
+    if (previewOnly) {
+      window.addEventListener("focus", onFocusOrVisible);
+      document.addEventListener("visibilitychange", onFocusOrVisible);
+    }
+
+    const pollInterval = previewOnly
+      ? setInterval(() => {
+          if (document.visibilityState === "visible") {
+            lastRemoteFetchAt = Date.now();
+            void syncPerencanaanFromCloud();
+          }
+        }, 20000)
+      : null;
+
     return () => {
+      if (pollInterval) clearInterval(pollInterval);
       window.removeEventListener("rkkd_pagu_updated", onRkkdUpdated);
       window.removeEventListener("perencanaan-cloud-synced", onCloudSynced);
       window.removeEventListener("storage", onStorage);
+      if (previewOnly) {
+        window.removeEventListener("focus", onFocusOrVisible);
+        document.removeEventListener("visibilitychange", onFocusOrVisible);
+      }
     };
-  }, [syncFromRkkdStore]);
+  }, [syncFromRkkdStore, previewOnly]);
 
   // Muat master list hanya ketika modal tambah/edit dibuka (menghindari kerja berat saat mount Infografis)
   useEffect(() => {
@@ -467,9 +515,9 @@ export function ApbdesTotalTab() {
     setSavedSumberDana(getSavedSumberDanaList());
   }, [isAddBelanjaModalOpen, isAddPendapatanModalOpen]);
 
-  // Persist state updates to localStorage ONLY setelah initial cloud settle & bila ada perubahan nyata
+  // Persist state updates to localStorage ONLY setelah initial cloud settle & bukan mode read-only preview
   useEffect(() => {
-    if (!mounted || !initialCloudSettledRef.current) return;
+    if (!mounted || !initialCloudSettledRef.current || previewOnly) return;
     try {
       const nextJson = JSON.stringify(pendapatanList);
       if (skipSyncPersistRef.current.pen === nextJson) return;
@@ -477,10 +525,10 @@ export function ApbdesTotalTab() {
         localStorage.setItem("apbdes_pendapatan_list_v1", nextJson);
       }
     } catch { }
-  }, [pendapatanList, mounted]);
+  }, [pendapatanList, mounted, previewOnly]);
 
   useEffect(() => {
-    if (!mounted || !initialCloudSettledRef.current) return;
+    if (!mounted || !initialCloudSettledRef.current || previewOnly) return;
     try {
       const nextJson = JSON.stringify(belanjaList);
       if (skipSyncPersistRef.current.bel === nextJson) return;
@@ -488,10 +536,10 @@ export function ApbdesTotalTab() {
         localStorage.setItem("apbdes_belanja_list_v1", nextJson);
       }
     } catch { }
-  }, [belanjaList, mounted]);
+  }, [belanjaList, mounted, previewOnly]);
 
   useEffect(() => {
-    if (!mounted || !initialCloudSettledRef.current) return;
+    if (!mounted || !initialCloudSettledRef.current || previewOnly) return;
     try {
       const nextJson = JSON.stringify(pembiayaanList);
       if (skipSyncPersistRef.current.pem === nextJson) return;
@@ -499,10 +547,10 @@ export function ApbdesTotalTab() {
         localStorage.setItem("apbdes_pembiayaan_list_v1", nextJson);
       }
     } catch { }
-  }, [pembiayaanList, mounted]);
+  }, [pembiayaanList, mounted, previewOnly]);
 
   useEffect(() => {
-    if (!mounted || !initialCloudSettledRef.current) return;
+    if (!mounted || !initialCloudSettledRef.current || previewOnly) return;
     const flush = () => {
       try {
         const nextJson = JSON.stringify(kopHeaderData);
@@ -516,7 +564,7 @@ export function ApbdesTotalTab() {
       clearTimeout(timer);
       flush();
     };
-  }, [kopHeaderData, mounted]);
+  }, [kopHeaderData, mounted, previewOnly]);
 
   const handleVerifyCppEngine = async () => {
     setVerifyingCpp(true);
@@ -1180,52 +1228,70 @@ export function ApbdesTotalTab() {
       {/* ------------------------------------------------------------- */}
       <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/70 shadow-sm no-print space-y-4">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
-                <FileSpreadsheet className="text-emerald-600" size={20} /> Konsolidasi APBDes TA {kopHeaderData.tahunAnggaran}
-              </h3>
-              <CloudSyncIndicator />
+          <div className="flex items-center gap-3">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition-all cursor-pointer shrink-0"
+                aria-label="Kembali"
+              >
+                <ArrowLeft size={17} />
+              </button>
+            )}
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h3 className="font-extrabold text-slate-800 text-base flex items-center gap-2">
+                  <FileSpreadsheet className="text-emerald-600" size={20} />{" "}
+                  {previewOnly
+                    ? `Preview & Cetak APBDes TA ${kopHeaderData.tahunAnggaran}`
+                    : `Konsolidasi APBDes TA ${kopHeaderData.tahunAnggaran}`}
+                </h3>
+                <CloudSyncIndicator />
+              </div>
+              <p className="text-slate-500 text-xs mt-0.5 font-medium">
+                Desa {kopHeaderData.namaDesa} • Perdes No. {kopHeaderData.nomorPerdes} Tahun {kopHeaderData.tahunPerdes}
+                {previewOnly ? " • Tersinkron otomatis dari inputan RKKD Perencanaan" : ""}
+              </p>
             </div>
-            <p className="text-slate-500 text-xs mt-0.5 font-medium">
-              Desa {kopHeaderData.namaDesa} • Perdes No. {kopHeaderData.nomorPerdes} Tahun {kopHeaderData.tahunPerdes}
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* View Switcher Pills */}
-            <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setViewMode("infografis")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "infografis"
-                    ? "bg-blue-600 text-white shadow-sm font-extrabold"
-                    : "text-slate-600 hover:text-slate-900"
-                  }`}
-              >
-                <BarChart3 size={15} /> Infografis
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "table"
-                    ? "bg-white text-slate-900 shadow-sm font-extrabold"
-                    : "text-slate-600 hover:text-slate-900"
-                  }`}
-              >
-                <Table size={15} /> Tabel Data
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("preview")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "preview"
-                    ? "bg-emerald-600 text-white shadow-sm font-extrabold"
-                    : "text-slate-600 hover:text-slate-900"
-                  }`}
-              >
-                <Eye size={15} /> Preview Dokumen
-              </button>
-            </div>
+            {/* View Switcher Pills (disembunyikan pada mode Preview-Only Sekdes) */}
+            {!previewOnly && (
+              <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-2xl border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("infografis")}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "infografis"
+                      ? "bg-blue-600 text-white shadow-sm font-extrabold"
+                      : "text-slate-600 hover:text-slate-900"
+                    }`}
+                >
+                  <BarChart3 size={15} /> Infografis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("table")}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "table"
+                      ? "bg-white text-slate-900 shadow-sm font-extrabold"
+                      : "text-slate-600 hover:text-slate-900"
+                    }`}
+                >
+                  <Table size={15} /> Tabel Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("preview")}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === "preview"
+                      ? "bg-emerald-600 text-white shadow-sm font-extrabold"
+                      : "text-slate-600 hover:text-slate-900"
+                    }`}
+                >
+                  <Eye size={15} /> Preview Dokumen
+                </button>
+              </div>
+            )}
 
             {viewMode === "preview" && (
               <button
@@ -1238,32 +1304,36 @@ export function ApbdesTotalTab() {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setShowKopForm((prev) => !prev)}
-              className="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-            >
-              <Edit3 size={14} className="text-emerald-600" />
-              <span>Kop Perdes</span>
-              <ChevronDown size={14} className={`transition-transform ${showKopForm ? "rotate-180" : ""}`} />
-            </button>
+            {!previewOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowKopForm((prev) => !prev)}
+                  className="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Edit3 size={14} className="text-emerald-600" />
+                  <span>Kop Perdes</span>
+                  <ChevronDown size={14} className={`transition-transform ${showKopForm ? "rotate-180" : ""}`} />
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setIsAddBelanjaModalOpen(true)}
-              className="px-3.5 py-2 rounded-2xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
-            >
-              <Plus size={15} /> Tambah Belanja
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAddBelanjaModalOpen(true)}
+                  className="px-3.5 py-2 rounded-2xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                >
+                  <Plus size={15} /> Tambah Belanja
+                </button>
 
-            <button
-              type="button"
-              onClick={handleVerifyCppEngine}
-              disabled={verifyingCpp}
-              className="px-3.5 py-2 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
-            >
-              <Calculator size={14} /> {verifyingCpp ? "Menghitung..." : "Verifikasi"}
-            </button>
+                <button
+                  type="button"
+                  onClick={handleVerifyCppEngine}
+                  disabled={verifyingCpp}
+                  className="px-3.5 py-2 rounded-2xl bg-blue-600 text-white hover:bg-blue-700 text-xs font-extrabold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  <Calculator size={14} /> {verifyingCpp ? "Menghitung..." : "Verifikasi"}
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -1685,18 +1755,18 @@ export function ApbdesTotalTab() {
               <button
                 type="button"
                 onClick={() => setPreviewZoom((z) => Math.max(60, z - 10))}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
                 title="Perkecil"
               >
                 <ZoomOut size={15} />
               </button>
-              <span className="text-xs font-mono font-bold text-slate-200 min-w-[46px] text-center">
+              <span className="text-xs font-mono font-bold text-slate-800 min-w-[46px] text-center">
                 {previewZoom}%
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewZoom((z) => Math.min(150, z + 10))}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
                 title="Perbesar"
               >
                 <ZoomIn size={15} />
@@ -1704,14 +1774,14 @@ export function ApbdesTotalTab() {
               <button
                 type="button"
                 onClick={handleDirectPrint}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Printer size={15} /> Cetak
               </button>
               <button
                 type="button"
                 onClick={() => setIsPreviewFullscreen(false)}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Minimize2 size={15} /> Tutup Full Screen
               </button>
